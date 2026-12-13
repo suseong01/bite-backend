@@ -1,0 +1,76 @@
+package com.suseong01.bite.domain.common.service;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import com.suseong01.bite.domain.common.CommonTestFixtures;
+import com.suseong01.bite.domain.common.dto.CommonCategoryListResponse;
+import com.suseong01.bite.domain.common.dto.CommonCategoryNode;
+import com.suseong01.bite.domain.common.dto.CommonRegionListResponse;
+import com.suseong01.bite.domain.common.dto.CommonRegionNode;
+import com.suseong01.bite.domain.common.dto.CommonCategoryRow;
+
+/**
+ * API-COMMON-001, API-COMMON-002 트리 조립(정렬·children)
+ */
+class CommonTreeServiceTest {
+
+	@Test
+	@DisplayName("카테고리 트리: 기본 카테고리 9종이 sort_order 순이고 특화가 없으면 children은 []")
+	void categoryTreeWithoutSpecialty() {
+		CategoryService service = new CategoryService(CommonTestFixtures::baseCategories);
+
+		CommonCategoryListResponse response = service.getCategoryTree();
+
+		assertThat(response.items()).hasSize(9);
+		assertThat(response.items()).extracting(CommonCategoryNode::name)
+			.containsExactly("한식", "중식", "일식", "양식", "분식", "카페", "패스트푸드", "주점", "기타");
+		assertThat(response.items()).allSatisfy(node -> assertThat(node.children()).isEmpty());
+	}
+
+	@Test
+	@DisplayName("카테고리 트리: 특화 카테고리는 부모 기본 카테고리 아래 붙는다")
+	void categoryTreeWithSpecialty() {
+		List<CommonCategoryRow> rows = new ArrayList<>(CommonTestFixtures.baseCategories());
+		rows.add(CommonTestFixtures.category(11, "국밥", "SPECIALTY", 1, 1));
+		rows.add(CommonTestFixtures.category(12, "냉면", "SPECIALTY", 1, 2));
+		rows.add(CommonTestFixtures.category(21, "라멘", "SPECIALTY", 3, 1));
+		CategoryService service = new CategoryService(() -> rows);
+
+		CommonCategoryListResponse response = service.getCategoryTree();
+
+		assertThat(response.items()).hasSize(9);
+		CommonCategoryNode hansik = response.items().get(0);
+		assertThat(hansik.children()).extracting("name").containsExactly("국밥", "냉면");
+		assertThat(response.items().get(2).children()).extracting("name").containsExactly("라멘");
+		assertThat(response.items().get(8).children()).isEmpty();
+	}
+
+	@Test
+	@DisplayName("지역 트리: 전국 1개 아래 시도, 그 아래 시군구가 이름 가나다순이다")
+	void regionTreeSortedByName() {
+		RegionService service = new RegionService(CommonTestFixtures::regions);
+
+		CommonRegionListResponse response = service.getRegionTree();
+
+		assertThat(response.items()).hasSize(1);
+		CommonRegionNode country = response.items().get(0);
+		assertThat(country.regionId()).isEqualTo(1);
+		assertThat(country.level()).isEqualTo("COUNTRY");
+		assertThat(country.children()).extracting(CommonRegionNode::name)
+			.containsExactly("경기도", "광주광역시", "부산광역시", "서울특별시", "세종특별자치시", "인천광역시", "전라남도");
+
+		CommonRegionNode seoul = country.children().get(3);
+		assertThat(seoul.level()).isEqualTo("SIDO");
+		assertThat(seoul.children()).extracting(CommonRegionNode::name).containsExactly("강남구", "마포구");
+		assertThat(seoul.children()).allSatisfy(gu -> {
+			assertThat(gu.level()).isEqualTo("SIGUNGU");
+			assertThat(gu.children()).isEmpty();
+		});
+	}
+}
