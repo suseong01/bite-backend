@@ -17,7 +17,7 @@
 ## 기본 처리 흐름
 1. 인증된 회원 ID를 받고 year·categoryId를 검증한다.
 2. review ⋈ store ⋈ region을 조회한다. 조건: review.member_id = 로그인 회원, review.status = VISIBLE, store.geocode_status = OK, 필터.
-3. store.region_id로 묶어 지역마다 storeCount(가게 수), avgRating(내 평점 평균, 소수 2자리 반올림), lat·lng(묶인 가게 좌표 평균, 소수 7자리)을 계산한다.
+3. store.region_id를 묶음 지역으로 환산해(서울은 그 구, 그 외는 상위 시도) 묶고, 지역마다 storeCount(가게 수), avgRating(내 평점 평균, 소수 2자리 반올림), lat·lng(묶인 가게 좌표 평균, 소수 7자리)을 계산한다.
 4. 지역마다 stores[{storeId, name, myRating}]를 내 평점 높은 순(같으면 storeId 내림차순)으로 담는다.
 5. storeCount 내림차순, 같으면 regionId 오름차순으로 정렬해 반환한다.
 
@@ -31,9 +31,9 @@
 | year 범위 오류, 잘못된 categoryId | 조회하지 않음 | INVALID_INPUT |
 
 ## 데이터 및 상태 처리
-- 조회: review(rating, created_at, status), store(region_id, lat, lng, geocode_status, category_id), region(name)
+- 조회: review(rating, created_at, status), store(region_id, lat, lng, geocode_status, category_id), region(name, parent_id)
 - 상태 변경 없음. 요청 시점 실시간 집계.
-- 지역 기준은 store.region_id이며 storeCard의 regionName과 같은 규칙(서울은 구, 그 외 광역)이다.
+- 지역 기준은 store.region_id이며 storeCard의 regionName과 같은 규칙(서울은 구, 그 외 광역)이다. store.region_id는 항상 시군구이므로, 서울이 아니면 region.parent_id로 상위 시도로 올려 묶는다(예: 해운대구·수영구 가게는 부산광역시 한 묶음).
 
 ## 권한 및 UI 처리
 - 본인만 조회한다.
