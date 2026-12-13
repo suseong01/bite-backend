@@ -29,3 +29,9 @@ springdoc:
     operations-sorter: method
   default-consumes-media-type: application/json
   default-produces-media-type: application/json
+
+bite-backend:
+  jwt:
+    secret: ${JWT_SECRET}
+    access-token-validity: 30m
+    refresh-token-validity: 14d
