@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.suseong01.bite.domain.admin.mapper.AdminSanctionMapper">
+
+    <!-- FUNC-AUTH-003: start_at <= now < end_at 이고 released_at 이 NULL 인 행이 있으면 제재 중 -->
+    <select id="existsActiveSanction" resultType="boolean">
+        SELECT EXISTS (
+        SELECT 1
+        FROM member_sanction
+        WHERE member_id = #{memberId}
+        AND start_at &lt;= #{now}
+        AND end_at &gt; #{now}
+        AND released_at IS NULL
+        )
+    </select>
+</mapper>
