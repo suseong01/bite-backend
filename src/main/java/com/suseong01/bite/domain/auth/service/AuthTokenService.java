@@ -150,7 +150,7 @@ public class AuthTokenService {
 		return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
 	}
 
-	// TODO: S3 URL 변환(common 도메인)이 생기면 key 를 URL 로 바꾼다. 지금은 key 를 그대로 둔다.
+	// TODO: 저장소 주소 설정이 정해지면 global 유틸로 key 를 URL 로 바꾼다. 지금은 key 를 그대로 둔다.
 	private String toProfileImageUrl(String profileImageKey) {
 		return profileImageKey;
 	}
