@@ -42,6 +42,9 @@ public class SecurityConfig {
 				// 이메일·닉네임 중복 확인: 가입 화면에서 사용
 				.requestMatchers(HttpMethod.GET, "/api/members/check-email", "/api/members/check-nickname")
 				.permitAll()
+				// 카테고리·지역 마스터 조회(API-COMMON-001, API-COMMON-002): 로그인 없이 조회
+				.requestMatchers(HttpMethod.GET, "/api/categories", "/api/regions")
+				.permitAll()
 				// 로그인, 토큰 재발급, 로그아웃: 인증 수단 자체라 열어둠
 				.requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/refresh", "/api/auth/logout")
 				.permitAll()
