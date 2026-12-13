@@ -84,14 +84,14 @@ CREATE TABLE category (
 CREATE TABLE region (
   id         INT         NOT NULL AUTO_INCREMENT,
   name       VARCHAR(30) NOT NULL,
-  level      ENUM('COUNTRY','SIDO','SIGUNGU') NOT NULL COMMENT '전국 / 시도 / 서울 구',
+  level      ENUM('COUNTRY','SIDO','SIGUNGU') NOT NULL COMMENT '전국 / 시도 / 시군구(시 단위, 시 아래 일반구 제외)',
   parent_id  INT         NULL,
   sort_order INT         NOT NULL DEFAULT 0,
   PRIMARY KEY (id),
   UNIQUE KEY uk_region_parent_name (parent_id, name),
   CONSTRAINT fk_region_parent FOREIGN KEY (parent_id) REFERENCES region (id)
 ) ENGINE=InnoDB;
--- 시드: 전국(id=1) > 서울특별시, 부산광역시 ... > 서울 25개 구
+-- 시드: 전국(id=1) > 전국 17개 시도 > 시군구(시 단위). 세종특별자치시는 같은 이름의 시군구 행을 하나 둔다
 
 -- ============ 가게 ============
 CREATE TABLE store (
