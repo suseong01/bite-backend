@@ -44,7 +44,11 @@ public class AuthMemberService {
 			throw new BusinessException(AuthErrorCode.NICKNAME_DUPLICATE);
 		}
 
-		AuthMemberRow row = AuthMemberRow.newUser(email, passwordEncoder.encode(rawPassword), nickname);
+		AuthMemberRow row = AuthMemberRow.builder()
+			.email(email)
+			.passwordHash(passwordEncoder.encode(rawPassword))
+			.nickname(nickname)
+			.build();
 		try {
 			authMemberMapper.insertMember(row);
 		} catch (DuplicateKeyException e) {
