@@ -1,4 +1,4 @@
-/package com.suseong01.bite.domain.common.facade;
+package com.suseong01.bite.domain.common.facade;
 
 import java.util.Optional;
 
