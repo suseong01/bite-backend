@@ -16,4 +16,11 @@
         INSERT INTO member (email, password_hash, nickname, role, status)
         VALUES (#{email}, #{passwordHash}, #{nickname}, #{role}, #{status})
     </insert>
+
+    <!-- FUNC-AUTH-012: 인증 필터용. 상태·권한 확인에 필요한 컬럼만 읽는다 -->
+    <select id="findById" resultType="AuthMemberRow">
+        SELECT id, email, nickname, role, status
+        FROM member
+        WHERE id = #{id}
+    </select>
 </mapper>

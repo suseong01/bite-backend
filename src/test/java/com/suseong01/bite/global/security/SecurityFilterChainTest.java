@@ -1,0 +1,94 @@
+package com.suseong01.bite.global.security;
+
+import static org.assertj.core.api.Assertions.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+import java.util.Optional;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Primary;
+import org.springframework.test.web.servlet.MockMvc;
+
+/**
+ * 인증 필터와 경로 규칙을 실제 필터 체인으로 확인한다. FUNC-AUTH-012
+ * 회원 조회는 DB 대신 "항상 ACTIVE USER" 로 대체한다.
+ */
+@SpringBootTest
+@AutoConfigureMockMvc
+class SecurityFilterChainTest {
+
+	@TestConfiguration
+	static class FakeLoaderConfig {
+
+		@Bean
+		@Primary
+		LoginMemberLoader fakeLoginMemberLoader() {
+			return id -> Optional.of(new LoginMember(id, "USER"));
+		}
+	}
+
+	@Autowired
+	MockMvc mockMvc;
+
+	@Autowired
+	JwtTokenProvider jwtTokenProvider;
+
+	@Autowired
+	JwtProperties jwtProperties;
+
+	@Test
+	void protectedPathWithoutTokenReturns401() throws Exception {
+		mockMvc.perform(get("/api/protected-check"))
+			.andExpect(status().isUnauthorized())
+			.andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
+	}
+
+	@Test
+	void expiredTokenReturns401TokenExpired() throws Exception {
+		String token = JwtTestTokens.expired(jwtProperties.secret(), 7L);
+
+		mockMvc.perform(get("/api/protected-check").header("Authorization", "Bearer " + token))
+			.andExpect(status().isUnauthorized())
+			.andExpect(jsonPath("$.code").value("TOKEN_EXPIRED"));
+	}
+
+	@Test
+	void brokenTokenReturns401() throws Exception {
+		mockMvc.perform(get("/api/protected-check").header("Authorization", "Bearer not-a-jwt"))
+			.andExpect(status().isUnauthorized())
+			.andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
+	}
+
+	@Test
+	void validTokenPassesSecurity() throws Exception {
+		String token = jwtTokenProvider.createAccessToken(7L);
+
+		// 이 경로의 컨트롤러는 없으므로 보안을 통과하면 404 API_NOT_FOUND 가 나온다
+		mockMvc.perform(get("/api/protected-check").header("Authorization", "Bearer " + token))
+			.andExpect(status().isNotFound())
+			.andExpect(jsonPath("$.code").value("API_NOT_FOUND"));
+	}
+
+	@Test
+	void userTokenOnAdminPathReturns403() throws Exception {
+		String token = jwtTokenProvider.createAccessToken(7L);
+
+		mockMvc.perform(get("/api/admin/anything").header("Authorization", "Bearer " + token))
+			.andExpect(status().isForbidden())
+			.andExpect(jsonPath("$.code").value("FORBIDDEN"));
+	}
+
+	@Test
+	void publicPathDoesNotRequireToken() throws Exception {
+		int status = mockMvc.perform(get("/swagger-ui.html")).andReturn().getResponse().getStatus();
+
+		assertThat(status).isNotEqualTo(401);
+	}
+
+}

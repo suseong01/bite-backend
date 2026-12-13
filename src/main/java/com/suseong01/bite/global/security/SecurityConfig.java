@@ -1,5 +1,6 @@
 package com.suseong01.bite.global.security;
 
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -10,6 +11,8 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.web.servlet.HandlerExceptionResolver;
 
 import lombok.RequiredArgsConstructor;
 
@@ -22,7 +25,10 @@ public class SecurityConfig {
 	private final RestAccessDeniedHandler deniedHandler;
 
 	@Bean
-	public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+	public SecurityFilterChain filterChain(HttpSecurity http, JwtTokenProvider jwtTokenProvider,
+		LoginMemberLoader loginMemberLoader,
+		@Qualifier("handlerExceptionResolver") HandlerExceptionResolver resolver)
+		throws Exception {
 		return http
 			// 필요 없는 기능
 			.csrf(AbstractHttpConfigurer::disable)
@@ -55,6 +61,9 @@ public class SecurityConfig {
 				.anyRequest()
 				.authenticated())
 			.exceptionHandling(e -> e.authenticationEntryPoint(entryPoint).accessDeniedHandler(deniedHandler))
+			// JWT 인증 필터: 토큰을 확인해 로그인 회원을 SecurityContext 에 기록한다 (FUNC-AUTH-012)
+			.addFilterBefore(new JwtAuthenticationFilter(jwtTokenProvider, loginMemberLoader, resolver),
+				UsernamePasswordAuthenticationFilter.class)
 			.build();
 	}
 
