@@ -1,0 +1,45 @@
+package com.suseong01.bite.domain.common.facade;
+
+import java.util.Optional;
+
+import org.springframework.stereotype.Component;
+
+import com.suseong01.bite.domain.common.service.CategoryMappingService;
+import com.suseong01.bite.domain.common.service.CategoryService;
+import com.suseong01.bite.domain.common.service.RegionMappingService;
+import com.suseong01.bite.domain.common.service.RegionService;
+
+import lombok.RequiredArgsConstructor;
+
+/**
+ * 다른 도메인(store 동기화)이 쓰는 common 도메인의 공개 진입점.
+ * 업무 규칙은 Service 에 있고 여기서는 전달만 한다. FUNC-COMMON-001, FUNC-COMMON-003
+ */
+@Component
+@RequiredArgsConstructor
+public class CommonFacade {
+
+	private final CategoryMappingService categoryMappingService;
+	private final RegionMappingService regionMappingService;
+	private final CategoryService categoryService;
+	private final RegionService regionService;
+
+	/** 업태구분명 → 기본 카테고리 ID. 항상 기본 카테고리이며 모르는 업태는 "기타"다 */
+	public int findBaseCategoryId(String uptaeName) {
+		return categoryMappingService.findBaseCategoryId(uptaeName);
+	}
+
+	/** 주소 → 시군구 region ID. 해석할 수 없으면 빈 값(실패 건 기록은 호출하는 쪽이 한다) */
+	public Optional<Integer> findRegionId(String roadAddress, String jibunAddress) {
+		return regionMappingService.findRegionId(roadAddress, jibunAddress);
+	}
+
+	/**
+	 * 카테고리·지역 캐시를 비워 다음 조회 때 DB의 최신 시드를 읽게 한다.
+	 * 가게 동기화 배치가 시작할 때 호출한다(시드를 고친 뒤 다음 동기화에서 다시 연결, FUNC-COMMON-003).
+	 */
+	public void refreshMasterData() {
+		categoryService.evictCache();
+		regionService.evictCache();
+	}
+}
