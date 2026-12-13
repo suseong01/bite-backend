@@ -46,7 +46,7 @@ GET /api/me/reviews?year=2026&ratingMin=3.5&ratingMax=3.9&sort=createdAt,desc
 | --- | --- | --- | --- |
 | `status` | String | `VISIBLE`, `HIDDEN`. `HIDDEN`이면 "관리자에 의해 숨겨진 리뷰" 표시 | `review.status` |
 | `store.categoryName` | String | 기본 카테고리 이름 | `category.name` |
-| `store.regionName` | String | 지역 이름(서울은 구, 그 외 광역) | `region.name` |
+| `store.regionName` | String | 지역 이름. 서울은 구, 그 외는 상위 시도([공통 규약](../conventions.md)의 `regionName`과 같은 규칙) | `region.name` (서울은 `store.region_id`의 행, 그 외는 그 행의 `parent_id`가 가리키는 시도 행) |
 | `store.status` | String | `OPEN`, `CLOSED` | `store.status` |
 | `store.lat` | Number \| null | 위도(소수 7자리). 좌표 없으면 `null`(지도 보기 버튼 비활성) | `store.lat` |
 | `store.lng` | Number \| null | 경도(소수 7자리) | `store.lng` |
