@@ -16,17 +16,18 @@
 
 ## 기본 처리 흐름
 1. `batch_job_history`에 `RUNNING` 행을 만든다(`triggered_by`: `SCHEDULER` 또는 `ADMIN`).
-2. 마지막 성공 시각 이후의 변경분을 페이지 단위로 받아 온다. 최초 적재는 전체를 같은 로직으로 받는다.
-3. 행마다 관리번호를 `store.source_key`로 보고 upsert 한다. 없으면 INSERT, 있으면 UPDATE.
-4. 같은 행에서 아래를 함께 처리한다.
+2. 카테고리·지역 캐시를 비운다(`CommonFacade.refreshMasterData()`). 시드를 고친 뒤 서버를 재시작하지 않아도 이번 동기화부터 새 시드로 매핑한다.
+3. 마지막 성공 시각 이후의 변경분을 페이지 단위로 받아 온다. 최초 적재는 전체를 같은 로직으로 받는다.
+4. 행마다 관리번호를 `store.source_key`로 보고 upsert 한다. 없으면 INSERT, 있으면 UPDATE.
+5. 같은 행에서 아래를 함께 처리한다.
    - 좌표 변환: [FUNC-STORE-010](FUNC-STORE-010.md)
    - 기본 카테고리 지정: [FUNC-COMMON-001](../common/FUNC-COMMON-001.md)
    - 특화 카테고리 1차 지정(가게 이름 키워드): [FUNC-COMMON-002](../common/FUNC-COMMON-002.md)
    - 지역 지정: [FUNC-COMMON-003](../common/FUNC-COMMON-003.md)
    - 영업상태가 폐업이면: [FUNC-STORE-002](FUNC-STORE-002.md)
-5. 신규 또는 주소가 바뀐 가게는 카카오 매칭 대기(`kakao_match_status=PENDING`)로 표시한다([FUNC-STORE-012](FUNC-STORE-012.md)).
-6. `store.synced_at`을 갱신한다.
-7. 처리·신규·수정·폐업·실패 건수를 `batch_job_history`에 기록하고 `SUCCESS`로 끝낸다.
+6. 신규 또는 주소가 바뀐 가게는 카카오 매칭 대기(`kakao_match_status=PENDING`)로 표시한다([FUNC-STORE-012](FUNC-STORE-012.md)).
+7. `store.synced_at`을 갱신한다.
+8. 처리·신규·수정·폐업·실패 건수를 `batch_job_history`에 기록하고 `SUCCESS`로 끝낸다.
 
 ## 대체 및 예외 흐름
 - 중복 실행: 이미 `RUNNING`이면 수동 실행은 `BATCH_RUNNING`으로 거절하고, 스케줄 실행은 건너뛴다.
@@ -66,6 +67,7 @@
 - AC-STORE-001-05: 같은 변경분을 두 번 반영해도 가게가 중복 생성되지 않는다.
 - AC-STORE-001-06: 관리자가 고친 좌표는 동기화 후에도 유지된다.
 - AC-STORE-001-07: 휴게음식점의 "커피숍"은 동기화되어 카페가 되고, "편의점"은 동기화되지 않으며 실패 건으로도 세지 않는다.
+- AC-STORE-001-08: 카테고리·지역 시드를 고친 뒤 동기화하면 서버를 재시작하지 않아도 새 시드로 기본 카테고리와 지역이 지정된다.
 
 ## 제외 범위
 - 요청마다 공공데이터 실시간 조회, 가게 물리 삭제, 동기화 대상 외 업종·업태(유흥주점영업, 휴게음식점 중 대상 외 업태)
