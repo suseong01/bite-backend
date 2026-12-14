@@ -9,12 +9,12 @@ import jakarta.validation.constraints.Size;
 import lombok.Builder;
 
 /**
- * 자체 회원가입 요청. 이메일은 공백 제거·소문자, 닉네임은 공백 제거로 정리한다. FUNC-AUTH-001
+ * 자체 회원가입 요청. 이메일은 공백 제거·소문자, 닉네임은 공백 제거로 정리한다. "탈퇴회원_"로 시작하는 닉네임은 탈퇴 익명 닉네임과 겹치므로 막는다. FUNC-AUTH-001
  */
 @Builder
 public record AuthSignupRequest(@NotBlank @Email @Size(max = 255) String email,
 								@NotBlank @Size(min = 8, max = 64) @Pattern(regexp = "^(?=.*[A-Za-z])(?=.*\\d).+$") String password,
-								@NotBlank @Size(min = 2, max = 30) String nickname) {
+								@NotBlank @Size(min = 2, max = 30) @Pattern(regexp = "^(?!탈퇴회원_).*$") String nickname) {
 
 	public AuthSignupRequest {
 		if (email != null) {

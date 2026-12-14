@@ -82,6 +82,14 @@ class AuthMyControllerTest {
 	}
 
 	@Test
+	@DisplayName("PATCH /api/me: '탈퇴회원_'로 시작하는 닉네임은 400 INVALID_INPUT")
+	void withdrawnPrefixNickname() throws Exception {
+		mockMvc.perform(patch("/api/me").contentType(MediaType.APPLICATION_JSON).content("{\"nickname\":\"탈퇴회원_123\"}"))
+			.andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.code").value("INVALID_INPUT"));
+	}
+
+	@Test
 	@DisplayName("PATCH /api/me: 닉네임이 너무 짧거나 공백뿐이면 400 INVALID_INPUT")
 	void invalidNickname() throws Exception {
 		for (String body : List.of("{\"nickname\":\"a\"}", "{\"nickname\":\"   \"}", "{}")) {
