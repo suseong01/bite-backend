@@ -3,12 +3,14 @@ package com.suseong01.bite.domain.auth.controller;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.suseong01.bite.domain.auth.dto.AuthMyNicknameRequest;
 import com.suseong01.bite.domain.auth.dto.AuthMyNicknameResponse;
+import com.suseong01.bite.domain.auth.dto.AuthMyPasswordRequest;
 import com.suseong01.bite.domain.auth.dto.AuthMyProfileResponse;
 import com.suseong01.bite.domain.auth.service.AuthMyService;
 import com.suseong01.bite.global.response.ApiResponse;
@@ -43,5 +45,14 @@ public class AuthMyController {
 	public ApiResponse<AuthMyNicknameResponse> changeNickname(@AuthenticationPrincipal LoginMember loginMember,
 		@Valid @RequestBody AuthMyNicknameRequest request) {
 		return ApiResponse.ok(authMyService.changeNickname(loginMember.memberId(), request.nickname()));
+	}
+
+	/** API-AUTH-011 */
+	@Operation(summary = "비밀번호 변경·설정", description = "비밀번호가 있으면 현재 비밀번호를 확인해 바꾸고, 구글 가입자는 현재 비밀번호 없이 처음 설정한다. 성공하면 모든 기기의 Refresh Token 이 폐기된다.")
+	@PutMapping("/password")
+	public ApiResponse<Void> changePassword(@AuthenticationPrincipal LoginMember loginMember,
+		@Valid @RequestBody AuthMyPasswordRequest request) {
+		authMyService.changePassword(loginMember.memberId(), request.currentPassword(), request.newPassword());
+		return ApiResponse.ok();
 	}
 }

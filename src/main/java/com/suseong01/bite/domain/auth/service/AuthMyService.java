@@ -1,14 +1,21 @@
 package com.suseong01.bite.domain.auth.service;
 
-import org.springframework.dao.DuplicateKeyException;
-import org.springframework.stereotype.Service;
+import java.time.LocalDateTime;
 
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.suseong01.bite.domain.auth.dto.AuthMyCredentialRow;
 import com.suseong01.bite.domain.auth.dto.AuthMyNicknameResponse;
 import com.suseong01.bite.domain.auth.dto.AuthMyProfileResponse;
 import com.suseong01.bite.domain.auth.dto.AuthMyProfileRow;
 import com.suseong01.bite.domain.auth.exception.AuthErrorCode;
 import com.suseong01.bite.domain.auth.mapper.AuthMyMapper;
+import com.suseong01.bite.domain.auth.mapper.AuthRefreshTokenMapper;
 import com.suseong01.bite.global.exception.BusinessException;
+import com.suseong01.bite.global.exception.GlobalErrorCode;
 
 import lombok.RequiredArgsConstructor;
 
@@ -21,6 +28,8 @@ import lombok.RequiredArgsConstructor;
 public class AuthMyService {
 
 	private final AuthMyMapper authMyMapper;
+	private final AuthRefreshTokenMapper authRefreshTokenMapper;
+	private final PasswordEncoder passwordEncoder;
 
 	/** FUNC-AUTH-008: 조회만 하므로 트랜잭션을 걸지 않는다. */
 	public AuthMyProfileResponse getProfile(Long memberId) {
@@ -62,6 +71,38 @@ public class AuthMyService {
 			throw new BusinessException(AuthErrorCode.NICKNAME_DUPLICATE);
 		}
 		return AuthMyNicknameResponse.builder().memberId(memberId).nickname(nickname).build();
+	}
+
+	/**
+	 * FUNC-AUTH-009, FUNC-AUTH-010: 비밀번호가 있으면 변경, 없으면(구글 가입) 최초 설정.
+	 * 비밀번호 저장과 Refresh 전체 폐기는 한 트랜잭션이다. 둘 중 하나만 되면 안 된다.
+	 */
+	@Transactional
+	public void changePassword(Long memberId, String currentPassword, String newPassword) {
+		AuthMyCredentialRow credential = authMyMapper.findCredentialById(memberId)
+			.orElseThrow(() -> new BusinessException(AuthErrorCode.MEMBER_NOT_FOUND));
+		String oldHash = credential.getPasswordHash();
+
+		if (oldHash != null) {
+			// 변경: 현재 비밀번호가 필수이고 맞아야 한다. (비밀번호가 없는 회원이 보낸 currentPassword 는 무시한다)
+			if (currentPassword == null || currentPassword.isBlank()) {
+				throw new BusinessException(GlobalErrorCode.INVALID_INPUT);
+			}
+			if (!passwordEncoder.matches(currentPassword, oldHash)) {
+				throw new BusinessException(AuthErrorCode.LOGIN_FAILED);
+			}
+			if (passwordEncoder.matches(newPassword, oldHash)) {
+				throw new BusinessException(GlobalErrorCode.INVALID_INPUT);
+			}
+		}
+
+		String newHash = passwordEncoder.encode(newPassword);
+		if (authMyMapper.updatePasswordHash(memberId, oldHash, newHash) == 0) {
+			// 읽은 뒤에 다른 요청이 먼저 바꿨다. 다시 시도하면 바뀐 상태 기준으로 처리된다.
+			throw new BusinessException(GlobalErrorCode.INVALID_INPUT);
+		}
+		// 이 요청에는 Refresh 쿠키가 안 실려 기기를 구분할 수 없으므로 이 회원의 모든 기기를 폐기한다.
+		authRefreshTokenMapper.revokeAllByMemberId(memberId, LocalDateTime.now());
 	}
 
 	/** 사진이 없으면 null. 도메인을 붙이는 설정은 아직 없어서 AuthTokenService 와 같이 key 를 그대로 둔다. */
