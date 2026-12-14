@@ -17,10 +17,18 @@
         VALUES (#{email}, #{passwordHash}, #{nickname}, #{role}, #{status})
     </insert>
 
-    <!-- FUNC-AUTH-012: 인증 필터용. 상태·권한 확인에 필요한 컬럼만 읽는다 -->
+    <!-- FUNC-AUTH-012: 인증 필터용. 상태·권한 확인에 필요한 컬럼만 읽는다.
+      FUNC-AUTH-004: 재발급 응답의 회원 요약에 쓰도록 profile_image_key 를 함께 읽는다 -->
     <select id="findById" resultType="AuthMemberRow">
-        SELECT id, email, nickname, role, status
+        SELECT id, email, nickname, profile_image_key, role, status
         FROM member
         WHERE id = #{id}
+    </select>
+
+    <!-- FUNC-AUTH-003: 로그인용. 비밀번호 해시와 응답에 쓸 컬럼을 읽는다 -->
+    <select id="findByEmail" resultType="AuthMemberRow">
+        SELECT id, email, password_hash, nickname, profile_image_key, role, status
+        FROM member
+        WHERE email = #{email}
     </select>
 </mapper>

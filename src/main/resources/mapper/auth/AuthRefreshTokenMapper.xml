@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.suseong01.bite.domain.auth.mapper.AuthRefreshTokenMapper">
+
+    <insert id="insertRefreshToken">
+        INSERT INTO refresh_token (member_id, token_hash, expires_at)
+        VALUES (#{memberId}, #{tokenHash}, #{expiresAt})
+    </insert>
+
+    <select id="findByTokenHash" resultType="AuthRefreshTokenRow">
+        SELECT id, member_id, token_hash, expires_at, revoked_at
+        FROM refresh_token
+        WHERE token_hash = #{tokenHash}
+    </select>
+
+    <!-- revoked_at IS NULL 조건 덕분에 같은 행을 동시에 폐기해도 한 요청만 1행을 바꾼다 -->
+    <update id="revokeById">
+        UPDATE refresh_token
+        SET revoked_at = #{now}
+        WHERE id = #{id}
+        AND revoked_at IS NULL
+    </update>
+
+    <update id="revokeByTokenHash">
+        UPDATE refresh_token
+        SET revoked_at = #{now}
+        WHERE token_hash = #{tokenHash}
+        AND revoked_at IS NULL
+    </update>
+
+    <update id="revokeAllByMemberId">
+        UPDATE refresh_token
+        SET revoked_at = #{now}
+        WHERE member_id = #{memberId}
+        AND revoked_at IS NULL
+    </update>
+</mapper>

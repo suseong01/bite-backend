@@ -16,6 +16,7 @@ public class AuthMemberRow {
 	private String email;
 	private String passwordHash;
 	private String nickname;
+	private String profileImageKey;
 	private String role;
 	private String status;
 
