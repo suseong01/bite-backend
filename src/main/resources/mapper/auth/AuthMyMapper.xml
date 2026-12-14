@@ -72,4 +72,27 @@
         AND password_hash &lt;=&gt; #{expectedHash,jdbcType=VARCHAR}
     </update>
 
+    <!-- FUNC-AUTH-011: 행은 남기고 개인정보만 지운다. 이메일·닉네임은 id 로 만든 값이라 서로 겹치지 않는다 -->
+    <update id="withdrawMember">
+        UPDATE member
+        SET status = 'WITHDRAWN',
+        withdrawn_at = NOW(),
+        email = CONCAT('withdrawn_', id, '@deleted.bite'),
+        nickname = CONCAT('탈퇴회원_', id),
+        password_hash = NULL,
+        profile_image_key = NULL
+        WHERE id = #{memberId}
+        AND status = 'ACTIVE'
+    </update>
+
+    <delete id="deleteSocialAccountsByMemberId">
+        DELETE FROM social_account
+        WHERE member_id = #{memberId}
+    </delete>
+
+    <delete id="deleteRefreshTokensByMemberId">
+        DELETE FROM refresh_token
+        WHERE member_id = #{memberId}
+    </delete>
+
 </mapper>

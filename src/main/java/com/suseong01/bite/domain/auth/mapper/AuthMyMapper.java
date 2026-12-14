@@ -35,4 +35,17 @@ public interface AuthMyMapper {
 	 */
 	int updatePasswordHash(@Param("memberId") Long memberId, @Param("expectedHash") String expectedHash,
 		@Param("newHash") String newHash);
+
+	/**
+	 * FUNC-AUTH-011: 탈퇴 처리. 상태를 WITHDRAWN 으로 바꾸고 이메일·닉네임을 익명 값으로, 비밀번호·프로필 사진 키를 비운다.
+	 * 반환값이 0이면 그 사이 이미 탈퇴했거나 없는 회원이다.
+	 */
+	int withdrawMember(@Param("memberId") Long memberId);
+
+	/** FUNC-AUTH-011: 구글 연결 행을 지운다(같은 구글 계정으로 다시 가입할 수 있게). */
+	int deleteSocialAccountsByMemberId(@Param("memberId") Long memberId);
+
+	/** FUNC-AUTH-011: 이 회원의 Refresh 행을 모두 지운다(폐기 표시가 아니라 삭제). */
+	int deleteRefreshTokensByMemberId(@Param("memberId") Long memberId);
+	
 }
