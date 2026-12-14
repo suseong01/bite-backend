@@ -18,7 +18,7 @@
 1. 관리자가 가게를 찾아 종류·등급·연도를 입력해 등록한다.
 2. 같은 가게·종류·연도 중복이 없으면 `store_award`에 저장한다.
 3. 가게 카드·상세의 `badges.awards`에 최신 연도순으로 넣는다.
-4. 목록에서 `award=MICHELIN` 또는 `BLUE_RIBBON`을 주면 그 종류 이력이 있는 영업 중 가게만 보여 준다.
+4. 목록에서 `award=MICHELIN` 또는 `BLUE_RIBBON`을 주면 그 종류 이력이 있는 영업 중(휴업 포함) 가게만 보여 준다.
 
 ## 대체 및 예외 흐름
 - 중복 등록: `AWARD_ALREADY_EXISTS`
@@ -45,7 +45,7 @@
 ## 수용 기준
 - AC-STORE-015-01: 관리자가 수상을 등록하면 그 가게 카드와 상세에 태그가 바로 보인다.
 - AC-STORE-015-02: 같은 가게·종류·연도를 다시 등록하면 `AWARD_ALREADY_EXISTS`를 받는다.
-- AC-STORE-015-03: 목록에서 `award=BLUE_RIBBON`을 주면 블루리본 이력이 있는 영업 중 가게만 나온다.
+- AC-STORE-015-03: 목록에서 `award=BLUE_RIBBON`을 주면 블루리본 이력이 있는 영업 중(휴업 포함) 가게만 나온다.
 - AC-STORE-015-04: 일반 회원은 등록·삭제 API에서 `FORBIDDEN`을 받는다.
 - AC-STORE-015-05: 이력을 삭제하면 태그가 바로 사라진다.
 

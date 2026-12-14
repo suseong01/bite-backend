@@ -11,7 +11,7 @@
 ## 실행 조건
 - 시작 조건: 회원이 가게 상세(S04)에서 리뷰 쓰기를 눌러 리뷰 작성 화면(S08)에서 등록을 누른다.
 - 업무 입력: storeId(경로), rating, content, menus(최대 10개·각 50자), specialtyCategoryId(선택), photoIds(선택, 최대 10개), location(선택)
-- 선행 조건: 로그인·제재 아님. 가게가 영업 중. 사진은 [FUNC-REVIEW-002](FUNC-REVIEW-002.md)로 먼저 올렸다.
+- 선행 조건: 로그인·제재 아님. 가게가 영업 중(휴업 포함). 사진은 [FUNC-REVIEW-002](FUNC-REVIEW-002.md)로 먼저 올렸다.
 - 종료 조건: review가 생성되고 reviewCard + specialtyCategoryId + locationVerifiedBy를 반환한다. 실패하면 아무것도 저장되지 않는다.
 
 ## 기본 처리 흐름

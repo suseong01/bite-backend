@@ -12,7 +12,7 @@
 ## 기능
 | 항목 | 내용 |
 | --- | --- |
-| 기능 | 영업 중(`OPEN`)인 가게를 지역·카테고리·평점·리뷰 수·수상·가게 이름으로 거르고 정렬해 페이지 단위로 돌려준다. 로그인 회원이 `keyword`로 첫 페이지를 조회하면 최근 검색어에 저장한다 |
+| 기능 | 폐업이 아닌 가게(`OPEN`, 휴업 `SUSPENDED`)를 지역·카테고리·평점·리뷰 수·수상·가게 이름으로 거르고 정렬해 페이지 단위로 돌려준다. 로그인 회원이 `keyword`로 첫 페이지를 조회하면 최근 검색어에 저장한다 |
 | 쓰는 곳 | 탐색 화면(S03) 목록의 필터·정렬, 검색(S02) 결과, 홈(S01) 카테고리 아이콘 |
 
 ## Headers
@@ -71,7 +71,7 @@ GET /api/stores?regionId=10&categoryId=3&specialtyId=21&ratingMin=4.0&sort=weigh
 | `weightedScore` | Number | X | 가중 평점, 소수 셋째 자리. 리뷰가 없으면 `null` | `store_score.weighted_score` |
 | `rawAvg` | Number | X | 단순 평균, 소수 셋째 자리. 리뷰가 없으면 `null` | `store_score.raw_avg` |
 | `reviewCount` | Number | O | 배치 기준 리뷰 수 | `store_score.review_count` |
-| `status` | String (Enum) | O | `OPEN`, `CLOSED`. 이 API는 항상 `OPEN` | `store.status` |
+| `status` | String (Enum) | O | `OPEN`, `SUSPENDED`, `CLOSED`. 이 API는 `OPEN` 또는 `SUSPENDED`(휴업, 화면은 "휴업 중" 표시) | `store.status` |
 | `badges` | Object | O | 배지 묶음. 아래 표 | - |
 
 응답 `badges`
@@ -141,7 +141,7 @@ GET /api/stores?regionId=10&categoryId=3&specialtyId=21&ratingMin=4.0&sort=weigh
 - `INVALID_SORT`: 허용 목록에 없는 정렬 필드나 방향
 
 ## 비고
-- 폐업(`CLOSED`) 가게는 항상 뺀다.
+- 폐업(`CLOSED`) 가게는 항상 뺀다. 휴업(`SUSPENDED`) 가게는 포함한다.
 - 평점·리뷰 수는 일일 배치 결과(`store_score`)다. 오늘 쓴 리뷰는 다음 배치 후 반영된다.
 - 평점 정렬에서 `null`(리뷰 없음)은 방향과 상관없이 맨 뒤에 둔다. 평점 필터를 주면 `null` 가게는 빠진다.
 - 최근 검색어 저장 조건: 로그인 상태, `keyword` 있음, `page=0`. 같은 검색어가 있으면 시각만 갱신하고, 회원별 최신 10개만 남긴다(`search_history`).

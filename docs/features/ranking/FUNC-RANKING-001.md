@@ -5,7 +5,7 @@
 | 도메인 | RANKING |
 | 기능 유형 | 배치·예약 처리 |
 | 실행 주체 | System |
-| 기능 목적 | 랭킹 산출([FUNC-RANKING-002](FUNC-RANKING-002.md)) 직전에, 순위를 매길 만큼 리뷰가 쌓인 영업 중 가게만 후보로 고른다. 리뷰가 몇 개뿐인 가게가 높은 점수 몇 개로 상위에 오르는 것을 막는 것이 목적이다. 후보에서 빠져도 가게의 평점(가중 평점·단순 평균)은 그대로 계산·표시되며, 랭킹과 랭킹 배지에만 나오지 않는다. |
+| 기능 목적 | 랭킹 산출([FUNC-RANKING-002](FUNC-RANKING-002.md)) 직전에, 순위를 매길 만큼 리뷰가 쌓인 영업 중(휴업 포함) 가게만 후보로 고른다. 리뷰가 몇 개뿐인 가게가 높은 점수 몇 개로 상위에 오르는 것을 막는 것이 목적이다. 후보에서 빠져도 가게의 평점(가중 평점·단순 평균)은 그대로 계산·표시되며, 랭킹과 랭킹 배지에만 나오지 않는다. |
 
 ## 실행 조건
 - 시작 조건: 일일 배치의 5단계(랭킹) 시작 시. 관리자 수동 실행([FUNC-ADMIN-004](../admin/FUNC-ADMIN-004.md))으로 RANKING 작업을 돌릴 때도 같다.
@@ -15,7 +15,7 @@
 
 ## 기본 처리 흐름
 1. `store`와 `store_score`를 `store_id`로 조인한다.
-2. `store.status = 'OPEN'`인 가게만 남긴다.
+2. `store.status IN ('OPEN','SUSPENDED')`인 가게만 남긴다(휴업 가게는 후보에 남고 폐업 가게만 뺀다).
 3. `store_score.weighted_score IS NOT NULL`이고 `review_count >= min-review-count`, `reviewer_count >= min-reviewer-count`인 가게만 남긴다.
 4. 남은 가게의 `store_id`, `category_id`, `specialty_category_id`, `region_id`, `weighted_score`, `review_count`를 후보 목록으로 랭킹 산출에 넘긴다.
 
@@ -47,7 +47,7 @@
   - 폐업 여부 갱신은 가게 동기화 배치(STORE)의 책임이다.
 
 ## 수용 기준
-- AC-RANKING-001-01: `status=OPEN`이고 반영 리뷰 10개·리뷰어 8명 이상인 가게만 후보가 된다.
+- AC-RANKING-001-01: `status`가 `OPEN` 또는 `SUSPENDED`이고 반영 리뷰 10개·리뷰어 8명 이상인 가게만 후보가 된다.
 - AC-RANKING-001-02: 기준을 넘어도 폐업 가게는 후보가 되지 않는다.
 - AC-RANKING-001-03: 리뷰 9개인 가게는 후보가 아니지만 가게 상세·목록에는 가중 평점이 표시된다.
 - AC-RANKING-001-04: 설정값을 바꾸면 다음 배치부터 바뀐 기준이 적용된다.

@@ -48,7 +48,7 @@
 | `lat` | Number | O | 위도, 소수 7자리 | `store.lat` |
 | `lng` | Number | O | 경도, 소수 7자리 | `store.lng` |
 | `categoryId` | Number | O | 기본 카테고리 ID(핀 아이콘 구분) | `store.category_id` |
-| `status` | String (Enum) | O | `OPEN`, `CLOSED`. 폐업 가게는 흐린 핀으로 표시 | `store.status` |
+| `status` | String (Enum) | O | `OPEN`, `SUSPENDED`(휴업), `CLOSED`. 폐업 가게는 흐린 핀으로 표시 | `store.status` |
 | `reason` | String | X | 저장 메모. 없으면 `null` | `wish.reason` |
 
 정렬: 저장 시각 내림차순. 페이징하지 않는다(회원별 저장 수가 많지 않음).
