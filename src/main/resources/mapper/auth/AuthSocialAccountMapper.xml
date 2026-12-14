@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.suseong01.bite.domain.auth.mapper.AuthSocialAccountMapper">
+
+    <!-- FUNC-AUTH-006: 구글 sub 로 연결된 회원 id -->
+    <select id="findMemberIdByProviderUser" resultType="long">
+        SELECT member_id
+        FROM social_account
+        WHERE provider = #{provider}
+        AND provider_user_id = #{providerUserId}
+    </select>
+
+    <!-- FUNC-AUTH-007: 이 회원에 이 제공자의 계정이 이미 있는가 -->
+    <select id="existsByMemberIdAndProvider" resultType="boolean">
+        SELECT EXISTS (SELECT 1
+        FROM social_account
+        WHERE member_id = #{memberId}
+        AND provider = #{provider})
+    </select>
+
+    <!-- FUNC-AUTH-006, FUNC-AUTH-007: 연결 저장. UNIQUE 위반은 서비스에서 처리 -->
+    <insert id="insertSocialAccount">
+        INSERT INTO social_account (member_id, provider, provider_user_id)
+        VALUES (#{memberId}, #{provider}, #{providerUserId})
+    </insert>
+</mapper>
