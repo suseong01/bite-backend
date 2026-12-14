@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.suseong01.bite.domain.auth.mapper.AuthMyMapper">
+
+    <!-- FUNC-AUTH-008: 개수는 조회할 때마다 센다. 리뷰는 VISIBLE 만, 팔로우는 상대가 ACTIVE 인 행만 센다 -->
+    <select id="findProfileById" resultType="AuthMyProfileRow">
+        SELECT m.id,
+        m.email,
+        m.nickname,
+        m.profile_image_key,
+        m.role,
+        (m.password_hash IS NOT NULL) AS has_password,
+        EXISTS (SELECT 1
+        FROM social_account sa
+        WHERE sa.member_id = m.id
+        AND sa.provider = 'GOOGLE') AS has_google,
+        (SELECT COUNT(*)
+        FROM review r
+        WHERE r.member_id = m.id
+        AND r.status = 'VISIBLE') AS review_count,
+        (SELECT COUNT(*)
+        FROM member_follow f
+        JOIN member fm ON fm.id = f.follower_id
+        WHERE f.following_id = m.id
+        AND fm.status = 'ACTIVE') AS follower_count,
+        (SELECT COUNT(*)
+        FROM member_follow f
+        JOIN member fm ON fm.id = f.following_id
+        WHERE f.follower_id = m.id
+        AND fm.status = 'ACTIVE') AS following_count
+        FROM member m
+        WHERE m.id = #{memberId}
+        AND m.status = 'ACTIVE'
+    </select>
+</mapper>
