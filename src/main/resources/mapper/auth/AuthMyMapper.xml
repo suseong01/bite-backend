@@ -34,4 +34,26 @@
         WHERE m.id = #{memberId}
         AND m.status = 'ACTIVE'
     </select>
+
+    <select id="findNicknameById" resultType="string">
+        SELECT nickname
+        FROM member
+        WHERE id = #{memberId}
+        AND status = 'ACTIVE'
+    </select>
+
+    <select id="existsNicknameOfOthers" resultType="boolean">
+        SELECT EXISTS (SELECT 1
+        FROM member
+        WHERE nickname = #{nickname}
+        AND id &lt;&gt; #{memberId})
+    </select>
+
+    <update id="updateNickname">
+        UPDATE member
+        SET nickname = #{nickname}
+        WHERE id = #{memberId}
+        AND status = 'ACTIVE'
+    </update>
+
 </mapper>
