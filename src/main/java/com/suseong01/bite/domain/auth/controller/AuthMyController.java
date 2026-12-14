@@ -26,7 +26,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
 /**
- * 내 정보 API. API-AUTH-009 (이후 단계에서 수정·탈퇴가 이 컨트롤러에 추가된다)
+ * 내 정보 API. API-AUTH-009, API-AUTH-010, API-AUTH-011, API-AUTH-014
  */
 @Tag(name = "Auth")
 @RestController

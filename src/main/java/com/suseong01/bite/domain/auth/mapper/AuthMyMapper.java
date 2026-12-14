@@ -47,5 +47,4 @@ public interface AuthMyMapper {
 
 	/** FUNC-AUTH-011: 이 회원의 Refresh 행을 모두 지운다(폐기 표시가 아니라 삭제). */
 	int deleteRefreshTokensByMemberId(@Param("memberId") Long memberId);
-	
 }
