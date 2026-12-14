@@ -5,6 +5,7 @@ import java.util.Optional;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
+import com.suseong01.bite.domain.auth.dto.AuthMyCredentialRow;
 import com.suseong01.bite.domain.auth.dto.AuthMyProfileRow;
 
 /**
@@ -24,4 +25,14 @@ public interface AuthMyMapper {
 
 	/** FUNC-AUTH-009: 닉네임을 바꾼다. 바뀐 행 수를 돌려주며, 0이면 그 사이 탈퇴한 회원이다. */
 	int updateNickname(@Param("memberId") Long memberId, @Param("nickname") String nickname);
+
+	/** FUNC-AUTH-009, FUNC-AUTH-010: ACTIVE 회원의 비밀번호 해시를 읽는다. 없거나 탈퇴했으면 빈 값. */
+	Optional<AuthMyCredentialRow> findCredentialById(@Param("memberId") Long memberId);
+
+	/**
+	 * 비밀번호 해시를 바꾼다. 읽어 둔 해시(expectedHash, 최초 설정이면 null)와 지금 값이 같을 때만 바뀐다.
+	 * 반환값이 0이면 그 사이 다른 요청이 먼저 바꿨거나 탈퇴한 것이다.
+	 */
+	int updatePasswordHash(@Param("memberId") Long memberId, @Param("expectedHash") String expectedHash,
+		@Param("newHash") String newHash);
 }

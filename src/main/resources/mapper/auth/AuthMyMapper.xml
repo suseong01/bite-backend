@@ -56,4 +56,20 @@
         AND status = 'ACTIVE'
     </update>
 
+    <select id="findCredentialById" resultType="AuthMyCredentialRow">
+        SELECT id, password_hash
+        FROM member
+        WHERE id = #{memberId}
+        AND status = 'ACTIVE'
+    </select>
+
+    <!-- &lt;=&gt; 는 NULL 도 비교하는 "같다". 최초 설정(NULL)이면 NULL 일 때만, 변경이면 읽어 둔 해시와 같을 때만 바꾼다 -->
+    <update id="updatePasswordHash">
+        UPDATE member
+        SET password_hash = #{newHash}
+        WHERE id = #{memberId}
+        AND status = 'ACTIVE'
+        AND password_hash &lt;=&gt; #{expectedHash,jdbcType=VARCHAR}
+    </update>
+
 </mapper>
