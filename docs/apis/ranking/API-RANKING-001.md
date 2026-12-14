@@ -172,7 +172,7 @@ GET /api/rankings?regionId=15&categoryId=3&limit=100
 ## 비고
 - 조회 기준일: `ranking_type='REALTIME'`의 가장 최근 `ranking_date`. 배치는 기준일 데이터를 모두 넣은 뒤에만 성공으로 끝나고, 실패하면 그 기준일 행을 지우므로 화면은 직전 기준일을 계속 본다.
 - 조회 쿼리: `WHERE ranking_type='REALTIME' AND ranking_date=? AND region_id=? AND category_id=? AND rank_no<=? ORDER BY rank_no` (ranking PK 범위 스캔).
-- 후보 조건(영업 중, 반영 리뷰 10개·리뷰어 8명 이상)과 정렬(가중 평점 → 리뷰 수 → 가게 ID 내림차순)은 배치([FUNC-RANKING-001](../../features/ranking/FUNC-RANKING-001.md)·[FUNC-RANKING-002](../../features/ranking/FUNC-RANKING-002.md))에서 적용한다. 이 API는 다시 거르지 않는다.
+- 후보 조건(영업 중(휴업 포함), 반영 리뷰 10개·리뷰어 8명 이상)과 정렬(가중 평점 → 리뷰 수 → 가게 ID 내림차순)은 배치([FUNC-RANKING-001](../../features/ranking/FUNC-RANKING-001.md)·[FUNC-RANKING-002](../../features/ranking/FUNC-RANKING-002.md))에서 적용한다. 이 API는 다시 거르지 않는다.
 - 기준일 이후 폐업한 가게는 다음 배치 전까지 목록에 남을 수 있다. 이때 `store.status`가 `CLOSED`로 내려가며 화면은 폐업 표시를 한다.
 - `store.weightedScore`·`reviewCount`는 `store_score` 값이다. 같은 배치 실행에서 `ranking` 스냅샷과 함께 계산되므로 순위와 어긋나지 않는다.
 - 내가 리뷰한 가게 표시([FUNC-RANKING-005](../../features/ranking/FUNC-RANKING-005.md))는 MVP 제외라 응답에 넣지 않는다.

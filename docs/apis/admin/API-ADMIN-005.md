@@ -70,7 +70,7 @@ GET /api/admin/stores/unmatched?geocodeStatus=FAILED&page=0&size=20
 | `regionName` | String | 지역명 | `region.name` |
 | `roadAddress` | String \| null | 도로명 주소 | `store.road_address` |
 | `jibunAddress` | String \| null | 지번 주소 | `store.jibun_address` |
-| `status` | String (Enum) | `OPEN`, `CLOSED` | `store.status` |
+| `status` | String (Enum) | `OPEN`, `SUSPENDED`(휴업), `CLOSED` | `store.status` |
 | `geocodeStatus` | String (Enum) | `OK`, `MISSING`, `FAILED` | `store.geocode_status` |
 | `kakaoMatchStatus` | String (Enum) | `MATCHED`, `PENDING`, `NONE` | `store.kakao_match_status` |
 | `lat` | Number \| null | 위도(소수 7자리). 좌표가 없으면 null | `store.lat` |

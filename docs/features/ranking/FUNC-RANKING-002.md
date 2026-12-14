@@ -26,7 +26,7 @@
 
 **3-3. 트렌드(TREND)**
 1. 집계 기간 = `D-7일 00:00` 이상 `D 00:00` 미만(KST).
-2. 기간 안에 작성된 반영 리뷰(`status=VISIBLE`, 작성자 `ACTIVE`)를 영업 중 가게별로 센다.
+2. 기간 안에 작성된 반영 리뷰(`status=VISIBLE`, 작성자 `ACTIVE`)를 영업 중(휴업 포함) 가게별로 센다.
 3. 3-2와 같은 지역 범위별로 새 리뷰 수 `DESC`, `store_score.weighted_score DESC`(없으면 맨 뒤), `store_id DESC`로 정렬한다.
 4. 상위 10개를 `ranking(TREND, D, region_id, category_id=0, rank_no, store_id, weighted_score, review_count=새 리뷰 수)`로 넣는다.
 

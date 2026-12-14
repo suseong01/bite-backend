@@ -11,7 +11,7 @@
 ## 실행 조건
 - 시작 조건: 회원이 리뷰 작성·수정 화면(S08)에서 사진을 고른다.
 - 업무 입력: storeId, files(multipart)
-- 선행 조건: 로그인·제재 아님. 가게가 영업 중.
+- 선행 조건: 로그인·제재 아님. 가게가 영업 중(휴업 포함).
 - 종료 조건: 사진마다 review_photo(review_id NULL)가 생기고 {photoId, url, geoVerified, takenAt} 목록을 반환한다.
 
 ## 기본 처리 흐름

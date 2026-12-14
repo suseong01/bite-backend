@@ -55,7 +55,7 @@ GET /api/me/review-map/pins?regionId=12
 | items[].lat | Number | 위도(소수 7자리) | store.lat |
 | items[].lng | Number | 경도(소수 7자리) | store.lng |
 | items[].categoryId | Long | 기본 카테고리 id(핀 아이콘 구분) | store.category_id |
-| items[].status | String | OPEN, CLOSED | store.status |
+| items[].status | String | OPEN, SUSPENDED(휴업), CLOSED | store.status |
 | items[].myRating | Number | 내 별점(1.0~5.0) | review.rating |
 | items[].createdAt | String | 리뷰 작성 시각 ISO-8601 +09:00 | review.created_at |
 | items[].thumbnailUrl | String \| null | 내 리뷰 첫 사진(sortOrder 최소) 전체 URL. 사진 없으면 null | review_photo.image_key |

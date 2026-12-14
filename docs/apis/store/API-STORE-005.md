@@ -44,8 +44,8 @@
 | `jibunAddress` | String | X | 지번 주소 | `store.jibun_address` |
 | `phone` | String | X | 전화번호. 없으면 `null` | `store.phone` |
 | `kakaoPlaceUrl` | String | X | 카카오 장소 링크. `kakao_match_status=MATCHED`일 때만 값 | `store.kakao_place_url` |
-| `status` | String (Enum) | O | `OPEN`, `CLOSED` | `store.status` |
-| `closedAt` | String (Date) | X | 폐업일 `yyyy-MM-dd`. 영업 중이면 `null` | `store.closed_at` |
+| `status` | String (Enum) | O | `OPEN`, `SUSPENDED`(휴업), `CLOSED` | `store.status` |
+| `closedAt` | String (Date) | X | 폐업일 `yyyy-MM-dd`. 폐업이 아니면(영업·휴업) `null` | `store.closed_at` |
 | `lat` | Number | X | 위도 소수 7자리. 좌표 없으면 `null` | `store.lat` |
 | `lng` | Number | X | 경도 소수 7자리. 좌표 없으면 `null` | `store.lng` |
 | `photos` | Array | O | 대표 리뷰 사진 최대 10장, 최신 리뷰순. 없으면 `[]` | `review_photo` |
@@ -82,7 +82,7 @@
 | `reviewId` | Number \| null | 쓴 리뷰 ID | `review.id` |
 
 ### 예시
-로그인 회원, 영업 중 가게
+로그인 회원, 영업 중(휴업 포함) 가게
 
 ```json
 {

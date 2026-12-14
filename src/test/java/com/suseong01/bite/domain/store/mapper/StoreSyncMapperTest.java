@@ -91,6 +91,15 @@ class StoreSyncMapperTest {
 	}
 
 	@Test
+	@DisplayName("휴업(SUSPENDED) 상태로 저장하고 다시 읽을 수 있다")
+	void savesSuspendedStatus() {
+		mapper.insertStore(write().status(StoreStatus.SUSPENDED).build());
+
+		assertThat(mapper.findBySourceKey(SOURCE_KEY).orElseThrow().getStatus()).isEqualTo(StoreStatus.SUSPENDED);
+		assertThat(storeRow().get("status")).isEqualTo("SUSPENDED");
+	}
+
+	@Test
 	@DisplayName("updateLocation이 false면 lat·lng·geocode_status는 그대로고 원본 좌표·상태·폐업일은 바뀐다")
 	void updateKeepsFixedLocation() {
 		mapper.insertStore(write().build());

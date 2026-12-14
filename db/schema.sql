@@ -104,7 +104,7 @@ CREATE TABLE store (
   road_address          VARCHAR(255) NULL,
   jibun_address         VARCHAR(255) NULL,
   phone                 VARCHAR(30)  NULL COMMENT '공공데이터 소재지전화(선택). 카카오 값은 저장하지 않음',
-  status                ENUM('OPEN','CLOSED') NOT NULL DEFAULT 'OPEN',
+  status                ENUM('OPEN','CLOSED','SUSPENDED') NOT NULL DEFAULT 'OPEN' COMMENT 'SUSPENDED=휴업(공공데이터 영업상태코드 02). 기존 DB는 ENUM 끝에 값만 추가하는 ALTER로 반영',
   closed_at             DATE         NULL COMMENT '폐업일',
   src_x                 DOUBLE       NULL COMMENT '원본 좌표 EPSG:5174',
   src_y                 DOUBLE       NULL,

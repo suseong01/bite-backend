@@ -34,7 +34,7 @@
 ## 데이터 및 상태 처리
 - 조회 전용.
 - 읽기: `ranking`(TREND), `trend_keyword`, `store`, `store_score`, `region`
-- 산정 기준(배치에서 적용): 집계 기간은 기준일 전 7일(KST 0시 기준), 반영 리뷰(`VISIBLE`, 작성자 `ACTIVE`), 영업 중 가게. 동률은 가중 평점 높은 순 → 가게 ID 내림차순. 키워드는 리뷰 수 3 이상, MENU(`review_menu`)와 THEME(`theme_store`) 합산 순위.
+- 산정 기준(배치에서 적용): 집계 기간은 기준일 전 7일(KST 0시 기준), 반영 리뷰(`VISIBLE`, 작성자 `ACTIVE`), 영업 중(휴업 포함) 가게. 동률은 가중 평점 높은 순 → 가게 ID 내림차순. 키워드는 리뷰 수 3 이상, MENU(`review_menu`)와 THEME(`theme_store`) 합산 순위.
 
 ## 권한 및 UI 처리
 - 전체 공개. 로그인 여부와 무관하다.

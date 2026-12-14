@@ -172,10 +172,59 @@ class StoreSyncRowServiceTest {
 	}
 
 	@Test
-	@DisplayName("영업상태코드 02(휴업)는 영업으로 본다")
-	void suspendedCodeStaysOpen() {
+	@DisplayName("AC-STORE-002-06: 영업상태코드 02(휴업) 신규 가게는 SUSPENDED로 들어간다")
+	void suspendedCodeInsertsSuspended() {
 		assertThat(apply(openRow("K1").statusCode("02").build())).isEqualTo(StoreSyncOutcome.INSERTED);
-		assertThat(mapper.get("K1").status).isEqualTo(StoreStatus.OPEN);
+		assertThat(mapper.get("K1").status).isEqualTo(StoreStatus.SUSPENDED);
+		assertThat(mapper.get("K1").closedAt).isNull();
+	}
+
+	@Test
+	@DisplayName("AC-STORE-002-06: 영업 중이던 가게가 휴업(02)으로 오면 SUSPENDED가 되고 폐업일은 없다")
+	void openBecomesSuspended() {
+		FakeStoreSyncMapper.Store store = mapper.put("K1", GANGNAM_ADDRESS, StoreStatus.OPEN);
+
+		assertThat(apply(openRow("K1").statusCode("02").build())).isEqualTo(StoreSyncOutcome.UPDATED);
+
+		assertThat(store.status).isEqualTo(StoreStatus.SUSPENDED);
+		assertThat(store.closedAt).isNull();
+	}
+
+	@Test
+	@DisplayName("AC-STORE-002-05: 휴업 중이던 가게가 영업(01)으로 돌아오면 OPEN이 된다")
+	void suspendedBecomesOpen() {
+		FakeStoreSyncMapper.Store store = mapper.put("K1", GANGNAM_ADDRESS, StoreStatus.SUSPENDED);
+
+		apply(openRow("K1").build());
+
+		assertThat(store.status).isEqualTo(StoreStatus.OPEN);
+	}
+
+	@Test
+	@DisplayName("AC-STORE-002-07: 휴업 중이던 가게가 폐업 행으로 오면 CLOSED·폐업일이 기록되고 대기 신고가 ACCEPTED가 된다")
+	void suspendedBecomesClosed() {
+		FakeStoreSyncMapper.Store store = mapper.put("K1", GANGNAM_ADDRESS, StoreStatus.SUSPENDED);
+		mapper.addReport(store.id, "PENDING");
+		LocalDate closedDate = LocalDate.of(2026, 12, 10);
+
+		assertThat(apply(openRow("K1").statusCode("03").closedDate(closedDate).build()))
+			.isEqualTo(StoreSyncOutcome.CLOSED);
+
+		assertThat(store.status).isEqualTo(StoreStatus.CLOSED);
+		assertThat(store.closedAt).isEqualTo(closedDate);
+		assertThat(mapper.reports).singleElement().satisfies(r -> assertThat(r.status()).isEqualTo("ACCEPTED"));
+	}
+
+	@Test
+	@DisplayName("관리자 폐업 우선: 폐업 신고가 ACCEPTED 된 가게는 공공데이터가 휴업(02)이어도 CLOSED를 유지한다")
+	void adminClosureWinsOverSuspended() {
+		FakeStoreSyncMapper.Store store = mapper.put("K1", GANGNAM_ADDRESS, StoreStatus.CLOSED);
+		mapper.addReport(store.id, "ACCEPTED");
+
+		apply(openRow("K1").statusCode("02").build());
+
+		assertThat(store.status).isEqualTo(StoreStatus.CLOSED);
+		assertThat(store.closedAt).isEqualTo(LocalDate.of(2026, 1, 1));
 	}
 
 	@Test

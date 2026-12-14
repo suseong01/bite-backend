@@ -66,7 +66,7 @@ GET /api/admin/store-reports?type=CLOSED&status=PENDING&page=0&size=20
 | `store` | Object | 신고 대상 가게 | - |
 | `store.storeId` | Number | 가게 ID | `store.id` |
 | `store.name` | String | 가게명 | `store.name` |
-| `store.status` | String (Enum) | `OPEN`, `CLOSED` | `store.status` |
+| `store.status` | String (Enum) | `OPEN`, `SUSPENDED`(휴업), `CLOSED` | `store.status` |
 | `store.roadAddress` | String \| null | 도로명 주소 | `store.road_address` |
 | `reporter` | Object | 신고자 | - |
 | `reporter.memberId` | Number | 회원 ID | `member.id` |

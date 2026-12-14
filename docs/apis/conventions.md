@@ -71,8 +71,10 @@
 | `weightedScore` | Number | X | 가중 평점. 리뷰가 없거나 배치 전이면 `null` | `store_score.weighted_score` |
 | `rawAvg` | Number | X | 단순 평균. 없으면 `null` | `store_score.raw_avg` |
 | `reviewCount` | Number | O | 리뷰 수 | `store_score.review_count` |
-| `status` | String (Enum) | O | `OPEN`, `CLOSED` | `store.status` |
+| `status` | String (Enum) | O | `OPEN`, `SUSPENDED`(휴업), `CLOSED` | `store.status` |
 | `badges` | Object | O | 랭킹·BITE 100·수상 뱃지. 아래 표 | `ranking`, `bite100_award`, `store_award` |
+
+- 가게 상태: `OPEN`(영업), `SUSPENDED`(휴업, 공공데이터 영업상태코드 02), `CLOSED`(폐업). 명세의 "영업 중 가게"는 폐업이 아닌 가게(`OPEN`·`SUSPENDED`)를 뜻한다. 휴업 가게는 탐색·랭킹·리뷰·찜에서 영업 가게와 같게 다루고, 화면은 `status`로 "휴업 중"만 표시한다.
 
 `badges`
 

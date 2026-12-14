@@ -147,5 +147,5 @@ GET /api/rankings/trend?regionId=15
 ## 비고
 - 기준일: `ranking_type='TREND'`의 가장 최근 `ranking_date`. 키워드도 같은 날짜의 `trend_keyword.trend_date`를 쓴다. 키워드 행이 없으면 `keywords: []`.
 - 트렌드는 카테고리 구분 없이 `category_id=0`으로만 저장한다. TREND 행의 `ranking.review_count`에는 누적 리뷰 수가 아니라 집계 기간 새 리뷰 수를 넣는다.
-- 트렌드는 랭킹 후보 기준(리뷰 10개)을 쓰지 않는다. 기간 안에 반영 리뷰가 1건 이상인 영업 중 가게면 대상이다. 그래서 `store.badges.ranking`이 `null`인 가게도 나올 수 있다.
+- 트렌드는 랭킹 후보 기준(리뷰 10개)을 쓰지 않는다. 기간 안에 반영 리뷰가 1건 이상인 영업 중(휴업 포함) 가게면 대상이다. 그래서 `store.badges.ranking`이 `null`인 가게도 나올 수 있다.
 - 순위 변동은 직전 기준일(보통 어제) TREND 행과 비교한다. 직전 7일 기간과 따로 비교하지 않는다.

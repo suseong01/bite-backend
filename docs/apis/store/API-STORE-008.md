@@ -40,7 +40,7 @@
 | `themeId` | Number | O | 테마 ID | `theme.id` |
 | `name` | String | O | 테마 이름 | `theme.name` |
 | `icon` | String | X | 아이콘 이름(프론트 아이콘 세트 키). 없으면 기본 아이콘 | `theme.icon` |
-| `storeCount` | Number | O | 이 테마의 영업 중 가게 수 | `theme_store` 개수 |
+| `storeCount` | Number | O | 이 테마의 영업 중(휴업 포함) 가게 수 | `theme_store` 개수 |
 
 정렬: `theme.sort_order` 오름차순, 같으면 `themeId` 오름차순.
 

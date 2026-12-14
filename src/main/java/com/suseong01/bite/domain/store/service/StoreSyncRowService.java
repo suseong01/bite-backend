@@ -24,7 +24,7 @@ import lombok.RequiredArgsConstructor;
 /**
  * 공공데이터 가게 한 행을 {@code store}에 반영한다(관리번호 기준 upsert). FUNC-STORE-001
  * 한 행이 한 트랜잭션이라 실패하면 그 행만 롤백된다. 행 목록 처리와 건수 집계는 {@link StoreSyncService}가 한다.
- * 좌표 변환(FUNC-STORE-010), 기본 카테고리·지역 지정(FUNC-COMMON-001, 003), 폐업·재영업(FUNC-STORE-002)을 함께 처리한다.
+ * 좌표 변환(FUNC-STORE-010), 기본 카테고리·지역 지정(FUNC-COMMON-001, 003), 폐업·재영업·휴업(FUNC-STORE-002)을 함께 처리한다.
  */
 @Service
 @RequiredArgsConstructor
@@ -91,7 +91,7 @@ public class StoreSyncRowService {
 
 		if (found.isEmpty()) {
 			storeSyncMapper.insertStore(write
-				.status(StoreStatus.OPEN)
+				.status(row.isSuspended() ? StoreStatus.SUSPENDED : StoreStatus.OPEN)
 				.updateLocation(true)
 				.kakaoMatchPending(true)
 				.build());
@@ -112,11 +112,12 @@ public class StoreSyncRowService {
 				outcome = StoreSyncOutcome.CLOSED;
 			}
 		} else if (keepsAdminClosure(current)) {
-			// 관리자 폐업 우선: 폐업 신고를 받아들여 닫은 가게는 공공데이터가 영업이어도 다시 열지 않는다
+			// 관리자 폐업 우선: 폐업 신고를 받아들여 닫은 가게는 공공데이터가 영업·휴업이어도 다시 열지 않는다
 			write.status(current.getStatus()).closedAt(current.getClosedAt());
 		} else {
-			StoreClosureResult reopened = storeClosureService.reopen();
-			write.status(reopened.status()).closedAt(reopened.closedAt());
+			StoreClosureResult result = row.isSuspended() ? storeClosureService.suspend()
+				: storeClosureService.reopen();
+			write.status(result.status()).closedAt(result.closedAt());
 		}
 
 		storeSyncMapper.updateStore(write.build());

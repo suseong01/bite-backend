@@ -62,4 +62,26 @@ class StoreClosureServiceTest {
 		assertThat(result.closedAt()).isNull();
 		assertThat(result.acceptPendingReports()).isFalse();
 	}
+
+	@Test
+	@DisplayName("AC-STORE-002-06: 휴업하면 SUSPENDED가 되고 폐업일은 없으며 폐업 신고는 건드리지 않는다")
+	void suspendHasNoClosedAt() {
+		StoreClosureResult result = closureService.suspend();
+
+		assertThat(result.status()).isEqualTo(StoreStatus.SUSPENDED);
+		assertThat(result.closedAt()).isNull();
+		assertThat(result.acceptPendingReports()).isFalse();
+	}
+
+	@Test
+	@DisplayName("AC-STORE-002-07: 휴업 가게도 폐업하면 폐업일과 함께 CLOSED가 되고 대기 중 폐업 신고를 닫도록 신호를 준다")
+	void suspendedStoreBecomesClosed() {
+		LocalDate closedAt = LocalDate.of(2026, 12, 1);
+
+		StoreClosureResult result = closureService.close(StoreStatus.SUSPENDED, null, closedAt, true);
+
+		assertThat(result.status()).isEqualTo(StoreStatus.CLOSED);
+		assertThat(result.closedAt()).isEqualTo(closedAt);
+		assertThat(result.acceptPendingReports()).isTrue();
+	}
 }
