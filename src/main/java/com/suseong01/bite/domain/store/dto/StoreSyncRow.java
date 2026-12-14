@@ -41,8 +41,16 @@ public record StoreSyncRow(
 	/** 폐업으로 보는 영업상태코드: 03 폐업, 04 취소·말소·만료·정지·중지, 05 제외·삭제·전출 */
 	private static final Set<String> CLOSED_STATUS_CODES = Set.of("03", "04", "05");
 
-	/** 폐업 행인지. 01(영업)·02(휴업)과 그 밖의 값은 영업으로 본다 */
+	/** 휴업으로 보는 영업상태코드: 02 휴업 */
+	private static final String SUSPENDED_STATUS_CODE = "02";
+
+	/** 폐업 행인지. 01(영업)·02(휴업)과 그 밖의 값은 폐업이 아니다 */
 	public boolean isClosed() {
 		return statusCode != null && CLOSED_STATUS_CODES.contains(statusCode.trim());
+	}
+
+	/** 휴업(02) 행인지. FUNC-STORE-002 */
+	public boolean isSuspended() {
+		return statusCode != null && SUSPENDED_STATUS_CODE.equals(statusCode.trim());
 	}
 }
