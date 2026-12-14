@@ -2,9 +2,13 @@ package com.suseong01.bite.domain.auth.controller;
 
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.suseong01.bite.domain.auth.dto.AuthMyNicknameRequest;
+import com.suseong01.bite.domain.auth.dto.AuthMyNicknameResponse;
 import com.suseong01.bite.domain.auth.dto.AuthMyProfileResponse;
 import com.suseong01.bite.domain.auth.service.AuthMyService;
 import com.suseong01.bite.global.response.ApiResponse;
@@ -12,6 +16,7 @@ import com.suseong01.bite.global.security.LoginMember;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
 /**
@@ -30,5 +35,13 @@ public class AuthMyController {
 	@GetMapping
 	public ApiResponse<AuthMyProfileResponse> getMyProfile(@AuthenticationPrincipal LoginMember loginMember) {
 		return ApiResponse.ok(authMyService.getProfile(loginMember.memberId()));
+	}
+
+	/** API-AUTH-010 */
+	@Operation(summary = "닉네임 변경", description = "로그인한 본인의 닉네임을 바꾼다. 지금 닉네임과 같으면 바꾸지 않고 성공으로 답한다.")
+	@PatchMapping
+	public ApiResponse<AuthMyNicknameResponse> changeNickname(@AuthenticationPrincipal LoginMember loginMember,
+		@Valid @RequestBody AuthMyNicknameRequest request) {
+		return ApiResponse.ok(authMyService.changeNickname(loginMember.memberId(), request.nickname()));
 	}
 }
