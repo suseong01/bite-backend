@@ -105,6 +105,29 @@ public class AuthMyService {
 		authRefreshTokenMapper.revokeAllByMemberId(memberId, LocalDateTime.now());
 	}
 
+	/**
+	 * FUNC-AUTH-011: 비밀번호로 본인 확인 후 탈퇴시킨다. member 익명화와 구글 연결·Refresh 삭제는 한 트랜잭션이다.
+	 * TODO: 구글 전용 회원의 재인증 토큰 확인(API-AUTH-012, 013)과 프로필 사진 S3 삭제(FUNC-AUTH-013)는 해당 이슈에서 추가한다.
+	 */
+	@Transactional
+	public void withdraw(Long memberId, String password) {
+		AuthMyCredentialRow credential = authMyMapper.findCredentialById(memberId)
+			.orElseThrow(() -> new BusinessException(AuthErrorCode.MEMBER_NOT_FOUND));
+		// 비밀번호가 없는(구글 가입) 회원이 비밀번호만 보낸 경우
+		if (credential.getPasswordHash() == null) {
+			throw new BusinessException(GlobalErrorCode.INVALID_INPUT);
+		}
+		if (!passwordEncoder.matches(password, credential.getPasswordHash())) {
+			throw new BusinessException(AuthErrorCode.LOGIN_FAILED);
+		}
+
+		if (authMyMapper.withdrawMember(memberId) == 0) {
+			throw new BusinessException(AuthErrorCode.MEMBER_NOT_FOUND);
+		}
+		authMyMapper.deleteSocialAccountsByMemberId(memberId);
+		authMyMapper.deleteRefreshTokensByMemberId(memberId);
+	}
+
 	/** 사진이 없으면 null. 도메인을 붙이는 설정은 아직 없어서 AuthTokenService 와 같이 key 를 그대로 둔다. */
 	private String toProfileImageUrl(String profileImageKey) {
 		return profileImageKey;
