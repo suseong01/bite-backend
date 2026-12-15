@@ -24,7 +24,10 @@ public enum AuthErrorCode implements ErrorCode {
 	GOOGLE_AUTH_DENIED(HttpStatus.UNAUTHORIZED, "구글 인증이 취소되거나 거절되었습니다. 다시 로그인해주세요."),
 	INVALID_OAUTH_STATE(HttpStatus.UNAUTHORIZED, "로그인 요청이 만료되었거나 유효하지 않습니다. 다시 로그인해주세요."),
 	GOOGLE_AUTH_FAILED(HttpStatus.UNAUTHORIZED, "구글 인증을 완료하지 못했습니다. 다시 로그인해주세요."),
-	GOOGLE_EMAIL_NOT_VERIFIED(HttpStatus.UNAUTHORIZED, "구글 계정의 이메일 인증이 필요합니다.");
+	GOOGLE_EMAIL_NOT_VERIFIED(HttpStatus.UNAUTHORIZED, "구글 계정의 이메일 인증이 필요합니다."),
+
+	// 구글 가입자 탈퇴 전 본인 확인(재인증) 실패. FUNC-AUTH-011
+	REAUTH_REQUIRED(HttpStatus.UNAUTHORIZED, "본인 확인이 필요합니다.");
 
 	private final HttpStatus status;
 	private final String message;
