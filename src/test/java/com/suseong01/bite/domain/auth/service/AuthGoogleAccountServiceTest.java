@@ -153,4 +153,31 @@ class AuthGoogleAccountServiceTest {
 		assertThat(memberMapper.all()).isEmpty();
 		assertThat(socialMapper.links).isEmpty();
 	}
+
+	@Test
+	@DisplayName("구글 이름이 탈퇴회원_ 로 시작하면 탈퇴 익명 닉네임과 겹치지 않게 기본 닉네임을 쓴다")
+	void withdrawnPrefixNameFallsBackToDefault() {
+		AuthMemberRow result = service.findOrCreateMember(profile(SUB, EMAIL, true, "탈퇴회원_3"));
+
+		assertThat(result.getNickname()).isEqualTo("bite");
+	}
+
+	@Test
+	@DisplayName("이모지가 30자 경계에 걸려도 글자가 깨지지 않게 그 글자는 뺀다")
+	void truncateDoesNotSplitSurrogatePair() {
+		String name = "가".repeat(29) + "😀";
+
+		AuthMemberRow result = service.findOrCreateMember(profile(SUB, EMAIL, true, name));
+
+		assertThat(result.getNickname()).isEqualTo("가".repeat(29));
+	}
+
+	@Test
+	@DisplayName("같은 이메일 회원이 없으면 구글 이메일이 미인증이어도 가입된다(명세가 정하지 않아 지금은 허용)")
+	void unverifiedEmailWithoutExistingMemberStillSignsUp() {
+		AuthMemberRow result = service.findOrCreateMember(profile(SUB, EMAIL, false, "구글이름"));
+
+		assertThat(result.getId()).isNotNull();
+		assertThat(socialMapper.links).hasSize(1);
+	}
 }
