@@ -20,12 +20,14 @@ import org.springframework.security.core.authority.AuthorityUtils;
 import org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken;
 import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
 import org.springframework.security.oauth2.core.OAuth2Error;
+import org.springframework.security.oauth2.core.endpoint.OAuth2AuthorizationRequest;
 import org.springframework.security.oauth2.core.oidc.OidcIdToken;
 import org.springframework.security.oauth2.core.oidc.user.DefaultOidcUser;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 
 import com.suseong01.bite.domain.auth.service.AuthGoogleAccountService;
 import com.suseong01.bite.domain.auth.service.AuthGoogleLoginService;
+import com.suseong01.bite.domain.auth.service.AuthReauthTokenProvider;
 import com.suseong01.bite.domain.auth.service.AuthTokenService;
 import com.suseong01.bite.global.security.JwtProperties;
 import com.suseong01.bite.global.security.JwtTokenProvider;
@@ -48,7 +50,8 @@ class AuthGoogleLoginHandlerTest {
 			new AuthTokenService(new FakeAuthMemberMapper(), refreshMapper, new BCryptPasswordEncoder(4),
 				new JwtTokenProvider(jwtProperties), jwtProperties, sanctionedMembers::contains),
 			sanctionedMembers::contains),
-		new AuthRefreshCookieFactory(jwtProperties, true), redirectUrls);
+		new AuthRefreshCookieFactory(jwtProperties, true), redirectUrls, new AuthReauthTokenProvider(jwtProperties),
+		new AuthReauthCookieFactory(true));
 	private final AuthGoogleLoginFailureHandler failureHandler = new AuthGoogleLoginFailureHandler(redirectUrls);
 
 	private OAuth2AuthenticationToken googleLogin(String sub, String email, boolean verified, String name) {
@@ -68,6 +71,24 @@ class AuthGoogleLoginHandlerTest {
 		MockHttpServletResponse response = new MockHttpServletResponse();
 		failureHandler.onAuthenticationFailure(new MockHttpServletRequest(), response, exception);
 		return response.getRedirectedUrl();
+	}
+
+	/** 콜백에서 꺼낸 인가 요청이 재인증용이었다는 표시가 붙은 요청 */
+	private MockHttpServletRequest reauthRequest() {
+		AuthGoogleAuthorizationRequestRepository repository = new AuthGoogleAuthorizationRequestRepository();
+		MockHttpServletRequest start = new MockHttpServletRequest();
+		repository.saveAuthorizationRequest(OAuth2AuthorizationRequest.authorizationCode()
+			.authorizationUri("https://accounts.google.com/o/oauth2/v2/auth")
+			.clientId("client")
+			.redirectUri("http://localhost/login/oauth2/code/google")
+			.state("state-1")
+			.attributes(a -> a.put(AuthGoogleAuthorizationRequestResolver.PURPOSE_ATTRIBUTE, "reauth"))
+			.build(), start, new MockHttpServletResponse());
+		MockHttpServletRequest callback = new MockHttpServletRequest();
+		callback.setSession(start.getSession());
+		callback.setParameter("state", "state-1");
+		repository.removeAuthorizationRequest(callback, new MockHttpServletResponse());
+		return callback;
 	}
 
 	@Test
@@ -140,5 +161,45 @@ class AuthGoogleLoginHandlerTest {
 			new OAuth2Error("invalid_token_response", "secret-detail-from-google", null)));
 
 		assertThat(url).isEqualTo(FRONT + "/login?errorCode=GOOGLE_AUTH_FAILED").doesNotContain("secret-detail");
+	}
+
+	@Test
+	@DisplayName("재인증 성공: bite_reauth 쿠키만 심고 /oauth/reauth-callback 으로 이동하며, 회원·Refresh 는 만들지 않는다")
+	void reauthSuccessSetsOnlyReauthCookie() throws Exception {
+		MockHttpServletResponse response = new MockHttpServletResponse();
+
+		successHandler.onAuthenticationSuccess(reauthRequest(), response,
+			googleLogin("sub-1", "a@example.com", true, "구글이름"));
+
+		assertThat(response.getRedirectedUrl()).isEqualTo(FRONT + "/oauth/reauth-callback");
+		List<String> cookies = response.getHeaders(HttpHeaders.SET_COOKIE);
+		assertThat(cookies).hasSize(1);
+		assertThat(cookies.get(0)).startsWith("bite_reauth=")
+			.contains("HttpOnly", "Path=/api/auth", "SameSite=Lax", "Max-Age=300")
+			.doesNotContain("refreshToken");
+		assertThat(memberMapper.all()).isEmpty();
+		assertThat(socialMapper.links).isEmpty();
+		assertThat(refreshMapper.rows).isEmpty();
+	}
+
+	@Test
+	@DisplayName("재인증 실패(취소·통신 실패)는 쿠키 없이 /oauth/reauth-callback?errorCode= 로 이동한다")
+	void reauthFailureRedirectsToReauthCallback() throws Exception {
+		MockHttpServletResponse denied = new MockHttpServletResponse();
+		failureHandler.onAuthenticationFailure(reauthRequest(), denied,
+			new OAuth2AuthenticationException(new OAuth2Error("access_denied")));
+		MockHttpServletResponse failed = new MockHttpServletResponse();
+		failureHandler.onAuthenticationFailure(reauthRequest(), failed,
+			new OAuth2AuthenticationException(new OAuth2Error("invalid_token_response")));
+
+		assertThat(denied.getRedirectedUrl()).isEqualTo(FRONT + "/oauth/reauth-callback?errorCode=GOOGLE_AUTH_DENIED");
+		assertThat(failed.getRedirectedUrl()).isEqualTo(FRONT + "/oauth/reauth-callback?errorCode=GOOGLE_AUTH_FAILED");
+		assertThat(denied.getHeaders(HttpHeaders.SET_COOKIE)).isEmpty();
+	}
+
+	@Test
+	@DisplayName("재인증으로 시작하지 않은 콜백 요청에는 재인증 표시가 없다")
+	void requestWithoutReauthMarkIsNotReauth() throws Exception {
+		assertThat(AuthGoogleAuthorizationRequestRepository.isReauth(new MockHttpServletRequest())).isFalse();
 	}
 }

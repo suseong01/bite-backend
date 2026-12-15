@@ -18,6 +18,7 @@ import lombok.extern.slf4j.Slf4j;
  * 구글 인증 단계에서 실패했을 때(취소, state 오류, 구글 통신 실패) 로그인 화면으로 302 이동시킨다.
  * FUNC-AUTH-006, API-AUTH-008
  * 구글 원문 오류 설명·인가 코드는 URL 과 로그에 남기지 않고, 스프링이 정한 짧은 오류 코드만 본다.
+ * 재인증(FUNC-AUTH-011, API-AUTH-012)이었다면 /oauth/reauth-callback?errorCode= 로 보낸다.
  */
 @Slf4j
 @Component("googleLoginFailureHandler")
@@ -37,7 +38,9 @@ public class AuthGoogleLoginFailureHandler implements AuthenticationFailureHandl
 		AuthenticationException exception) throws IOException {
 		AuthErrorCode errorCode = toErrorCode(exception);
 		log.warn("[GOOGLE_LOGIN] failed code={}", errorCode.getCode());
-		response.sendRedirect(redirectUrls.loginError(errorCode.getCode()));
+		String redirectUrl = AuthGoogleAuthorizationRequestRepository.isReauth(request) ?
+			redirectUrls.reauthError(errorCode.getCode()) : redirectUrls.loginError(errorCode.getCode());
+		response.sendRedirect(redirectUrl);
 	}
 
 	private AuthErrorCode toErrorCode(AuthenticationException exception) {
