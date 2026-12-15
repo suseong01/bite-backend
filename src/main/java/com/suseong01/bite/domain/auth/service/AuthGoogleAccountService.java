@@ -35,6 +35,8 @@ public class AuthGoogleAccountService {
 	private static final int NICKNAME_RETRY_LIMIT = 10;
 	/** 구글 이름이 비었거나 2자 미만일 때 쓰는 기본 닉네임 */
 	private static final String DEFAULT_NICKNAME = "bite";
+	/** 탈퇴 익명 닉네임(탈퇴회원_{id})과 겹치지 않도록 자체 가입처럼 이 접두사 이름은 쓰지 않는다. */
+	private static final String WITHDRAWN_NICKNAME_PREFIX = "탈퇴회원_";
 
 	private final AuthMemberMapper authMemberMapper;
 	private final AuthSocialAccountMapper authSocialAccountMapper;
@@ -64,6 +66,7 @@ public class AuthGoogleAccountService {
 		}
 
 		// 3) 둘 다 없으면 새 회원을 만든다. (FUNC-AUTH-006)
+		// 이 경로는 email_verified 를 확인하지 않는다. 명세가 정하지 않은 경계이고, 지금은 허용하기로 했다.
 		return signUp(profile);
 	}
 
@@ -97,18 +100,16 @@ public class AuthGoogleAccountService {
 	 */
 	private String generateNickname(String name) {
 		String base = isBlank(name) ? "" : name.trim();
-		if (base.length() < NICKNAME_MIN_LENGTH) {
+		if (base.length() < NICKNAME_MIN_LENGTH || base.startsWith(WITHDRAWN_NICKNAME_PREFIX)) {
 			base = DEFAULT_NICKNAME;
 		}
-		if (base.length() > NICKNAME_MAX_LENGTH) {
-			base = base.substring(0, NICKNAME_MAX_LENGTH);
-		}
+		base = truncate(base, NICKNAME_MAX_LENGTH);
 		if (!authMemberMapper.existsByNickname(base)) {
 			return base;
 		}
 
 		// 숫자를 붙여도 30자를 넘지 않게 이름을 먼저 줄인다.
-		String shortened = base.substring(0, Math.min(base.length(), NICKNAME_MAX_LENGTH - NICKNAME_SUFFIX_DIGITS));
+		String shortened = truncate(base, NICKNAME_MAX_LENGTH - NICKNAME_SUFFIX_DIGITS);
 		for (int i = 0; i < NICKNAME_RETRY_LIMIT; i++) {
 			int number = ThreadLocalRandom.current().nextInt(NICKNAME_SUFFIX_BOUND);
 			String candidate = shortened + String.format("%0" + NICKNAME_SUFFIX_DIGITS + "d", number);
@@ -117,6 +118,15 @@ public class AuthGoogleAccountService {
 			}
 		}
 		throw new BusinessException(AuthErrorCode.GOOGLE_AUTH_FAILED);
+	}
+
+	/** 최대 길이로 자른다. 이모지 같은 두 칸짜리 글자가 경계에 걸리면 깨지지 않게 그 글자는 뺀다. */
+	private String truncate(String value, int maxLength) {
+		if (value.length() <= maxLength) {
+			return value;
+		}
+		int end = Character.isHighSurrogate(value.charAt(maxLength - 1)) ? maxLength - 1 : maxLength;
+		return value.substring(0, end);
 	}
 
 	private boolean isBlank(String value) {
