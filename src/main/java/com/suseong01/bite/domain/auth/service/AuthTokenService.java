@@ -121,8 +121,8 @@ public class AuthTokenService {
 			rawPassword, member.getPasswordHash());
 	}
 
-	/** Access Token 을 만들고 새 Refresh 의 해시를 저장한다. 로그인과 재발급이 같이 쓴다. */
-	private AuthTokenResult issueTokens(AuthMemberRow member, LocalDateTime now) {
+	/** Access Token 을 만들고 새 Refresh 의 해시를 저장한다. 로그인·재발급·구글 로그인(FUNC-AUTH-006)이 같이 쓴다. */
+	public AuthTokenResult issueTokens(AuthMemberRow member, LocalDateTime now) {
 		String accessToken = jwtTokenProvider.createAccessToken(member.getId());
 
 		String refreshToken = generateRefreshToken();

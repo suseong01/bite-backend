@@ -12,6 +12,14 @@ spring:
     multipart:
       max-file-size: 10MB
       max-request-size: 100MB
+  security:
+    oauth2:
+      client:
+        registration:
+          google:
+            client-id: ${GOOGLE_CLIENT_ID:not-set}
+            client-secret: ${GOOGLE_CLIENT_SECRET:not-set}
+            scope: openid,profile,email
 
 mybatis:
   mapper-locations: classpath:mapper/**/*.xml
@@ -35,3 +43,5 @@ bite-backend:
     secret: ${JWT_SECRET}
     access-token-validity: 30m
     refresh-token-validity: 14d
+  auth:
+    frontend-base-url: ${FRONTEND_BASE_URL:http://localhost:5173}
