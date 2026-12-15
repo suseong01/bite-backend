@@ -62,11 +62,11 @@ public class AuthMyController {
 	}
 
 	/** API-AUTH-014 */
-	@Operation(summary = "회원 탈퇴", description = "비밀번호로 본인 확인 후 탈퇴 처리한다. 회원 행은 남기고 이메일·닉네임을 익명화하며, Refresh 쿠키를 지운다.")
+	@Operation(summary = "회원 탈퇴", description = "비밀번호 또는 구글 재인증 토큰(reauthToken)으로 본인 확인 후 탈퇴 처리한다. 둘 다 보내면 reauthToken 을 먼저 검증한다. 회원 행은 남기고 이메일·닉네임을 익명화하며, Refresh 쿠키를 지운다.")
 	@DeleteMapping
 	public ResponseEntity<ApiResponse<Void>> withdraw(@AuthenticationPrincipal LoginMember loginMember,
 		@Valid @RequestBody AuthMyWithdrawRequest request) {
-		authMyService.withdraw(loginMember.memberId(), request.password());
+		authMyService.withdraw(loginMember.memberId(), request.password(), request.reauthToken());
 		return ResponseEntity.ok()
 			.header(HttpHeaders.SET_COOKIE, refreshCookieFactory.delete().toString())
 			.body(ApiResponse.ok());

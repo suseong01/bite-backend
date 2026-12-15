@@ -23,6 +23,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import com.suseong01.bite.domain.auth.service.AuthMyService;
+import com.suseong01.bite.domain.auth.service.AuthReauthTokenProvider;
 import com.suseong01.bite.global.exception.GlobalExceptionHandler;
 import com.suseong01.bite.global.security.LoginMember;
 
@@ -32,6 +33,8 @@ import com.suseong01.bite.global.security.LoginMember;
  */
 class AuthMyControllerTest {
 
+	private final AuthReauthTokenProvider reauthProvider = new AuthReauthTokenProvider(jwtProperties());
+
 	private MockMvc mockMvc;
 
 	@BeforeEach
@@ -39,7 +42,8 @@ class AuthMyControllerTest {
 		PasswordEncoder passwordEncoder = new BCryptPasswordEncoder(4);
 		FakeAuthMyMapper myMapper = new FakeAuthMyMapper();
 		myMapper.put(new FakeMember(7L, "bite@example.com", "라멘러버", passwordEncoder.encode("bite1234")));
-		AuthMyService service = new AuthMyService(myMapper, new FakeAuthRefreshTokenMapper(), passwordEncoder);
+		AuthMyService service = new AuthMyService(myMapper, new FakeAuthRefreshTokenMapper(), passwordEncoder,
+			reauthProvider);
 
 		SecurityContextHolder.getContext()
 			.setAuthentication(new UsernamePasswordAuthenticationToken(new LoginMember(7L, "USER"), null, List.of()));
@@ -157,10 +161,37 @@ class AuthMyControllerTest {
 	}
 
 	@Test
-	@DisplayName("DELETE /api/me: 비밀번호를 안 보내면 400 INVALID_INPUT")
+	@DisplayName("DELETE /api/me: 비밀번호와 reauthToken 을 둘 다 안 보내면 400 INVALID_INPUT")
 	void withdrawWithoutPassword() throws Exception {
 		mockMvc.perform(delete("/api/me").contentType(MediaType.APPLICATION_JSON).content("{}"))
 			.andExpect(status().isBadRequest())
 			.andExpect(jsonPath("$.code").value("INVALID_INPUT"));
+	}
+
+	@Test
+	@DisplayName("DELETE /api/me: 유효한 reauthToken 만 보내도 탈퇴하고 Refresh 쿠키를 지운다")
+	void withdrawWithReauthToken() throws Exception {
+		String body = "{\"reauthToken\":\"" + reauthProvider.createWithdrawToken(7L) + "\"}";
+
+		String setCookie = mockMvc.perform(delete("/api/me").contentType(MediaType.APPLICATION_JSON).content(body))
+			.andExpect(status().isOk())
+			.andReturn()
+			.getResponse()
+			.getHeader(HttpHeaders.SET_COOKIE);
+
+		assertThat(setCookie).startsWith("refreshToken=").contains("Max-Age=0");
+	}
+
+	@Test
+	@DisplayName("DELETE /api/me: reauthToken 이 틀리면 401 REAUTH_REQUIRED, 쿠키는 지우지 않는다")
+	void withdrawWithBadReauthToken() throws Exception {
+		var response = mockMvc.perform(delete("/api/me").contentType(MediaType.APPLICATION_JSON)
+				.content("{\"reauthToken\":\"forged\"}"))
+			.andExpect(status().isUnauthorized())
+			.andExpect(jsonPath("$.code").value("REAUTH_REQUIRED"))
+			.andReturn()
+			.getResponse();
+
+		assertThat(response.getHeader(HttpHeaders.SET_COOKIE)).isNull();
 	}
 }
