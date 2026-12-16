@@ -16,4 +16,14 @@ import lombok.Builder;
 @Builder
 public record StoreSyncResult(int processed, int inserted, int updated, int closed, int failed, int skipped) {
 
+	/** 건수가 모두 0인 결과(합산의 시작값) */
+	public static StoreSyncResult empty() {
+		return new StoreSyncResult(0, 0, 0, 0, 0, 0);
+	}
+
+	/** 두 결과의 건수를 더한다(페이지·업종별 결과를 모을 때 쓴다) */
+	public StoreSyncResult plus(StoreSyncResult other) {
+		return new StoreSyncResult(processed + other.processed, inserted + other.inserted,
+			updated + other.updated, closed + other.closed, failed + other.failed, skipped + other.skipped);
+	}
 }
