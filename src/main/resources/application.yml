@@ -43,5 +43,16 @@ bite-backend:
     secret: ${JWT_SECRET}
     access-token-validity: 30m
     refresh-token-validity: 14d
+
+# 공공데이터 인허가 API(FUNC-STORE-001)
+  public-data:
+    service-key: ${PUBLIC_DATA_API_KEY:}
+    general-restaurant-url: https://apis.data.go.kr/1741000/general_restaurants/info
+    rest-restaurant-url: https://apis.data.go.kr/1741000/rest_cafes/info
+    bakery-url: https://apis.data.go.kr/1741000/bakeries/info
+    page-size: 100
+    max-attempts: 3
+    retry-delay: 2s
+
   auth:
     frontend-base-url: ${FRONTEND_BASE_URL:http://localhost:5173}
