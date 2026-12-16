@@ -8,6 +8,9 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.oauth2.client.web.AuthorizationRequestRepository;
+import org.springframework.security.oauth2.client.web.OAuth2AuthorizationRequestResolver;
+import org.springframework.security.oauth2.core.endpoint.OAuth2AuthorizationRequest;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
@@ -31,8 +34,11 @@ public class SecurityConfig {
 		LoginMemberLoader loginMemberLoader, @Qualifier("handlerExceptionResolver") HandlerExceptionResolver resolver,
 		// 구글 로그인 성공·실패 핸들러. 구현은 auth 도메인에 있고 global 은 이름으로만 받는다.
 		@Qualifier("googleLoginSuccessHandler") AuthenticationSuccessHandler googleLoginSuccessHandler,
-		@Qualifier("googleLoginFailureHandler") AuthenticationFailureHandler googleLoginFailureHandler) throws
-		Exception {
+		@Qualifier("googleLoginFailureHandler") AuthenticationFailureHandler googleLoginFailureHandler,
+		// 구글 인가 요청을 만들고 저장하는 부분. 재인증(purpose=reauth) 표시를 다룬다.
+		@Qualifier("googleAuthorizationRequestResolver") OAuth2AuthorizationRequestResolver googleRequestResolver,
+		@Qualifier("googleAuthorizationRequestRepository")
+		AuthorizationRequestRepository<OAuth2AuthorizationRequest> googleRequestRepository) throws Exception {
 		return http
 			// 필요 없는 기능
 			.csrf(AbstractHttpConfigurer::disable)
@@ -68,7 +74,11 @@ public class SecurityConfig {
 				.anyRequest()
 				.authenticated())
 			// 구글 로그인(FUNC-AUTH-006): 성공·실패 모두 JSON 이 아니라 302 이동으로 끝낸다
-			.oauth2Login(o -> o.successHandler(googleLoginSuccessHandler).failureHandler(googleLoginFailureHandler))
+			.oauth2Login(o -> o
+				.authorizationEndpoint(a -> a.authorizationRequestResolver(googleRequestResolver)
+					.authorizationRequestRepository(googleRequestRepository))
+				.successHandler(googleLoginSuccessHandler)
+				.failureHandler(googleLoginFailureHandler))
 			.exceptionHandling(e -> e.authenticationEntryPoint(entryPoint).accessDeniedHandler(deniedHandler))
 			// JWT 인증 필터: 토큰을 확인해 로그인 회원을 SecurityContext 에 기록한다 (FUNC-AUTH-012)
 			.addFilterBefore(new JwtAuthenticationFilter(jwtTokenProvider, loginMemberLoader, resolver),

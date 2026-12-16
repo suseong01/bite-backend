@@ -22,7 +22,7 @@ import com.suseong01.bite.global.exception.GlobalErrorCode;
 
 /**
  * FUNC-AUTH-008 프로필 조회, FUNC-AUTH-009 닉네임·비밀번호 변경, FUNC-AUTH-010 비밀번호 최초 설정,
- * FUNC-AUTH-011 탈퇴(비밀번호 확인)의 수용 기준.
+ * FUNC-AUTH-011 탈퇴(비밀번호 확인, 구글 재인증 토큰)의 수용 기준.
  * DB 대신 가짜 Mapper 를 쓰므로 @Transactional 의 롤백은 여기서 확인하지 않는다.
  */
 class AuthMyServiceTest {
@@ -33,6 +33,7 @@ class AuthMyServiceTest {
 	private final FakeAuthMyMapper myMapper = new FakeAuthMyMapper();
 	private final FakeAuthRefreshTokenMapper refreshMapper = new FakeAuthRefreshTokenMapper();
 	private final PasswordEncoder passwordEncoder = new BCryptPasswordEncoder(4);
+	private final AuthReauthTokenProvider reauthProvider = new AuthReauthTokenProvider(jwtProperties());
 
 	private AuthMyService service;
 	private FakeMember me;
@@ -40,7 +41,7 @@ class AuthMyServiceTest {
 	@BeforeEach
 	void setUp() {
 		me = myMapper.put(new FakeMember(ID, "bite@example.com", "라멘러버", passwordEncoder.encode(PASSWORD)));
-		service = new AuthMyService(myMapper, refreshMapper, passwordEncoder);
+		service = new AuthMyService(myMapper, refreshMapper, passwordEncoder, reauthProvider);
 	}
 
 	private void assertError(ThrowingCallable call, ErrorCode expected) {
@@ -187,7 +188,7 @@ class AuthMyServiceTest {
 	void withdrawAnonymizesMember() {
 		me.profileImageKey = "profile/7.png";
 
-		service.withdraw(ID, PASSWORD);
+		service.withdraw(ID, PASSWORD, null);
 
 		assertThat(me.status).isEqualTo("WITHDRAWN");
 		assertThat(me.email).isEqualTo("withdrawn_7@deleted.bite");
@@ -199,7 +200,7 @@ class AuthMyServiceTest {
 	@Test
 	@DisplayName("AC-AUTH-011-04: 탈퇴하면 구글 연결과 Refresh 행이 지워진다")
 	void withdrawDeletesSocialAndRefresh() {
-		service.withdraw(ID, PASSWORD);
+		service.withdraw(ID, PASSWORD, null);
 
 		assertThat(myMapper.deletedSocialMemberIds).contains(ID);
 		assertThat(myMapper.deletedRefreshMemberIds).contains(ID);
@@ -208,7 +209,7 @@ class AuthMyServiceTest {
 	@Test
 	@DisplayName("비밀번호가 틀리면 LOGIN_FAILED 이고 탈퇴되지 않는다")
 	void withdrawWithWrongPassword() {
-		assertError(() -> service.withdraw(ID, "wrong1234"), AuthErrorCode.LOGIN_FAILED);
+		assertError(() -> service.withdraw(ID, "wrong1234", null), AuthErrorCode.LOGIN_FAILED);
 
 		assertThat(me.status).isEqualTo("ACTIVE");
 		assertThat(myMapper.deletedRefreshMemberIds).isEmpty();
@@ -219,14 +220,67 @@ class AuthMyServiceTest {
 	void googleOnlyMemberCannotWithdrawWithPassword() {
 		me.passwordHash = null;
 
-		assertError(() -> service.withdraw(ID, PASSWORD), GlobalErrorCode.INVALID_INPUT);
+		assertError(() -> service.withdraw(ID, PASSWORD, null), GlobalErrorCode.INVALID_INPUT);
 		assertThat(me.status).isEqualTo("ACTIVE");
 	}
 
 	@Test
 	@DisplayName("이미 탈퇴한 회원이 다시 탈퇴를 요청하면 MEMBER_NOT_FOUND")
 	void withdrawTwice() {
-		service.withdraw(ID, PASSWORD);
-		assertError(() -> service.withdraw(ID, PASSWORD), AuthErrorCode.MEMBER_NOT_FOUND);
+		service.withdraw(ID, PASSWORD, null);
+		assertError(() -> service.withdraw(ID, PASSWORD, null), AuthErrorCode.MEMBER_NOT_FOUND);
+	}
+
+	@Test
+	@DisplayName("AC-AUTH-011-02: 구글 전용 회원이 본인 재인증 토큰으로 탈퇴하면 WITHDRAWN 이 되고 구글 연결·Refresh 가 지워진다")
+	void googleOnlyMemberWithdrawsWithReauthToken() {
+		me.passwordHash = null;
+
+		service.withdraw(ID, null, reauthProvider.createWithdrawToken(ID));
+
+		assertThat(me.status).isEqualTo("WITHDRAWN");
+		assertThat(myMapper.deletedSocialMemberIds).contains(ID);
+		assertThat(myMapper.deletedRefreshMemberIds).contains(ID);
+	}
+
+	@Test
+	@DisplayName("비밀번호가 있는 회원도 유효한 재인증 토큰이면 탈퇴할 수 있다")
+	void passwordMemberCanWithdrawWithReauthToken() {
+		service.withdraw(ID, null, reauthProvider.createWithdrawToken(ID));
+
+		assertThat(me.status).isEqualTo("WITHDRAWN");
+	}
+
+	@Test
+	@DisplayName("비밀번호와 토큰이 둘 다 오면 토큰을 먼저 검증한다: 토큰이 틀리면 비밀번호가 맞아도 REAUTH_REQUIRED")
+	void tokenIsCheckedFirstWhenBothSent() {
+		assertError(() -> service.withdraw(ID, PASSWORD, "not-a-token"), AuthErrorCode.REAUTH_REQUIRED);
+
+		assertThat(me.status).isEqualTo("ACTIVE");
+	}
+
+	@Test
+	@DisplayName("비밀번호와 토큰이 둘 다 없거나 비어 있으면 INVALID_INPUT")
+	void neitherPasswordNorToken() {
+		assertError(() -> service.withdraw(ID, null, null), GlobalErrorCode.INVALID_INPUT);
+		assertError(() -> service.withdraw(ID, " ", ""), GlobalErrorCode.INVALID_INPUT);
+
+		assertThat(me.status).isEqualTo("ACTIVE");
+	}
+
+	@Test
+	@DisplayName("다른 회원의 재인증 토큰이면 REAUTH_REQUIRED 이고 탈퇴되지 않는다")
+	void otherMembersTokenIsRejected() {
+		assertError(() -> service.withdraw(ID, null, reauthProvider.createWithdrawToken(99L)),
+			AuthErrorCode.REAUTH_REQUIRED);
+
+		assertThat(me.status).isEqualTo("ACTIVE");
+	}
+
+	@Test
+	@DisplayName("재인증 쿠키 값(purpose 가 다른 토큰)은 탈퇴 토큰으로 쓸 수 없다")
+	void cookieValueIsNotAWithdrawToken() {
+		assertError(() -> service.withdraw(ID, null, reauthProvider.createCookieValue("7")),
+			AuthErrorCode.REAUTH_REQUIRED);
 	}
 }

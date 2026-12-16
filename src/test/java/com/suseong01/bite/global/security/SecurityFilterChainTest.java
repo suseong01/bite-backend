@@ -108,4 +108,27 @@ class SecurityFilterChainTest {
 			.andExpect(status().isFound())
 			.andExpect(header().string("Location", org.hamcrest.Matchers.endsWith("/login?errorCode=INVALID_OAUTH_STATE")));
 	}
+
+	@Test
+	void googleReauthStartAsksGoogleToLoginAgain() throws Exception {
+		// FUNC-AUTH-011: purpose=reauth 이면 계정을 다시 고르게(prompt=login) 한다
+		mockMvc.perform(get("/oauth2/authorization/google").param("purpose", "reauth"))
+			.andExpect(status().isFound())
+			.andExpect(header().string("Location", org.hamcrest.Matchers.containsString("prompt=login")))
+			.andExpect(header().string("Location", org.hamcrest.Matchers.containsString("state=")));
+	}
+
+	@Test
+	void googleStartWithOtherPurposeIsNormalLogin() throws Exception {
+		mockMvc.perform(get("/oauth2/authorization/google").param("purpose", "something"))
+			.andExpect(status().isFound())
+			.andExpect(header().string("Location", org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("prompt=login"))));
+	}
+
+	@Test
+	void reauthTokenExchangeWithoutAccessTokenReturns401() throws Exception {
+		mockMvc.perform(post("/api/auth/reauth/token"))
+			.andExpect(status().isUnauthorized())
+			.andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
+	}
 }

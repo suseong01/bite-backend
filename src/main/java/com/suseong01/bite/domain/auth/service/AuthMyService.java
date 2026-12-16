@@ -30,6 +30,7 @@ public class AuthMyService {
 	private final AuthMyMapper authMyMapper;
 	private final AuthRefreshTokenMapper authRefreshTokenMapper;
 	private final PasswordEncoder passwordEncoder;
+	private final AuthReauthTokenProvider authReauthTokenProvider;
 
 	/** FUNC-AUTH-008: 조회만 하므로 트랜잭션을 걸지 않는다. */
 	public AuthMyProfileResponse getProfile(Long memberId) {
@@ -106,19 +107,34 @@ public class AuthMyService {
 	}
 
 	/**
-	 * FUNC-AUTH-011: 비밀번호로 본인 확인 후 탈퇴시킨다. member 익명화와 구글 연결·Refresh 삭제는 한 트랜잭션이다.
-	 * TODO: 구글 전용 회원의 재인증 토큰 확인(API-AUTH-012, 013)과 프로필 사진 S3 삭제(FUNC-AUTH-013)는 해당 이슈에서 추가한다.
+	 * FUNC-AUTH-011: 본인 확인 후 탈퇴시킨다. member 익명화와 구글 연결·Refresh 삭제는 한 트랜잭션이다.
+	 * 본인 확인은 구글 재인증 토큰(reauthToken) 또는 비밀번호이고, 둘 다 오면 reauthToken 을 먼저 검증한다.
+	 * 비밀번호가 있는 회원도 유효한 reauthToken 이면 탈퇴할 수 있다.
+	 * TODO: 프로필 사진 S3 삭제(FUNC-AUTH-013)는 해당 이슈에서 추가한다.
 	 */
 	@Transactional
-	public void withdraw(Long memberId, String password) {
-		AuthMyCredentialRow credential = authMyMapper.findCredentialById(memberId)
-			.orElseThrow(() -> new BusinessException(AuthErrorCode.MEMBER_NOT_FOUND));
-		// 비밀번호가 없는(구글 가입) 회원이 비밀번호만 보낸 경우
-		if (credential.getPasswordHash() == null) {
+	public void withdraw(Long memberId, String password, String reauthToken) {
+		boolean hasToken = reauthToken != null && !reauthToken.isBlank();
+		boolean hasPassword = password != null && !password.isBlank();
+		if (!hasToken && !hasPassword) {
 			throw new BusinessException(GlobalErrorCode.INVALID_INPUT);
 		}
-		if (!passwordEncoder.matches(password, credential.getPasswordHash())) {
-			throw new BusinessException(AuthErrorCode.LOGIN_FAILED);
+
+		AuthMyCredentialRow credential = authMyMapper.findCredentialById(memberId)
+			.orElseThrow(() -> new BusinessException(AuthErrorCode.MEMBER_NOT_FOUND));
+		if (hasToken) {
+			// 토큰의 회원이 로그인 회원과 같아야 한다. 서명·만료·purpose 는 provider 가 확인한다.
+			if (!memberId.equals(authReauthTokenProvider.parseWithdrawToken(reauthToken))) {
+				throw new BusinessException(AuthErrorCode.REAUTH_REQUIRED);
+			}
+		} else {
+			// 비밀번호가 없는(구글 가입) 회원이 비밀번호만 보낸 경우
+			if (credential.getPasswordHash() == null) {
+				throw new BusinessException(GlobalErrorCode.INVALID_INPUT);
+			}
+			if (!passwordEncoder.matches(password, credential.getPasswordHash())) {
+				throw new BusinessException(AuthErrorCode.LOGIN_FAILED);
+			}
 		}
 
 		if (authMyMapper.withdrawMember(memberId) == 0) {
