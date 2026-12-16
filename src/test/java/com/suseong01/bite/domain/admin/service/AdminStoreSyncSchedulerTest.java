@@ -1,0 +1,61 @@
+package com.suseong01.bite.domain.admin.service;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import java.time.Duration;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import com.suseong01.bite.domain.admin.dto.AdminBatchTrigger;
+import com.suseong01.bite.domain.common.facade.CommonFacade;
+import com.suseong01.bite.domain.store.dto.StoreSyncResult;
+import com.suseong01.bite.domain.store.facade.StoreFacade;
+
+/**
+ * 매일 새벽 가게 동기화 스케줄러. FUNC-STORE-001
+ */
+class AdminStoreSyncSchedulerTest {
+
+	private FakeAdminBatchJobMapper mapper;
+	private StoreFacade storeFacade;
+	private CommonFacade commonFacade;
+	private AdminStoreSyncBatchService service;
+
+	@BeforeEach
+	void setUp() {
+		mapper = new FakeAdminBatchJobMapper();
+		storeFacade = mock(StoreFacade.class);
+		commonFacade = mock(CommonFacade.class);
+		service = new AdminStoreSyncBatchService(mapper, storeFacade, commonFacade,
+			new AdminBatchProperties(Duration.ofHours(3)));
+	}
+
+	@Test
+	@DisplayName("스케줄러는 RUNNING 이면 동기화를 호출하지 않는다")
+	void schedulerSkipsSync() {
+		service.start(AdminBatchTrigger.ADMIN);
+
+		new AdminStoreSyncScheduler(service).run();
+
+		verify(storeFacade, never()).syncStores(any());
+		verify(commonFacade, never()).refreshMasterData();
+	}
+
+	@Test
+	@DisplayName("스케줄러는 SCHEDULER 로 기록하고 동기화한다")
+	void schedulerRuns() {
+		when(storeFacade.syncStores(any())).thenReturn(StoreSyncResult.empty());
+
+		new AdminStoreSyncScheduler(service).run();
+
+		assertThat(mapper.jobs.get(0).triggeredBy).isEqualTo("SCHEDULER");
+		assertThat(mapper.jobs.get(0).status).isEqualTo("SUCCESS");
+	}
+}
