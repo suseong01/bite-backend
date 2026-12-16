@@ -40,6 +40,7 @@ class FakeStoreSyncMapper implements StoreSyncMapper {
 		String kakaoMatchStatus;
 		LocalDateTime locationFixedAt;
 		LocalDateTime syncedAt;
+		LocalDateTime sourceModifiedAt;
 	}
 
 	record Report(Long storeId, String status, LocalDateTime handledAt) {
@@ -127,6 +128,13 @@ class FakeStoreSyncMapper implements StoreSyncMapper {
 		store.srcX = row.getSrcX();
 		store.srcY = row.getSrcY();
 		store.syncedAt = row.getSyncedAt();
+		store.sourceModifiedAt = row.getSourceModifiedAt();
+	}
+
+	@Override
+	public LocalDateTime findLastSourceModifiedAt() {
+		return stores.values().stream().map(s -> s.sourceModifiedAt).filter(java.util.Objects::nonNull)
+			.max(LocalDateTime::compareTo).orElse(null);
 	}
 
 	@Override

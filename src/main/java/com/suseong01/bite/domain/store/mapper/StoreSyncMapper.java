@@ -24,6 +24,9 @@ public interface StoreSyncMapper {
 	/** 기존 가게를 고친다. updateLocation이 false면 lat·lng·geocode_status는 그대로 둔다 */
 	int updateStore(StoreSyncWriteRow row);
 
+	/** 가게 중 공공데이터 원본 갱신 시각({@code source_modified_at})의 최댓값. 가게가 없으면 null */
+	LocalDateTime findLastSourceModifiedAt();
+
 	/** 이 가게에 주어진 상태(PENDING·ACCEPTED)의 폐업 신고가 있는지 */
 	boolean existsClosureReport(@Param("storeId") Long storeId, @Param("status") String status);
 

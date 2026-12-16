@@ -91,6 +91,15 @@ class StoreSyncMapperTest {
 	}
 
 	@Test
+	@DisplayName("원본 갱신 시각의 최댓값을 찾는다(실제 적재된 가게가 있어도 더 늦은 값이 최댓값이다)")
+	void findsLastSourceModifiedAt() {
+		LocalDateTime latest = LocalDateTime.of(2099, 1, 1, 0, 0);
+		mapper.insertStore(write().sourceModifiedAt(latest).build());
+
+		assertThat(mapper.findLastSourceModifiedAt()).isEqualTo(latest);
+	}
+
+	@Test
 	@DisplayName("휴업(SUSPENDED) 상태로 저장하고 다시 읽을 수 있다")
 	void savesSuspendedStatus() {
 		mapper.insertStore(write().status(StoreStatus.SUSPENDED).build());
