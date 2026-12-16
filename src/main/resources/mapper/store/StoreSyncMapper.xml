@@ -46,6 +46,12 @@
         WHERE id = #{id}
     </update>
 
+    <!-- FUNC-STORE-001 3단계: 성공 이력이 없을 때 변경분 기준(초기 적재 데이터가 있으면 그 이후만 받는다) -->
+    <select id="findLastSourceModifiedAt" resultType="java.time.LocalDateTime">
+        SELECT MAX(source_modified_at)
+        FROM store
+    </select>
+
     <select id="existsClosureReport" resultType="boolean">
         SELECT EXISTS (
             SELECT 1

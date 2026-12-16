@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.suseong01.bite.domain.admin.mapper.AdminBatchJobMapper">
+
+    <!-- FUNC-STORE-001 1단계: 시작할 때 RUNNING 행을 만든다 -->
+    <insert id="insertRunning" parameterType="AdminBatchJobInsertRow" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO batch_job_history (job_name, status, triggered_by, started_at)
+        VALUES (#{jobName}, 'RUNNING', #{triggeredBy}, #{startedAt})
+    </insert>
+
+    <select id="existsRunning" resultType="boolean">
+        SELECT EXISTS (
+        SELECT 1
+        FROM batch_job_history
+        WHERE job_name = #{jobName}
+        AND status = 'RUNNING'
+        )
+    </select>
+
+    <!-- FUNC-ADMIN-005 2단계: 오래된 RUNNING 은 FAILED(시간 초과)로 정리 -->
+    <update id="failStaleRunning">
+        UPDATE batch_job_history
+        SET status = 'FAILED',
+        finished_at = #{finishedAt},
+        message = #{message}
+        WHERE job_name = #{jobName}
+        AND status = 'RUNNING'
+        AND started_at &lt; #{threshold}
+    </update>
+
+    <!-- FUNC-STORE-001 8단계: 끝난 결과 기록 -->
+    <update id="finish">
+        UPDATE batch_job_history
+        SET status = #{status},
+        finished_at = #{finishedAt},
+        processed_cnt = #{processedCnt},
+        failed_cnt = #{failedCnt},
+        message = #{message}
+        WHERE id = #{id}
+        AND status = 'RUNNING'
+    </update>
+
+    <!-- FUNC-STORE-001 3단계: 변경분 기준 시각 -->
+    <select id="findLastSuccessStartedAt" resultType="java.time.LocalDateTime">
+        SELECT MAX(started_at)
+        FROM batch_job_history
+        WHERE job_name = #{jobName}
+        AND status = 'SUCCESS'
+    </select>
+</mapper>

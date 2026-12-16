@@ -140,9 +140,11 @@ class StorePublicDataSyncServiceTest {
 	@DisplayName("StoreFacade.syncStores는 수신·반영 서비스 결과를 그대로 돌려준다")
 	void facadeDelegates() {
 		FakeClient client = new FakeClient(Map.of("GENERAL_RESTAURANT:1", page(3, 3)));
-		StoreFacade facade = new StoreFacade(new StorePublicDataSyncService(client, new FakeSyncService()));
+		StoreFacade facade = new StoreFacade(new StorePublicDataSyncService(client, new FakeSyncService()),
+			new StoreSyncBaselineService(new FakeStoreSyncMapper()));
 
 		assertThat(facade.syncStores(LAST).processed()).isEqualTo(3);
+		assertThat(facade.findLastSourceModifiedAt()).isNull();
 	}
 
 	@Test

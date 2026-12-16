@@ -54,5 +54,11 @@ bite-backend:
     max-attempts: 3
     retry-delay: 2s
 
+# 배치(FUNC-STORE-001, FUNC-ADMIN-005)
+  batch:
+    stale-running-timeout: 3h
+    store-sync:
+      cron: "0 0 2 * * *"
+
   auth:
     frontend-base-url: ${FRONTEND_BASE_URL:http://localhost:5173}
