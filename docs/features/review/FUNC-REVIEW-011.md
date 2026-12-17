@@ -15,7 +15,7 @@
 
 ## 기본 처리 흐름
 1. 가게 geocode_status가 OK가 아니면(좌표 없음) EXEMPT로 끝낸다.
-2. location이 있으면 가게 좌표와 Haversine 거리를 구한다. 반경(설정값 bite.review.geo-radius-meters, 500m) 이하면 GPS로 끝낸다.
+2. location이 있으면 가게 좌표와 Haversine 거리를 구한다. 반경(설정값 bite-backend.review.geo-radius-meters, 500m) 이하면 GPS로 끝낸다.
 3. 첨부 사진 중 geo_verified=1인 사진이 1장 이상이면 PHOTO로 끝낸다.
 4. 그 밖은 LOCATION_NOT_VERIFIED로 거부한다.
 5. 결과는 review.location_verified_by에 저장된다(저장은 리뷰 작성이 맡음).

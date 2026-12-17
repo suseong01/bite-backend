@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.suseong01.bite.domain.review.mapper.ReviewPhotoMapper">
+
+    <!-- FUNC-REVIEW-002: 리뷰 연결 전(review_id NULL, sort_order NULL) 사진 기록. GPS 좌표는 저장하지 않는다 -->
+    <insert id="insert" parameterType="ReviewPhotoInsertRow" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO review_photo (review_id, member_id, store_id, image_key, geo_verified, taken_at)
+        VALUES (NULL, #{memberId}, #{storeId}, #{imageKey}, #{geoVerified}, #{takenAt})
+    </insert>
+
+</mapper>

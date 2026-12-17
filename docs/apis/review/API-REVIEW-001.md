@@ -88,7 +88,7 @@ files=@IMG_0002.jpg
 - `MEMBER_SANCTIONED`: 제재 중인 회원
 
 ## 비고
-- 처리 순서: 파일 형식·크기 검증 → EXIF에서 GPS·촬영 시각 읽기 → 가게 좌표와 Haversine 거리 계산(반경은 설정값 `bite.review.geo-radius-meters`, 확정 500m) → EXIF 전체 제거 → S3 업로드(키 `reviews/{yyyy}/{MM}/{uuid}.{ext}`) → `review_photo` INSERT(`review_id` NULL, `member_id`, `store_id`, `image_key`, `geo_verified`, `taken_at`).
+- 처리 순서: 파일 형식·크기 검증 → EXIF에서 GPS·촬영 시각 읽기 → 가게 좌표와 Haversine 거리 계산(반경은 설정값 `bite-backend.review.geo-radius-meters`, 확정 500m) → EXIF 전체 제거 → S3 업로드(키 `reviews/{yyyy}/{MM}/{uuid}.{ext}`) → `review_photo` INSERT(`review_id` NULL, `member_id`, `store_id`, `image_key`, `geo_verified`, `taken_at`).
 - 한 파일이라도 실패하면 전체를 실패로 보고, 이미 올린 S3 객체는 지운다.
 - GPS 좌표는 DB·S3 어디에도 저장하지 않는다(요구사항 N04).
 - 리뷰에 연결되지 않은 사진은 24시간 뒤 배치가 S3 객체를 먼저 지우고 행을 지운다(ERD 6항 5-0).

@@ -1,11 +1,14 @@
 package com.suseong01.bite.domain.store.facade;
 
 import java.time.LocalDateTime;
+import java.util.Optional;
 
 import org.springframework.stereotype.Component;
 
+import com.suseong01.bite.domain.store.dto.StoreLocation;
 import com.suseong01.bite.domain.store.dto.StoreSyncResult;
 import com.suseong01.bite.domain.store.service.StorePublicDataSyncService;
+import com.suseong01.bite.domain.store.service.StoreQueryService;
 import com.suseong01.bite.domain.store.service.StoreSyncBaselineService;
 
 import lombok.RequiredArgsConstructor;
@@ -20,6 +23,7 @@ public class StoreFacade {
 
 	private final StorePublicDataSyncService storePublicDataSyncService;
 	private final StoreSyncBaselineService storeSyncBaselineService;
+	private final StoreQueryService storeQueryService;
 
 	/**
 	 * 공공데이터 가게 변경분을 받아 {@code store}에 반영한다.
@@ -40,5 +44,15 @@ public class StoreFacade {
 	 */
 	public LocalDateTime findLastSourceModifiedAt() {
 		return storeSyncBaselineService.findLastSourceModifiedAt();
+	}
+
+	/**
+	 * 리뷰 사진 위치 검증에 쓸 가게의 상태·좌표. FUNC-REVIEW-002
+	 * 존재·폐업 판정과 좌표 없음(검증 면제)은 호출하는 쪽(review)이 수행한다.
+	 *
+	 * @return 없는 가게면 {@link Optional#empty()}
+	 */
+	public Optional<StoreLocation> findLocation(Long storeId) {
+		return storeQueryService.findLocation(storeId);
 	}
 }

@@ -62,3 +62,14 @@ bite-backend:
 
   auth:
     frontend-base-url: ${FRONTEND_BASE_URL:http://localhost:5173}
+
+# S3 사진 저장(FUNC-REVIEW-002). 자격증명은 코드에 두지 않고 AWS 기본 자격증명 체인으로 해결한다
+  storage:
+    s3:
+      bucket: ${S3_BUCKET:}
+      region: ${AWS_REGION:ap-northeast-2}
+      public-base-url: ${S3_PUBLIC_BASE_URL:}
+
+# 리뷰(FUNC-REVIEW-002): 사진 EXIF 촬영 위치가 가게 반경 안인지 판정하는 기준 거리
+  review:
+    geo-radius-meters: 500
