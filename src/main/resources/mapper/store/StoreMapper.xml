@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.suseong01.bite.domain.store.mapper.StoreMapper">
+
+    <!-- FUNC-REVIEW-002: 사진 위치 검증에 쓸 상태·좌표 -->
+    <select id="findLocation" resultType="StoreLocation">
+        SELECT status, lat, lng
+        FROM store
+        WHERE id = #{storeId}
+    </select>
+
+</mapper>
