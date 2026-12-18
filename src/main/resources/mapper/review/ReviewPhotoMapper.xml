@@ -10,4 +10,43 @@
         VALUES (NULL, #{memberId}, #{storeId}, #{imageKey}, #{geoVerified}, #{takenAt})
     </insert>
 
+    <!-- FUNC-REVIEW-001: 본인이 이 가게로 올린 미연결 사진만 -->
+    <select id="findAttachable" resultType="ReviewAttachablePhotoRow">
+        SELECT id, geo_verified
+        FROM review_photo
+        WHERE member_id = #{memberId}
+          AND store_id = #{storeId}
+          AND review_id IS NULL
+          AND id IN
+        <foreach collection="photoIds" item="photoId" open="(" separator="," close=")">
+            #{photoId}
+        </foreach>
+    </select>
+
+    <!-- FUNC-REVIEW-001: photoIds 순서(index 0부터)대로 sort_order 1부터. 조건은 findAttachable 과 같다 -->
+    <update id="attachToReview">
+        UPDATE review_photo
+        SET review_id = #{reviewId},
+            sort_order = CASE id
+        <foreach collection="photoIds" item="photoId" index="idx">
+                WHEN #{photoId} THEN #{idx} + 1
+        </foreach>
+                ELSE sort_order END
+        WHERE member_id = #{memberId}
+          AND store_id = #{storeId}
+          AND review_id IS NULL
+          AND id IN
+        <foreach collection="photoIds" item="photoId" open="(" separator="," close=")">
+            #{photoId}
+        </foreach>
+    </update>
+
+    <!-- FUNC-REVIEW-001 -->
+    <select id="findByReviewId" resultType="ReviewPhotoRow">
+        SELECT id, image_key, sort_order
+        FROM review_photo
+        WHERE review_id = #{reviewId}
+        ORDER BY sort_order
+    </select>
+
 </mapper>
