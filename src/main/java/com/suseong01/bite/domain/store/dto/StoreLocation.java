@@ -18,6 +18,8 @@ public class StoreLocation {
 
 	/** 영업 상태(OPEN·CLOSED·SUSPENDED) */
 	private StoreStatus status;
+	/** 가게의 기본 카테고리 ID. 리뷰 특화 카테고리 검증에 쓴다. FUNC-REVIEW-001 */
+	private Integer categoryId;
 	/** 위도 WGS84. 없으면 null */
 	private Double lat;
 	/** 경도 WGS84. 없으면 null */

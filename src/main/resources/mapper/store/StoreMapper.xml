@@ -4,9 +4,9 @@
 
 <mapper namespace="com.suseong01.bite.domain.store.mapper.StoreMapper">
 
-    <!-- FUNC-REVIEW-002: 사진 위치 검증에 쓸 상태·좌표 -->
+    <!-- FUNC-REVIEW-002: 사진 위치 검증에 쓸 상태·좌표, FUNC-REVIEW-001: 특화 카테고리 검증용 기본 카테고리 -->
     <select id="findLocation" resultType="StoreLocation">
-        SELECT status, lat, lng
+        SELECT status, category_id AS categoryId, lat, lng
         FROM store
         WHERE id = #{storeId}
     </select>

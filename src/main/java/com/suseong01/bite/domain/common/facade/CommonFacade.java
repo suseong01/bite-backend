@@ -34,6 +34,11 @@ public class CommonFacade {
 		return regionMappingService.findRegionId(roadAddress, jibunAddress);
 	}
 
+	/** 특화 카테고리가 이 기본 카테고리 아래에 있는지. 리뷰 작성 검증용. FUNC-REVIEW-001 */
+	public boolean isSpecialtyOf(Integer specialtyCategoryId, Integer baseCategoryId) {
+		return categoryService.isSpecialtyOf(specialtyCategoryId, baseCategoryId);
+	}
+
 	/**
 	 * 카테고리·지역 캐시를 비워 다음 조회 때 DB의 최신 시드를 읽게 한다.
 	 * 가게 동기화 배치가 시작할 때 호출한다(시드를 고친 뒤 다음 동기화에서 다시 연결, FUNC-COMMON-003).
