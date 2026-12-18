@@ -3,7 +3,9 @@ package com.suseong01.bite.domain.review.service;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.suseong01.bite.domain.review.dto.ReviewAttachablePhotoRow;
 import com.suseong01.bite.domain.review.dto.ReviewPhotoInsertRow;
+import com.suseong01.bite.domain.review.dto.ReviewPhotoRow;
 import com.suseong01.bite.domain.review.mapper.ReviewPhotoMapper;
 
 /**
@@ -23,6 +25,22 @@ class FakeReviewPhotoMapper implements ReviewPhotoMapper {
 		}
 		setId(row, ++seq);
 		inserted.add(row);
+	}
+
+	// 리뷰 작성(FUNC-REVIEW-001) 쪽 메서드는 이 테스트에서 쓰지 않는다
+	@Override
+	public List<ReviewAttachablePhotoRow> findAttachable(Long memberId, Long storeId, List<Long> photoIds) {
+		throw new UnsupportedOperationException();
+	}
+
+	@Override
+	public int attachToReview(Long reviewId, Long memberId, Long storeId, List<Long> photoIds) {
+		throw new UnsupportedOperationException();
+	}
+
+	@Override
+	public List<ReviewPhotoRow> findByReviewId(Long reviewId) {
+		throw new UnsupportedOperationException();
 	}
 
 	private static void setId(ReviewPhotoInsertRow row, long id) {
