@@ -10,6 +10,7 @@ import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -37,17 +38,19 @@ import com.suseong01.bite.domain.review.dto.ReviewCreateRequest;
 import com.suseong01.bite.domain.review.dto.ReviewCreateResponse;
 import com.suseong01.bite.domain.review.dto.ReviewDetailResponse;
 import com.suseong01.bite.domain.review.dto.ReviewStatus;
+import com.suseong01.bite.domain.review.dto.ReviewUpdateRequest;
 import com.suseong01.bite.domain.review.exception.ReviewErrorCode;
 import com.suseong01.bite.domain.review.service.ReviewCreateService;
 import com.suseong01.bite.domain.review.service.ReviewDeleteService;
 import com.suseong01.bite.domain.review.service.ReviewDetailService;
+import com.suseong01.bite.domain.review.service.ReviewUpdateService;
 import com.suseong01.bite.global.exception.BusinessException;
 import com.suseong01.bite.global.exception.GlobalErrorCode;
 import com.suseong01.bite.global.exception.GlobalExceptionHandler;
 import com.suseong01.bite.global.security.LoginMember;
 
 /**
- * API-REVIEW-002, API-REVIEW-004, API-REVIEW-006 경로·JSON 수신·응답 JSON·에러 응답. 보안 필터 없이 컨트롤러만 확인한다.
+ * API-REVIEW-002, API-REVIEW-004, API-REVIEW-005, API-REVIEW-006 경로·JSON 수신·응답 JSON·에러 응답. 보안 필터 없이 컨트롤러만 확인한다.
  */
 class ReviewControllerTest {
 
@@ -65,6 +68,7 @@ class ReviewControllerTest {
 
 	private ReviewCreateService service;
 	private ReviewDetailService detailService;
+	private ReviewUpdateService updateService;
 	private ReviewDeleteService deleteService;
 	private MockMvc mockMvc;
 
@@ -72,10 +76,11 @@ class ReviewControllerTest {
 	void setUp() {
 		service = mock(ReviewCreateService.class);
 		detailService = mock(ReviewDetailService.class);
+		updateService = mock(ReviewUpdateService.class);
 		deleteService = mock(ReviewDeleteService.class);
 		SecurityContextHolder.getContext()
 			.setAuthentication(new UsernamePasswordAuthenticationToken(new LoginMember(7L, "USER"), null, List.of()));
-		mockMvc = MockMvcBuilders.standaloneSetup(new ReviewController(service, detailService, deleteService))
+		mockMvc = MockMvcBuilders.standaloneSetup(new ReviewController(service, detailService, updateService, deleteService))
 			.setCustomArgumentResolvers(new AuthenticationPrincipalArgumentResolver())
 			.setControllerAdvice(new GlobalExceptionHandler())
 			.build();
@@ -324,5 +329,84 @@ class ReviewControllerTest {
 			.andExpect(jsonPath("$.code").value("INVALID_INPUT"));
 
 		verify(deleteService, never()).delete(any(), any());
+	}
+
+	private static final String UPDATE_BODY = """
+		{
+		  "rating": 4.5,
+		  "content": "두 번째 방문도 만족",
+		  "menus": ["시오라멘"],
+		  "specialtyCategoryId": 21,
+		  "photoIds": [7002, 7001, 7105]
+		}
+		""";
+
+	@Test
+	@DisplayName("수정: 토큰의 회원 ID·경로의 reviewId·본문을 서비스에 넘기고 수정된 상세를 JSON 으로 내려준다")
+	void updateSuccess() throws Exception {
+		when(updateService.update(eq(7L), eq(880L), any())).thenReturn(detail());
+
+		mockMvc.perform(put("/api/reviews/880").contentType(MediaType.APPLICATION_JSON).content(UPDATE_BODY))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.success").value(true))
+			.andExpect(jsonPath("$.data.reviewId").value(880))
+			.andExpect(jsonPath("$.data.updatedAt").value(Matchers.endsWith("+09:00")))
+			.andExpect(jsonPath("$.data.mine").value(true));
+
+		ArgumentCaptor<ReviewUpdateRequest> captor = ArgumentCaptor.forClass(ReviewUpdateRequest.class);
+		verify(updateService).update(eq(7L), eq(880L), captor.capture());
+		assertThat(captor.getValue().rating()).isEqualByComparingTo("4.5");
+		assertThat(captor.getValue().content()).isEqualTo("두 번째 방문도 만족");
+		assertThat(captor.getValue().menus()).containsExactly("시오라멘");
+		assertThat(captor.getValue().specialtyCategoryId()).isEqualTo(21);
+		assertThat(captor.getValue().photoIds()).containsExactly(7002L, 7001L, 7105L);
+	}
+
+	@Test
+	@DisplayName("수정: 본문의 memberId·location 같은 모르는 필드는 무시하고 회원 ID 는 토큰에서만 쓴다")
+	void updateIgnoresUnknownFields() throws Exception {
+		when(updateService.update(eq(7L), eq(880L), any())).thenReturn(detail());
+
+		mockMvc.perform(put("/api/reviews/880").contentType(MediaType.APPLICATION_JSON).content("""
+			{ "memberId": 99, "rating": 4.5, "content": "본문", "menus": [], "photoIds": [],
+			  "location": { "lat": 37.5, "lng": 126.9 } }
+			"""))
+			.andExpect(status().isOk());
+
+		verify(updateService).update(eq(7L), eq(880L), any());
+	}
+
+	@Test
+	@DisplayName("수정: 서비스 에러(INVALID_INPUT·REVIEW_NOT_FOUND·FORBIDDEN·PHOTO_NOT_FOUND·MEMBER_SANCTIONED)를 코드와 상태로 내려준다")
+	void updateErrors() throws Exception {
+		assertUpdateError(GlobalErrorCode.INVALID_INPUT, 400, "INVALID_INPUT");
+		assertUpdateError(ReviewErrorCode.REVIEW_NOT_FOUND, 404, "REVIEW_NOT_FOUND");
+		assertUpdateError(GlobalErrorCode.FORBIDDEN, 403, "FORBIDDEN");
+		assertUpdateError(ReviewErrorCode.PHOTO_NOT_FOUND, 404, "PHOTO_NOT_FOUND");
+		assertUpdateError(ReviewErrorCode.PHOTO_LIMIT_EXCEEDED, 400, "PHOTO_LIMIT_EXCEEDED");
+		assertUpdateError(GlobalErrorCode.MEMBER_SANCTIONED, 403, "MEMBER_SANCTIONED");
+	}
+
+	private void assertUpdateError(com.suseong01.bite.global.exception.ErrorCode code, int httpStatus, String name)
+		throws Exception {
+		when(updateService.update(eq(7L), eq(880L), any())).thenThrow(new BusinessException(code));
+
+		mockMvc.perform(put("/api/reviews/880").contentType(MediaType.APPLICATION_JSON).content(UPDATE_BODY))
+			.andExpect(status().is(httpStatus))
+			.andExpect(jsonPath("$.success").value(false))
+			.andExpect(jsonPath("$.code").value(name));
+	}
+
+	@Test
+	@DisplayName("수정: 본문이 JSON 이 아니거나 reviewId 형식이 틀리면 400 이고 서비스를 부르지 않는다")
+	void updateMalformed() throws Exception {
+		mockMvc.perform(put("/api/reviews/880").contentType(MediaType.APPLICATION_JSON).content("{ 깨진 JSON"))
+			.andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.code").value("INVALID_INPUT"));
+		mockMvc.perform(put("/api/reviews/abc").contentType(MediaType.APPLICATION_JSON).content(UPDATE_BODY))
+			.andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.code").value("INVALID_INPUT"));
+
+		verify(updateService, never()).update(any(), any(), any());
 	}
 }
