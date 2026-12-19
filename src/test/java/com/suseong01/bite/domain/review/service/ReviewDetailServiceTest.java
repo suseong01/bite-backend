@@ -152,6 +152,17 @@ class ReviewDetailServiceTest {
 	}
 
 	@Test
+	@DisplayName("숨김 리뷰는 반영도 행이 남아 있어도 weight 를 null 로 내리고, 공개 리뷰는 그대로 내린다")
+	void hiddenReviewWeightIsNull() {
+		reviewIs(ReviewStatus.HIDDEN, false);
+		assertThat(service.get(AUTHOR, "USER", REVIEW_ID).weight()).isNull();
+		assertThat(service.get(ADMIN_ID, "ADMIN", REVIEW_ID).weight()).isNull();
+
+		reviewIs(ReviewStatus.VISIBLE, false);
+		assertThat(service.get(AUTHOR, "USER", REVIEW_ID).weight()).isEqualByComparingTo("2.150");
+	}
+
+	@Test
 	@DisplayName("숨김 리뷰는 관리자에게도 보이고 mine 은 false 이다")
 	void hiddenVisibleToAdmin() {
 		reviewIs(ReviewStatus.HIDDEN, false);

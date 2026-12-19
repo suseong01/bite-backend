@@ -1,5 +1,6 @@
 package com.suseong01.bite.domain.review.service;
 
+import java.math.BigDecimal;
 import java.time.ZoneId;
 import java.util.List;
 
@@ -102,9 +103,14 @@ public class ReviewDetailService {
 			row.getLocationVerifiedBy(),
 			row.getStatus(),
 			row.getUpdatedAt().atZone(KST).toOffsetDateTime(),
-			row.getWeight(),
+			weightOf(row),
 			bookmarked,
 			isMine(row, memberId));
+	}
+
+	/** 숨김 리뷰는 배치 반영에서 빠지므로 남아 있는 반영도 행이 있어도 null 로 내린다(API-REVIEW-004 비고) */
+	private BigDecimal weightOf(ReviewDetailRow row) {
+		return row.getStatus() == ReviewStatus.HIDDEN ? null : row.getWeight();
 	}
 
 	private boolean isMine(ReviewDetailRow row, Long memberId) {
