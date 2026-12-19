@@ -27,7 +27,7 @@ class FakeReviewPhotoMapper implements ReviewPhotoMapper {
 		inserted.add(row);
 	}
 
-	// 리뷰 작성(FUNC-REVIEW-001) 쪽 메서드는 이 테스트에서 쓰지 않는다
+	// 리뷰 작성(FUNC-REVIEW-001)·수정(FUNC-REVIEW-003)·삭제(FUNC-REVIEW-004) 쪽 메서드는 이 테스트에서 쓰지 않는다
 	@Override
 	public List<ReviewAttachablePhotoRow> findAttachable(Long memberId, Long storeId, List<Long> photoIds) {
 		throw new UnsupportedOperationException();
@@ -35,6 +35,36 @@ class FakeReviewPhotoMapper implements ReviewPhotoMapper {
 
 	@Override
 	public int attachToReview(Long reviewId, Long memberId, Long storeId, List<Long> photoIds) {
+		throw new UnsupportedOperationException();
+	}
+
+	@Override
+	public List<Long> findUpdatableIds(Long reviewId, Long memberId, Long storeId, List<Long> photoIds) {
+		throw new UnsupportedOperationException();
+	}
+
+	@Override
+	public List<String> findImageKeysNotIn(Long reviewId, List<Long> keepIds) {
+		throw new UnsupportedOperationException();
+	}
+
+	@Override
+	public int deleteNotIn(Long reviewId, List<Long> keepIds) {
+		throw new UnsupportedOperationException();
+	}
+
+	@Override
+	public int clearSortOrder(Long reviewId) {
+		throw new UnsupportedOperationException();
+	}
+
+	@Override
+	public int reassign(Long reviewId, Long memberId, Long storeId, List<Long> photoIds) {
+		throw new UnsupportedOperationException();
+	}
+
+	@Override
+	public List<String> findImageKeysByReviewId(Long reviewId) {
 		throw new UnsupportedOperationException();
 	}
 

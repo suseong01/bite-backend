@@ -65,6 +65,10 @@ public class SecurityConfig {
 				// 북마크·내 리뷰를 표시한다. 같은 경로의 POST(리뷰 작성)는 열지 않으므로 GET 만 지정한다
 				.requestMatchers(HttpMethod.GET, "/api/stores/*/reviews")
 				.permitAll()
+				// 리뷰 상세(API-REVIEW-004): 비회원도 조회. 토큰이 있으면 필터가 로그인 정보를 채워 숨김 리뷰·북마크·내 리뷰를
+				// 판단한다. 같은 경로의 PUT(수정)·DELETE(삭제)는 열지 않으므로 GET 만 지정한다
+				.requestMatchers(HttpMethod.GET, "/api/reviews/*")
+				.permitAll()
 				// 로그인, 토큰 재발급, 로그아웃: 인증 수단 자체라 열어둠
 				.requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/refresh", "/api/auth/logout")
 				.permitAll()
