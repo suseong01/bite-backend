@@ -7,6 +7,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -33,14 +34,17 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import com.suseong01.bite.domain.review.dto.LocationVerifiedBy;
 import com.suseong01.bite.domain.review.dto.ReviewCreateRequest;
 import com.suseong01.bite.domain.review.dto.ReviewCreateResponse;
+import com.suseong01.bite.domain.review.dto.ReviewDetailResponse;
+import com.suseong01.bite.domain.review.dto.ReviewStatus;
 import com.suseong01.bite.domain.review.exception.ReviewErrorCode;
 import com.suseong01.bite.domain.review.service.ReviewCreateService;
+import com.suseong01.bite.domain.review.service.ReviewDetailService;
 import com.suseong01.bite.global.exception.BusinessException;
 import com.suseong01.bite.global.exception.GlobalExceptionHandler;
 import com.suseong01.bite.global.security.LoginMember;
 
 /**
- * API-REVIEW-002 경로·JSON 수신·응답 JSON·에러 응답. 보안 필터 없이 컨트롤러만 확인한다.
+ * API-REVIEW-002, API-REVIEW-004 경로·JSON 수신·응답 JSON·에러 응답. 보안 필터 없이 컨트롤러만 확인한다.
  */
 class ReviewControllerTest {
 
@@ -57,14 +61,16 @@ class ReviewControllerTest {
 		""";
 
 	private ReviewCreateService service;
+	private ReviewDetailService detailService;
 	private MockMvc mockMvc;
 
 	@BeforeEach
 	void setUp() {
 		service = mock(ReviewCreateService.class);
+		detailService = mock(ReviewDetailService.class);
 		SecurityContextHolder.getContext()
 			.setAuthentication(new UsernamePasswordAuthenticationToken(new LoginMember(7L, "USER"), null, List.of()));
-		mockMvc = MockMvcBuilders.standaloneSetup(new ReviewController(service))
+		mockMvc = MockMvcBuilders.standaloneSetup(new ReviewController(service, detailService))
 			.setCustomArgumentResolvers(new AuthenticationPrincipalArgumentResolver())
 			.setControllerAdvice(new GlobalExceptionHandler())
 			.build();
@@ -188,5 +194,87 @@ class ReviewControllerTest {
 		mockMvc.perform(post("/api/stores/abc/reviews").contentType(MediaType.APPLICATION_JSON).content(VALID_BODY))
 			.andExpect(status().isBadRequest())
 			.andExpect(jsonPath("$.code").value("INVALID_INPUT"));
+	}
+
+	private ReviewDetailResponse detail() {
+		return new ReviewDetailResponse(880L, new BigDecimal("4.3"), "국물이 진하고 면이 쫄깃했다", List.of("시오라멘"),
+			List.of(new ReviewCreateResponse.Photo(7001L, "https://cdn.bite.example/reviews/2026/12/3f2a9c1e.jpg", 1)),
+			OffsetDateTime.of(2026, 12, 10, 14, 20, 0, 0, ZoneOffset.of("+09:00")),
+			new ReviewCreateResponse.Reviewer(7L, "라멘러버", null, List.of("일식")),
+			new ReviewCreateResponse.Store(1024L, "멘야하나비 홍대점"),
+			21, "라멘", LocationVerifiedBy.GPS, ReviewStatus.VISIBLE,
+			OffsetDateTime.of(2026, 12, 11, 9, 2, 0, 0, ZoneOffset.of("+09:00")),
+			null, true, true);
+	}
+
+	@Test
+	@DisplayName("상세: 비회원도 호출할 수 있고 회원 ID·권한은 null 로 서비스에 넘긴다")
+	void detailAnonymous() throws Exception {
+		SecurityContextHolder.clearContext();
+		when(detailService.get(any(), any(), eq(880L))).thenReturn(detail());
+
+		mockMvc.perform(get("/api/reviews/880"))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.success").value(true));
+
+		verify(detailService).get(null, null, 880L);
+	}
+
+	@Test
+	@DisplayName("상세: 로그인하면 토큰의 회원 ID·권한을 서비스에 넘긴다")
+	void detailLoggedIn() throws Exception {
+		SecurityContextHolder.getContext().setAuthentication(
+			new UsernamePasswordAuthenticationToken(new LoginMember(1L, "ADMIN"), null, List.of()));
+		when(detailService.get(any(), any(), eq(880L))).thenReturn(detail());
+
+		mockMvc.perform(get("/api/reviews/880")).andExpect(status().isOk());
+
+		verify(detailService).get(1L, "ADMIN", 880L);
+	}
+
+	@Test
+	@DisplayName("상세: 리뷰 카드 필드와 상세 필드를 JSON 으로 내려준다")
+	void detailResponseShape() throws Exception {
+		when(detailService.get(any(), any(), eq(880L))).thenReturn(detail());
+
+		mockMvc.perform(get("/api/reviews/880"))
+			.andExpect(jsonPath("$.data.reviewId").value(880))
+			.andExpect(jsonPath("$.data.rating").value(4.3))
+			.andExpect(jsonPath("$.data.menus[0]").value("시오라멘"))
+			.andExpect(jsonPath("$.data.photos[0].photoId").value(7001))
+			.andExpect(jsonPath("$.data.photos[0].sortOrder").value(1))
+			.andExpect(jsonPath("$.data.createdAt").value(Matchers.endsWith("+09:00")))
+			.andExpect(jsonPath("$.data.reviewer.nickname").value("라멘러버"))
+			.andExpect(jsonPath("$.data.store.storeId").value(1024))
+			.andExpect(jsonPath("$.data.specialtyCategoryId").value(21))
+			.andExpect(jsonPath("$.data.specialtyCategoryName").value("라멘"))
+			.andExpect(jsonPath("$.data.locationVerifiedBy").value("GPS"))
+			.andExpect(jsonPath("$.data.status").value("VISIBLE"))
+			.andExpect(jsonPath("$.data.updatedAt").value(Matchers.endsWith("+09:00")))
+			.andExpect(jsonPath("$.data.weight").value(Matchers.nullValue()))
+			.andExpect(jsonPath("$.data.bookmarked").value(true))
+			.andExpect(jsonPath("$.data.mine").value(true));
+	}
+
+	@Test
+	@DisplayName("상세: 없거나 볼 수 없는 리뷰는 404 REVIEW_NOT_FOUND 로 내려간다")
+	void detailNotFound() throws Exception {
+		when(detailService.get(any(), any(), eq(999L)))
+			.thenThrow(new BusinessException(ReviewErrorCode.REVIEW_NOT_FOUND));
+
+		mockMvc.perform(get("/api/reviews/999"))
+			.andExpect(status().isNotFound())
+			.andExpect(jsonPath("$.success").value(false))
+			.andExpect(jsonPath("$.code").value("REVIEW_NOT_FOUND"));
+	}
+
+	@Test
+	@DisplayName("상세: reviewId 형식이 틀리면 400 INVALID_INPUT 이고 서비스를 부르지 않는다")
+	void detailInvalidPath() throws Exception {
+		mockMvc.perform(get("/api/reviews/abc"))
+			.andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.code").value("INVALID_INPUT"));
+
+		verify(detailService, never()).get(any(), any(), any());
 	}
 }
