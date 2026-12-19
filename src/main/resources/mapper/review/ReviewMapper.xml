@@ -38,6 +38,45 @@
         WHERE r.id = #{reviewId}
     </select>
 
+    <!--
+      FUNC-REVIEW-003: 상세 조회. member·store·category·review_weight 는 읽기 전용 조인.
+      숨김·탈퇴 회원 리뷰도 읽어 오고(member_withdrawn 으로 구분) 노출 여부는 서비스가 정한다.
+    -->
+    <select id="findDetailById" resultType="ReviewDetailRow">
+        SELECT r.id AS review_id,
+               r.rating,
+               r.content,
+               r.specialty_category_id,
+               c.name AS specialty_category_name,
+               r.location_verified_by,
+               r.status,
+               r.created_at,
+               r.updated_at,
+               w.weight,
+               m.id AS member_id,
+               m.nickname,
+               m.profile_image_key,
+               (m.status = 'WITHDRAWN') AS member_withdrawn,
+               s.id AS store_id,
+               s.name AS store_name
+        FROM review r
+        JOIN member m ON m.id = r.member_id
+        JOIN store s ON s.id = r.store_id
+        LEFT JOIN category c ON c.id = r.specialty_category_id
+        LEFT JOIN review_weight w ON w.review_id = r.id
+        WHERE r.id = #{reviewId}
+    </select>
+
+    <!-- FUNC-REVIEW-003 -->
+    <select id="existsBookmark" resultType="boolean">
+        SELECT EXISTS (
+            SELECT 1
+            FROM review_bookmark
+            WHERE member_id = #{memberId}
+              AND review_id = #{reviewId}
+        )
+    </select>
+
     <!-- FUNC-REVIEW-001: 입력 순서(id 순) -->
     <select id="findMenuNames" resultType="string">
         SELECT menu_name

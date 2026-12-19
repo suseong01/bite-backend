@@ -20,11 +20,13 @@ import org.springframework.jdbc.support.GeneratedKeyHolder;
 import com.suseong01.bite.domain.review.dto.LocationVerifiedBy;
 import com.suseong01.bite.domain.review.dto.ReviewAttachablePhotoRow;
 import com.suseong01.bite.domain.review.dto.ReviewCreatedRow;
+import com.suseong01.bite.domain.review.dto.ReviewDetailRow;
 import com.suseong01.bite.domain.review.dto.ReviewInsertRow;
 import com.suseong01.bite.domain.review.dto.ReviewPhotoRow;
+import com.suseong01.bite.domain.review.dto.ReviewStatus;
 
 /**
- * 리뷰 작성 매퍼 SQL 확인. FUNC-REVIEW-001
+ * 리뷰 작성·상세 매퍼 SQL 확인. FUNC-REVIEW-001, FUNC-REVIEW-003
  * 실행 중인 MySQL이 필요하다. MyBatis 계층만 띄우며(@MybatisTest), 테스트에서 넣은 데이터는 롤백된다.
  */
 @MybatisTest
@@ -219,5 +221,70 @@ class ReviewMapperTest {
 		ReviewInsertRow another = review(memberId, otherStoreId);
 		reviewMapper.insertReview(another);
 		assertThat(photoMapper.attachToReview(another.getId(), memberId, otherStoreId, List.of(mine))).isZero();
+	}
+
+	@Test
+	@DisplayName("리뷰 상세는 특화 카테고리 이름·상태·수정 시각·반영도를 함께 주고 없으면 null 이다")
+	void findDetailById() {
+		int specialtyId = (int) insertAndGetId("INSERT INTO category (name, kind, parent_id) VALUES ('리뷰매퍼특화', "
+			+ "'SPECIALTY', " + baseCategoryId + ")");
+		ReviewInsertRow row = ReviewInsertRow.builder()
+			.memberId(memberId)
+			.storeId(storeId)
+			.rating(new BigDecimal("4.3"))
+			.content("국물이 진하다")
+			.specialtyCategoryId(specialtyId)
+			.locationVerifiedBy(LocationVerifiedBy.PHOTO)
+			.build();
+		reviewMapper.insertReview(row);
+		jdbc.update("INSERT INTO review_weight (review_id, adjusted_rating, weight, calculated_at) "
+			+ "VALUES (?, 4.250, 2.150, NOW())", row.getId());
+
+		ReviewDetailRow found = reviewMapper.findDetailById(row.getId());
+
+		assertThat(found.getReviewId()).isEqualTo(row.getId());
+		assertThat(found.getRating()).isEqualByComparingTo("4.3");
+		assertThat(found.getSpecialtyCategoryId()).isEqualTo(specialtyId);
+		assertThat(found.getSpecialtyCategoryName()).isEqualTo("리뷰매퍼특화");
+		assertThat(found.getLocationVerifiedBy()).isEqualTo(LocationVerifiedBy.PHOTO);
+		assertThat(found.getStatus()).isEqualTo(ReviewStatus.VISIBLE);
+		assertThat(found.getCreatedAt()).isNotNull();
+		assertThat(found.getUpdatedAt()).isNotNull();
+		assertThat(found.getWeight()).isEqualByComparingTo("2.150");
+		assertThat(found.getMemberId()).isEqualTo(memberId);
+		assertThat(found.getNickname()).isEqualTo("리뷰매퍼회원1");
+		assertThat(found.isMemberWithdrawn()).isFalse();
+		assertThat(found.getStoreId()).isEqualTo(storeId);
+		assertThat(found.getStoreName()).isEqualTo("리뷰매퍼가게1");
+		assertThat(reviewMapper.findDetailById(-1L)).isNull();
+	}
+
+	@Test
+	@DisplayName("특화 카테고리·반영도가 없으면 null 이고 숨김 리뷰·탈퇴 회원 리뷰도 읽혀 상태로 구분한다")
+	void findDetailByIdNullableAndFlags() {
+		ReviewInsertRow row = review(memberId, storeId);
+		reviewMapper.insertReview(row);
+		jdbc.update("UPDATE review SET status = 'HIDDEN' WHERE id = ?", row.getId());
+		jdbc.update("UPDATE member SET status = 'WITHDRAWN' WHERE id = ?", memberId);
+
+		ReviewDetailRow found = reviewMapper.findDetailById(row.getId());
+
+		assertThat(found.getSpecialtyCategoryId()).isNull();
+		assertThat(found.getSpecialtyCategoryName()).isNull();
+		assertThat(found.getWeight()).isNull();
+		assertThat(found.getStatus()).isEqualTo(ReviewStatus.HIDDEN);
+		assertThat(found.isMemberWithdrawn()).isTrue();
+	}
+
+	@Test
+	@DisplayName("북마크 여부는 그 회원이 그 리뷰를 북마크했을 때만 true 이다")
+	void existsBookmark() {
+		ReviewInsertRow row = review(memberId, storeId);
+		reviewMapper.insertReview(row);
+		jdbc.update("INSERT INTO review_bookmark (member_id, review_id) VALUES (?, ?)", otherMemberId, row.getId());
+
+		assertThat(reviewMapper.existsBookmark(otherMemberId, row.getId())).isTrue();
+		assertThat(reviewMapper.existsBookmark(memberId, row.getId())).isFalse();
+		assertThat(reviewMapper.existsBookmark(otherMemberId, -1L)).isFalse();
 	}
 }
