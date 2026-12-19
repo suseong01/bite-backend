@@ -67,6 +67,25 @@
         WHERE r.id = #{reviewId}
     </select>
 
+    <!-- FUNC-REVIEW-003, FUNC-REVIEW-004: 소유·공개 여부 판단용 최소 조회. member 는 읽기 전용 조인 -->
+    <select id="findOwner" resultType="ReviewOwnerRow">
+        SELECT r.id AS review_id,
+               r.member_id,
+               r.store_id,
+               r.status,
+               (m.status = 'WITHDRAWN') AS member_withdrawn
+        FROM review r
+        JOIN member m ON m.id = r.member_id
+        WHERE r.id = #{reviewId}
+    </select>
+
+    <!-- FUNC-REVIEW-004: 물리 삭제. review_menu·review_photo·review_bookmark·review_report·review_weight 는 FK CASCADE -->
+    <delete id="deleteByIdAndMember">
+        DELETE FROM review
+        WHERE id = #{reviewId}
+          AND member_id = #{memberId}
+    </delete>
+
     <!-- FUNC-REVIEW-003 -->
     <select id="existsBookmark" resultType="boolean">
         SELECT EXISTS (

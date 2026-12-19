@@ -41,6 +41,14 @@
         </foreach>
     </update>
 
+    <!-- FUNC-REVIEW-004: 리뷰 삭제 전에 S3 객체 키를 읽어 둔다 -->
+    <select id="findImageKeysByReviewId" resultType="string">
+        SELECT image_key
+        FROM review_photo
+        WHERE review_id = #{reviewId}
+        ORDER BY sort_order
+    </select>
+
     <!-- FUNC-REVIEW-001 -->
     <select id="findByReviewId" resultType="ReviewPhotoRow">
         SELECT id, image_key, sort_order

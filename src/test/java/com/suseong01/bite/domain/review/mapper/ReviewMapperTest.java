@@ -22,11 +22,12 @@ import com.suseong01.bite.domain.review.dto.ReviewAttachablePhotoRow;
 import com.suseong01.bite.domain.review.dto.ReviewCreatedRow;
 import com.suseong01.bite.domain.review.dto.ReviewDetailRow;
 import com.suseong01.bite.domain.review.dto.ReviewInsertRow;
+import com.suseong01.bite.domain.review.dto.ReviewOwnerRow;
 import com.suseong01.bite.domain.review.dto.ReviewPhotoRow;
 import com.suseong01.bite.domain.review.dto.ReviewStatus;
 
 /**
- * 리뷰 작성·상세 매퍼 SQL 확인. FUNC-REVIEW-001, FUNC-REVIEW-003
+ * 리뷰 작성·상세·삭제 매퍼 SQL 확인. FUNC-REVIEW-001, FUNC-REVIEW-003, FUNC-REVIEW-004
  * 실행 중인 MySQL이 필요하다. MyBatis 계층만 띄우며(@MybatisTest), 테스트에서 넣은 데이터는 롤백된다.
  */
 @MybatisTest
@@ -286,5 +287,101 @@ class ReviewMapperTest {
 		assertThat(reviewMapper.existsBookmark(otherMemberId, row.getId())).isTrue();
 		assertThat(reviewMapper.existsBookmark(memberId, row.getId())).isFalse();
 		assertThat(reviewMapper.existsBookmark(otherMemberId, -1L)).isFalse();
+	}
+
+	@Test
+	@DisplayName("소유 확인 조회는 작성자·가게·상태를 주고 탈퇴 회원·숨김 리뷰도 읽히며 없으면 null 이다")
+	void findOwner() {
+		ReviewInsertRow row = review(memberId, storeId);
+		reviewMapper.insertReview(row);
+
+		ReviewOwnerRow found = reviewMapper.findOwner(row.getId());
+
+		assertThat(found.getReviewId()).isEqualTo(row.getId());
+		assertThat(found.getMemberId()).isEqualTo(memberId);
+		assertThat(found.getStoreId()).isEqualTo(storeId);
+		assertThat(found.getStatus()).isEqualTo(ReviewStatus.VISIBLE);
+		assertThat(found.isMemberWithdrawn()).isFalse();
+
+		// 같은 조회를 한 트랜잭션에서 반복하면 MyBatis 1차 캐시가 답하므로 숨김·탈퇴 확인은 다른 리뷰로 한다
+		ReviewInsertRow flaggedRow = review(otherMemberId, otherStoreId);
+		reviewMapper.insertReview(flaggedRow);
+		jdbc.update("UPDATE review SET status = 'HIDDEN' WHERE id = ?", flaggedRow.getId());
+		jdbc.update("UPDATE member SET status = 'WITHDRAWN' WHERE id = ?", otherMemberId);
+		ReviewOwnerRow flagged = reviewMapper.findOwner(flaggedRow.getId());
+		assertThat(flagged.getStatus()).isEqualTo(ReviewStatus.HIDDEN);
+		assertThat(flagged.isMemberWithdrawn()).isTrue();
+		assertThat(reviewMapper.findOwner(-1L)).isNull();
+	}
+
+	@Test
+	@DisplayName("리뷰를 지우면 메뉴·사진·북마크·신고·반영도 행이 함께 지워진다 (AC-REVIEW-004-02)")
+	void deleteCascades() {
+		ReviewInsertRow row = review(memberId, storeId);
+		reviewMapper.insertReview(row);
+		reviewMapper.insertMenus(row.getId(), List.of("시오라멘", "교자"));
+		long photo = insertPhoto(memberId, storeId, false);
+		photoMapper.attachToReview(row.getId(), memberId, storeId, List.of(photo));
+		jdbc.update("INSERT INTO review_bookmark (member_id, review_id) VALUES (?, ?)", otherMemberId, row.getId());
+		jdbc.update("INSERT INTO review_report (review_id, reporter_id, reason) VALUES (?, ?, 'SPAM')",
+			row.getId(), otherMemberId);
+		jdbc.update("INSERT INTO review_weight (review_id, adjusted_rating, weight, calculated_at) "
+			+ "VALUES (?, 4.250, 2.150, NOW())", row.getId());
+
+		int deleted = reviewMapper.deleteByIdAndMember(row.getId(), memberId);
+
+		assertThat(deleted).isEqualTo(1);
+		assertThat(count("review", "id", row.getId())).isZero();
+		assertThat(count("review_menu", "review_id", row.getId())).isZero();
+		assertThat(count("review_photo", "review_id", row.getId())).isZero();
+		assertThat(count("review_bookmark", "review_id", row.getId())).isZero();
+		assertThat(count("review_report", "review_id", row.getId())).isZero();
+		assertThat(count("review_weight", "review_id", row.getId())).isZero();
+	}
+
+	@Test
+	@DisplayName("남의 리뷰나 없는 리뷰는 지워지지 않고 0 을 돌려준다")
+	void deleteOnlyOwn() {
+		ReviewInsertRow row = review(memberId, storeId);
+		reviewMapper.insertReview(row);
+
+		assertThat(reviewMapper.deleteByIdAndMember(row.getId(), otherMemberId)).isZero();
+		assertThat(reviewMapper.deleteByIdAndMember(-1L, memberId)).isZero();
+		assertThat(count("review", "id", row.getId())).isEqualTo(1);
+	}
+
+	@Test
+	@DisplayName("지운 뒤에는 같은 가게에 다시 리뷰를 쓸 수 있다 (AC-REVIEW-004-04)")
+	void rewriteAfterDelete() {
+		ReviewInsertRow first = review(memberId, storeId);
+		reviewMapper.insertReview(first);
+		reviewMapper.deleteByIdAndMember(first.getId(), memberId);
+
+		ReviewInsertRow again = review(memberId, storeId);
+		reviewMapper.insertReview(again);
+
+		assertThat(again.getId()).isNotNull().isNotEqualTo(first.getId());
+	}
+
+	@Test
+	@DisplayName("리뷰에 연결된 사진의 S3 키를 sort_order 순으로 읽고, 미연결 사진·사진 없는 리뷰는 빼거나 비운다")
+	void findImageKeysByReviewId() {
+		ReviewInsertRow row = review(memberId, storeId);
+		reviewMapper.insertReview(row);
+		long first = insertPhoto(memberId, storeId, false);
+		long second = insertPhoto(memberId, storeId, false);
+		insertPhoto(memberId, storeId, false);
+		photoMapper.attachToReview(row.getId(), memberId, storeId, List.of(second, first));
+
+		List<String> keys = photoMapper.findImageKeysByReviewId(row.getId());
+
+		assertThat(keys).hasSize(2);
+		assertThat(keys).containsExactlyElementsOf(
+			photoMapper.findByReviewId(row.getId()).stream().map(ReviewPhotoRow::getImageKey).toList());
+		assertThat(photoMapper.findImageKeysByReviewId(-1L)).isEmpty();
+	}
+
+	private int count(String table, String column, long id) {
+		return jdbc.queryForObject("SELECT COUNT(*) FROM " + table + " WHERE " + column + " = ?", Integer.class, id);
 	}
 }

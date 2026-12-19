@@ -10,7 +10,7 @@ import com.suseong01.bite.domain.review.dto.ReviewPhotoInsertRow;
 import com.suseong01.bite.domain.review.dto.ReviewPhotoRow;
 
 /**
- * review_photo 테이블 접근. FUNC-REVIEW-002, FUNC-REVIEW-001
+ * review_photo 테이블 접근. FUNC-REVIEW-002, FUNC-REVIEW-001, FUNC-REVIEW-004
  */
 @Mapper
 public interface ReviewPhotoMapper {
@@ -32,6 +32,9 @@ public interface ReviewPhotoMapper {
 	 */
 	int attachToReview(@Param("reviewId") Long reviewId, @Param("memberId") Long memberId,
 		@Param("storeId") Long storeId, @Param("photoIds") List<Long> photoIds);
+
+	/** 리뷰에 연결된 사진의 S3 키. 리뷰를 지우기 전에 읽어 둔다 */
+	List<String> findImageKeysByReviewId(@Param("reviewId") Long reviewId);
 
 	/** 리뷰에 연결된 사진(sort_order 순) */
 	List<ReviewPhotoRow> findByReviewId(@Param("reviewId") Long reviewId);
