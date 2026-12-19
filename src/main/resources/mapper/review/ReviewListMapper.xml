@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.suseong01.bite.domain.review.mapper.ReviewListMapper">
+
+    <!--
+      FUNC-REVIEW-005: 가게의 공개 리뷰 한 페이지.
+      member·store·review_weight 는 읽기 전용 조인. 숨김 리뷰와 탈퇴 회원 리뷰는 조건으로 뺀다(행은 보존).
+      정렬 값은 enum(sortField·sortDirection) 으로만 분기하고 ${} 를 쓰지 않는다.
+      같은 값이면 r.id 내림차순. weight 는 NULL(배치 전)을 방향과 관계없이 맨 뒤로 보낸다.
+    -->
+    <select id="findPage" resultType="ReviewListRow">
+        SELECT r.id AS review_id,
+               r.rating,
+               r.content,
+               r.created_at,
+               m.id AS member_id,
+               m.nickname,
+               m.profile_image_key,
+               s.id AS store_id,
+               s.name AS store_name,
+               w.weight
+        FROM review r
+        JOIN member m ON m.id = r.member_id
+        JOIN store s ON s.id = r.store_id
+        LEFT JOIN review_weight w ON w.review_id = r.id
+        WHERE r.store_id = #{storeId}
+          AND r.status = 'VISIBLE'
+          AND m.status = 'ACTIVE'
+        ORDER BY
+        <choose>
+            <when test="sortField.name() == 'RATING' and sortDirection.name() == 'ASC'">r.rating ASC</when>
+            <when test="sortField.name() == 'RATING'">r.rating DESC</when>
+            <when test="sortField.name() == 'WEIGHT' and sortDirection.name() == 'ASC'">
+                (w.weight IS NULL), w.weight ASC
+            </when>
+            <when test="sortField.name() == 'WEIGHT'">(w.weight IS NULL), w.weight DESC</when>
+            <when test="sortDirection.name() == 'ASC'">r.created_at ASC</when>
+            <otherwise>r.created_at DESC</otherwise>
+        </choose>
+        , r.id DESC
+        LIMIT #{size} OFFSET #{offset}
+    </select>
+
+    <!-- FUNC-REVIEW-005: findPage 와 같은 조건. weight·store 조인은 건수에 영향이 없어 뺀다 -->
+    <select id="countByStore" resultType="long">
+        SELECT COUNT(*)
+        FROM review r
+        JOIN member m ON m.id = r.member_id
+        WHERE r.store_id = #{storeId}
+          AND r.status = 'VISIBLE'
+          AND m.status = 'ACTIVE'
+    </select>
+
+    <!-- FUNC-REVIEW-005: N+1 방지. 페이지의 리뷰 ID 전체를 한 번에 -->
+    <select id="findMenus" resultType="ReviewMenuRow">
+        SELECT review_id, menu_name
+        FROM review_menu
+        WHERE review_id IN
+        <foreach collection="reviewIds" item="reviewId" open="(" separator="," close=")">
+            #{reviewId}
+        </foreach>
+        ORDER BY review_id, id
+    </select>
+
+    <!-- FUNC-REVIEW-005 -->
+    <select id="findPhotos" resultType="ReviewListPhotoRow">
+        SELECT review_id, id AS photo_id, image_key, sort_order
+        FROM review_photo
+        WHERE review_id IN
+        <foreach collection="reviewIds" item="reviewId" open="(" separator="," close=")">
+            #{reviewId}
+        </foreach>
+        ORDER BY review_id, sort_order
+    </select>
+
+    <!-- FUNC-REVIEW-005: reviewer_expertise ⨝ category 읽기 전용 조인. 페이지의 리뷰어 전체를 한 번에 -->
+    <select id="findExperts" resultType="ReviewExpertRow">
+        SELECT e.member_id, c.name AS category_name
+        FROM reviewer_expertise e
+        JOIN category c ON c.id = e.category_id
+        WHERE e.member_id IN
+        <foreach collection="memberIds" item="memberId" open="(" separator="," close=")">
+            #{memberId}
+        </foreach>
+        ORDER BY e.member_id, e.review_count DESC, c.sort_order, c.id
+    </select>
+
+    <!-- FUNC-REVIEW-005: 로그인 회원의 북마크 여부 -->
+    <select id="findBookmarkedReviewIds" resultType="long">
+        SELECT review_id
+        FROM review_bookmark
+        WHERE member_id = #{memberId}
+          AND review_id IN
+        <foreach collection="reviewIds" item="reviewId" open="(" separator="," close=")">
+            #{reviewId}
+        </foreach>
+    </select>
+
+</mapper>
