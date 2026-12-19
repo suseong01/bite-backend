@@ -1,6 +1,7 @@
 package com.suseong01.bite.domain.review.controller;
 
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -8,7 +9,9 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.suseong01.bite.domain.review.dto.ReviewCreateRequest;
 import com.suseong01.bite.domain.review.dto.ReviewCreateResponse;
+import com.suseong01.bite.domain.review.dto.ReviewDetailResponse;
 import com.suseong01.bite.domain.review.service.ReviewCreateService;
+import com.suseong01.bite.domain.review.service.ReviewDetailService;
 import com.suseong01.bite.global.response.ApiResponse;
 import com.suseong01.bite.global.security.LoginMember;
 
@@ -17,7 +20,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 
 /**
- * 리뷰 작성 API. FUNC-REVIEW-001, API-REVIEW-002
+ * 리뷰 작성·상세 API. FUNC-REVIEW-001, API-REVIEW-002, FUNC-REVIEW-003, API-REVIEW-004
  */
 @Tag(name = "Review")
 @RestController
@@ -25,6 +28,7 @@ import lombok.RequiredArgsConstructor;
 public class ReviewController {
 
 	private final ReviewCreateService reviewCreateService;
+	private final ReviewDetailService reviewDetailService;
 
 	/** API-REVIEW-002. 회원 ID 는 토큰에서만 받고 body 로 받지 않는다 */
 	@Operation(summary = "리뷰 작성",
@@ -37,5 +41,20 @@ public class ReviewController {
 		@PathVariable Long storeId,
 		@RequestBody ReviewCreateRequest request) {
 		return ApiResponse.ok(reviewCreateService.create(loginMember.memberId(), storeId, request));
+	}
+
+	/**
+	 * API-REVIEW-004. 비회원도 호출할 수 있어 loginMember 는 null 일 수 있다(null 이면 bookmarked·mine 은 false).
+	 */
+	@Operation(summary = "리뷰 상세",
+		description = "리뷰 한 건의 상세를 돌려준다. 리뷰 수정 화면을 채울 때도 쓴다. 숨김 리뷰는 작성자 본인과 관리자만 볼 수 있고, "
+			+ "탈퇴 회원의 리뷰는 아무에게도 보이지 않는다(REVIEW_NOT_FOUND). 로그인했으면 bookmarked·mine 을 채운다.")
+	@GetMapping("/api/reviews/{reviewId}")
+	public ApiResponse<ReviewDetailResponse> detail(
+		@AuthenticationPrincipal LoginMember loginMember,
+		@PathVariable Long reviewId) {
+		Long memberId = loginMember == null ? null : loginMember.memberId();
+		String role = loginMember == null ? null : loginMember.role();
+		return ApiResponse.ok(reviewDetailService.get(memberId, role, reviewId));
 	}
 }
