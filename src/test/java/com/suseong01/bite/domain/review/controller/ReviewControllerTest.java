@@ -7,6 +7,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -38,13 +39,15 @@ import com.suseong01.bite.domain.review.dto.ReviewDetailResponse;
 import com.suseong01.bite.domain.review.dto.ReviewStatus;
 import com.suseong01.bite.domain.review.exception.ReviewErrorCode;
 import com.suseong01.bite.domain.review.service.ReviewCreateService;
+import com.suseong01.bite.domain.review.service.ReviewDeleteService;
 import com.suseong01.bite.domain.review.service.ReviewDetailService;
 import com.suseong01.bite.global.exception.BusinessException;
+import com.suseong01.bite.global.exception.GlobalErrorCode;
 import com.suseong01.bite.global.exception.GlobalExceptionHandler;
 import com.suseong01.bite.global.security.LoginMember;
 
 /**
- * API-REVIEW-002, API-REVIEW-004 경로·JSON 수신·응답 JSON·에러 응답. 보안 필터 없이 컨트롤러만 확인한다.
+ * API-REVIEW-002, API-REVIEW-004, API-REVIEW-006 경로·JSON 수신·응답 JSON·에러 응답. 보안 필터 없이 컨트롤러만 확인한다.
  */
 class ReviewControllerTest {
 
@@ -62,15 +65,17 @@ class ReviewControllerTest {
 
 	private ReviewCreateService service;
 	private ReviewDetailService detailService;
+	private ReviewDeleteService deleteService;
 	private MockMvc mockMvc;
 
 	@BeforeEach
 	void setUp() {
 		service = mock(ReviewCreateService.class);
 		detailService = mock(ReviewDetailService.class);
+		deleteService = mock(ReviewDeleteService.class);
 		SecurityContextHolder.getContext()
 			.setAuthentication(new UsernamePasswordAuthenticationToken(new LoginMember(7L, "USER"), null, List.of()));
-		mockMvc = MockMvcBuilders.standaloneSetup(new ReviewController(service, detailService))
+		mockMvc = MockMvcBuilders.standaloneSetup(new ReviewController(service, detailService, deleteService))
 			.setCustomArgumentResolvers(new AuthenticationPrincipalArgumentResolver())
 			.setControllerAdvice(new GlobalExceptionHandler())
 			.build();
@@ -276,5 +281,48 @@ class ReviewControllerTest {
 			.andExpect(jsonPath("$.code").value("INVALID_INPUT"));
 
 		verify(detailService, never()).get(any(), any(), any());
+	}
+
+	@Test
+	@DisplayName("삭제: 토큰의 회원 ID 와 reviewId 를 서비스에 넘기고 data 는 null 이다")
+	void deleteSuccess() throws Exception {
+		mockMvc.perform(delete("/api/reviews/880"))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.success").value(true))
+			.andExpect(jsonPath("$.data").value(Matchers.nullValue()));
+
+		verify(deleteService).delete(7L, 880L);
+	}
+
+	@Test
+	@DisplayName("삭제: 없는 리뷰·남의 숨김 리뷰는 404 REVIEW_NOT_FOUND 이다")
+	void deleteNotFound() throws Exception {
+		org.mockito.Mockito.doThrow(new BusinessException(ReviewErrorCode.REVIEW_NOT_FOUND))
+			.when(deleteService).delete(7L, 999L);
+
+		mockMvc.perform(delete("/api/reviews/999"))
+			.andExpect(status().isNotFound())
+			.andExpect(jsonPath("$.code").value("REVIEW_NOT_FOUND"));
+	}
+
+	@Test
+	@DisplayName("삭제: 남의 공개 리뷰는 403 FORBIDDEN 이다")
+	void deleteForbidden() throws Exception {
+		org.mockito.Mockito.doThrow(new BusinessException(GlobalErrorCode.FORBIDDEN))
+			.when(deleteService).delete(7L, 881L);
+
+		mockMvc.perform(delete("/api/reviews/881"))
+			.andExpect(status().isForbidden())
+			.andExpect(jsonPath("$.code").value("FORBIDDEN"));
+	}
+
+	@Test
+	@DisplayName("삭제: reviewId 형식이 틀리면 400 INVALID_INPUT 이고 서비스를 부르지 않는다")
+	void deleteInvalidPath() throws Exception {
+		mockMvc.perform(delete("/api/reviews/abc"))
+			.andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.code").value("INVALID_INPUT"));
+
+		verify(deleteService, never()).delete(any(), any());
 	}
 }
