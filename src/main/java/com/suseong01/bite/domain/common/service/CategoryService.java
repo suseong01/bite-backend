@@ -71,6 +71,20 @@ public class CategoryService {
 	}
 
 	/**
+	 * 특화 카테고리가 주어진 기본 카테고리에 속하는지 확인한다. 리뷰 작성의 특화 카테고리 검증이 쓴다. FUNC-REVIEW-001
+	 * 없는 ID, 기본 카테고리 ID, 다른 기본 카테고리 아래의 특화 카테고리는 모두 false 다.
+	 */
+	public boolean isSpecialtyOf(Integer specialtyCategoryId, Integer baseCategoryId) {
+		if (specialtyCategoryId == null || baseCategoryId == null) {
+			return false;
+		}
+		return getCategoryTree().items().stream()
+			.filter(node -> baseCategoryId.equals(node.categoryId()))
+			.flatMap(node -> node.children().stream())
+			.anyMatch(child -> specialtyCategoryId.equals(child.categoryId()));
+	}
+
+	/**
 	 * 카테고리 캐시를 비운다. 다음 조회 때 DB에서 다시 읽는다 (가게 동기화 시작 시 호출)
 	 */
 	@CacheEvict(cacheNames = {"categoryTree", "baseCategories"}, allEntries = true)

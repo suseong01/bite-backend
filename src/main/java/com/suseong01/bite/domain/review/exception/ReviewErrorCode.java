@@ -18,6 +18,9 @@ public enum ReviewErrorCode implements ErrorCode {
 	STORE_NOT_FOUND(HttpStatus.NOT_FOUND, "가게를 찾을 수 없습니다."),
 	STORE_CLOSED(HttpStatus.CONFLICT, "폐업한 가게입니다."),
 	PHOTO_LIMIT_EXCEEDED(HttpStatus.BAD_REQUEST, "사진은 리뷰당 최대 10장까지 올릴 수 있습니다."),
+	// FUNC-REVIEW-001
+	PHOTO_NOT_FOUND(HttpStatus.NOT_FOUND, "사진을 찾을 수 없습니다."),
+	REVIEW_ALREADY_EXISTS(HttpStatus.CONFLICT, "이미 이 가게에 리뷰를 작성했습니다."),
 	// FUNC-REVIEW-011
 	LOCATION_NOT_VERIFIED(HttpStatus.FORBIDDEN,
 		"가게 근처에서만 리뷰를 쓸 수 있어요. 현재 위치를 확인하거나 이 가게에서 찍은 사진을 첨부해 주세요.");

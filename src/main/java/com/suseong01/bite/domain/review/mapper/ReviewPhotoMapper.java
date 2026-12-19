@@ -1,16 +1,39 @@
 package com.suseong01.bite.domain.review.mapper;
 
-import org.apache.ibatis.annotations.Mapper;
+import java.util.List;
 
+import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
+
+import com.suseong01.bite.domain.review.dto.ReviewAttachablePhotoRow;
 import com.suseong01.bite.domain.review.dto.ReviewPhotoInsertRow;
+import com.suseong01.bite.domain.review.dto.ReviewPhotoRow;
 
 /**
- * review_photo 테이블 접근. FUNC-REVIEW-002
+ * review_photo 테이블 접근. FUNC-REVIEW-002, FUNC-REVIEW-001
  */
 @Mapper
 public interface ReviewPhotoMapper {
 
 	/** 리뷰 연결 전(review_id NULL) 사진 한 행을 넣는다. 생성 id 는 row 에 채워진다 */
 	void insert(ReviewPhotoInsertRow row);
+
+	/**
+	 * 리뷰에 연결할 수 있는 사진만 돌려준다: 본인이 이 가게로 올린 미연결(review_id NULL) 사진. FUNC-REVIEW-001
+	 * 결과 수가 {@code photoIds} 수와 다르면 없는·남의·다른 가게·이미 연결된 사진이 섞인 것이다. {@code photoIds} 는 비어 있으면 안 된다.
+	 */
+	List<ReviewAttachablePhotoRow> findAttachable(@Param("memberId") Long memberId, @Param("storeId") Long storeId,
+		@Param("photoIds") List<Long> photoIds);
+
+	/**
+	 * 사진을 리뷰에 연결하고 {@code photoIds} 순서대로 sort_order 를 1부터 매긴다. 바뀐 행 수를 돌려준다.
+	 * 조회 후 다른 요청이 먼저 연결했다면 조건({@code review_id IS NULL})에서 빠져 행 수가 줄어든다.
+	 * {@code photoIds} 는 비어 있으면 안 된다.
+	 */
+	int attachToReview(@Param("reviewId") Long reviewId, @Param("memberId") Long memberId,
+		@Param("storeId") Long storeId, @Param("photoIds") List<Long> photoIds);
+
+	/** 리뷰에 연결된 사진(sort_order 순) */
+	List<ReviewPhotoRow> findByReviewId(@Param("reviewId") Long reviewId);
 
 }

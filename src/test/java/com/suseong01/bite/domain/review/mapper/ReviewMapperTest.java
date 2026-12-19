@@ -1,0 +1,223 @@
+package com.suseong01.bite.domain.review.mapper;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.Map;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.mybatis.spring.boot.test.autoconfigure.MybatisTest;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.support.GeneratedKeyHolder;
+
+import com.suseong01.bite.domain.review.dto.LocationVerifiedBy;
+import com.suseong01.bite.domain.review.dto.ReviewAttachablePhotoRow;
+import com.suseong01.bite.domain.review.dto.ReviewCreatedRow;
+import com.suseong01.bite.domain.review.dto.ReviewInsertRow;
+import com.suseong01.bite.domain.review.dto.ReviewPhotoRow;
+
+/**
+ * 리뷰 작성 매퍼 SQL 확인. FUNC-REVIEW-001
+ * 실행 중인 MySQL이 필요하다. MyBatis 계층만 띄우며(@MybatisTest), 테스트에서 넣은 데이터는 롤백된다.
+ */
+@MybatisTest
+@AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
+class ReviewMapperTest {
+
+	@Autowired
+	private ReviewMapper reviewMapper;
+
+	@Autowired
+	private ReviewPhotoMapper photoMapper;
+
+	@Autowired
+	private JdbcTemplate jdbc;
+
+	private long memberId;
+	private long otherMemberId;
+	private long storeId;
+	private long otherStoreId;
+	private int baseCategoryId;
+
+	@BeforeEach
+	void setUp() {
+		baseCategoryId = (int) insertAndGetId(
+			"INSERT INTO category (name, kind) VALUES ('리뷰매퍼테스트분야', 'BASE')");
+		int regionId = (int) insertAndGetId(
+			"INSERT INTO region (name, level) VALUES ('리뷰매퍼테스트지역', 'SIGUNGU')");
+		memberId = insertMember("rm-1@test.local", "리뷰매퍼회원1");
+		otherMemberId = insertMember("rm-2@test.local", "리뷰매퍼회원2");
+		storeId = insertStore("RM-STORE-1", "리뷰매퍼가게1", regionId);
+		otherStoreId = insertStore("RM-STORE-2", "리뷰매퍼가게2", regionId);
+	}
+
+	private long insertAndGetId(String sql) {
+		GeneratedKeyHolder keyHolder = new GeneratedKeyHolder();
+		jdbc.update(con -> con.prepareStatement(sql, new String[] {"id"}), keyHolder);
+		return keyHolder.getKey().longValue();
+	}
+
+	private long insertMember(String email, String nickname) {
+		return insertAndGetId("INSERT INTO member (email, nickname) VALUES ('" + email + "', '" + nickname + "')");
+	}
+
+	private long insertStore(String sourceKey, String name, int regionId) {
+		return insertAndGetId("INSERT INTO store (source_key, name, category_id, region_id, synced_at) VALUES ('"
+			+ sourceKey + "', '" + name + "', " + baseCategoryId + ", " + regionId + ", NOW())");
+	}
+
+	private long insertPhoto(long owner, long store, boolean geoVerified) {
+		return insertAndGetId("INSERT INTO review_photo (member_id, store_id, image_key, geo_verified) VALUES ("
+			+ owner + ", " + store + ", 'reviews/test/" + System.nanoTime() + ".jpg', " + (geoVerified ? 1 : 0) + ")");
+	}
+
+	private ReviewInsertRow review(long member, long store) {
+		return ReviewInsertRow.builder()
+			.memberId(member)
+			.storeId(store)
+			.rating(new BigDecimal("4.3"))
+			.content("국물이 진하다")
+			.locationVerifiedBy(LocationVerifiedBy.GPS)
+			.build();
+	}
+
+	@Test
+	@DisplayName("리뷰를 넣으면 생성 id 가 채워지고 VISIBLE 로 저장된다")
+	void insertReview() {
+		ReviewInsertRow row = review(memberId, storeId);
+
+		reviewMapper.insertReview(row);
+
+		assertThat(row.getId()).isNotNull();
+		Map<String, Object> saved = jdbc.queryForMap("SELECT * FROM review WHERE id = ?", row.getId());
+		assertThat(saved.get("status")).isEqualTo("VISIBLE");
+		assertThat(saved.get("location_verified_by")).isEqualTo("GPS");
+		assertThat(saved.get("specialty_category_id")).isNull();
+		assertThat((BigDecimal) saved.get("rating")).isEqualByComparingTo("4.3");
+	}
+
+	@Test
+	@DisplayName("같은 회원이 같은 가게에 또 쓰면 DuplicateKeyException, 다른 가게는 가능하다")
+	void duplicateReview() {
+		reviewMapper.insertReview(review(memberId, storeId));
+
+		assertThatThrownBy(() -> reviewMapper.insertReview(review(memberId, storeId)))
+			.isInstanceOf(DuplicateKeyException.class);
+		reviewMapper.insertReview(review(memberId, otherStoreId));
+		reviewMapper.insertReview(review(otherMemberId, storeId));
+	}
+
+	@Test
+	@DisplayName("메뉴는 한 행씩 저장되고 입력 순서대로 읽힌다")
+	void menus() {
+		ReviewInsertRow row = review(memberId, storeId);
+		reviewMapper.insertReview(row);
+
+		int inserted = reviewMapper.insertMenus(row.getId(), List.of("시오라멘", "교자", "맥주"));
+
+		assertThat(inserted).isEqualTo(3);
+		assertThat(reviewMapper.findMenuNames(row.getId())).containsExactly("시오라멘", "교자", "맥주");
+		assertThat(reviewMapper.findMenuNames(-1L)).isEmpty();
+	}
+
+	@Test
+	@DisplayName("리뷰 카드 조회는 리뷰어·가게 요약을 함께 준다")
+	void findCreatedById() {
+		ReviewInsertRow row = review(memberId, storeId);
+		reviewMapper.insertReview(row);
+
+		ReviewCreatedRow found = reviewMapper.findCreatedById(row.getId());
+
+		assertThat(found.getReviewId()).isEqualTo(row.getId());
+		assertThat(found.getRating()).isEqualByComparingTo("4.3");
+		assertThat(found.getContent()).isEqualTo("국물이 진하다");
+		assertThat(found.getLocationVerifiedBy()).isEqualTo(LocationVerifiedBy.GPS);
+		assertThat(found.getCreatedAt()).isNotNull();
+		assertThat(found.getMemberId()).isEqualTo(memberId);
+		assertThat(found.getNickname()).isEqualTo("리뷰매퍼회원1");
+		assertThat(found.getProfileImageKey()).isNull();
+		assertThat(found.getStoreId()).isEqualTo(storeId);
+		assertThat(found.getStoreName()).isEqualTo("리뷰매퍼가게1");
+		assertThat(reviewMapper.findCreatedById(-1L)).isNull();
+	}
+
+	@Test
+	@DisplayName("전문 분야는 리뷰 수가 많은 순으로 이름을 주고 통계가 없으면 빈 목록이다")
+	void expertCategoryNames() {
+		int second = (int) insertAndGetId("INSERT INTO category (name, kind) VALUES ('리뷰매퍼테스트분야2', 'BASE')");
+		// 같은 쿼리를 한 트랜잭션에서 반복하면 MyBatis 1차 캐시가 답하므로 통계 없는 회원은 다른 회원으로 확인한다
+		assertThat(reviewMapper.findExpertCategoryNames(otherMemberId)).isEmpty();
+		jdbc.update("INSERT INTO reviewer_expertise (member_id, category_id, review_count, weight, calculated_at) "
+			+ "VALUES (?, ?, 2, 1.0, NOW()), (?, ?, 5, 1.5, NOW())", memberId, baseCategoryId, memberId, second);
+
+		assertThat(reviewMapper.findExpertCategoryNames(memberId))
+			.containsExactly("리뷰매퍼테스트분야2", "리뷰매퍼테스트분야");
+	}
+
+	@Test
+	@DisplayName("연결 가능한 사진은 본인이 이 가게로 올린 미연결 사진뿐이다")
+	void findAttachable() {
+		long mine = insertPhoto(memberId, storeId, true);
+		long mineNoGeo = insertPhoto(memberId, storeId, false);
+		long others = insertPhoto(otherMemberId, storeId, true);
+		long otherStore = insertPhoto(memberId, otherStoreId, true);
+		long linked = insertPhoto(memberId, storeId, true);
+		ReviewInsertRow row = review(otherMemberId, otherStoreId);
+		reviewMapper.insertReview(row);
+		jdbc.update("UPDATE review_photo SET review_id = ?, sort_order = 1 WHERE id = ?", row.getId(), linked);
+
+		List<ReviewAttachablePhotoRow> found = photoMapper.findAttachable(memberId, storeId,
+			List.of(mine, mineNoGeo, others, otherStore, linked, 999_999_999L));
+
+		assertThat(found).extracting(ReviewAttachablePhotoRow::getId).containsExactlyInAnyOrder(mine, mineNoGeo);
+		assertThat(found).filteredOn(p -> p.getId() == mine).singleElement()
+			.satisfies(p -> assertThat(p.isGeoVerified()).isTrue());
+		assertThat(found).filteredOn(p -> p.getId() == mineNoGeo).singleElement()
+			.satisfies(p -> assertThat(p.isGeoVerified()).isFalse());
+	}
+
+	@Test
+	@DisplayName("사진을 연결하면 photoIds 순서대로 sort_order 가 1부터 매겨진다")
+	void attachInOrder() {
+		long first = insertPhoto(memberId, storeId, false);
+		long second = insertPhoto(memberId, storeId, false);
+		long third = insertPhoto(memberId, storeId, true);
+		ReviewInsertRow row = review(memberId, storeId);
+		reviewMapper.insertReview(row);
+
+		int changed = photoMapper.attachToReview(row.getId(), memberId, storeId, List.of(third, first, second));
+
+		assertThat(changed).isEqualTo(3);
+		List<ReviewPhotoRow> photos = photoMapper.findByReviewId(row.getId());
+		assertThat(photos).extracting(ReviewPhotoRow::getId).containsExactly(third, first, second);
+		assertThat(photos).extracting(ReviewPhotoRow::getSortOrder).containsExactly(1, 2, 3);
+		assertThat(photos.get(0).getImageKey()).startsWith("reviews/test/");
+	}
+
+	@Test
+	@DisplayName("남의 사진·다른 가게 사진·이미 연결된 사진은 연결되지 않아 바뀐 행 수가 줄어든다")
+	void attachSkipsUnattachable() {
+		long mine = insertPhoto(memberId, storeId, false);
+		long others = insertPhoto(otherMemberId, storeId, false);
+		long otherStore = insertPhoto(memberId, otherStoreId, false);
+		ReviewInsertRow row = review(memberId, storeId);
+		reviewMapper.insertReview(row);
+
+		int changed = photoMapper.attachToReview(row.getId(), memberId, storeId, List.of(mine, others, otherStore));
+
+		assertThat(changed).isEqualTo(1);
+		assertThat(photoMapper.findByReviewId(row.getId())).extracting(ReviewPhotoRow::getId).containsExactly(mine);
+
+		// 이미 연결된 사진을 다른 리뷰에 다시 연결할 수 없다
+		ReviewInsertRow another = review(memberId, otherStoreId);
+		reviewMapper.insertReview(another);
+		assertThat(photoMapper.attachToReview(another.getId(), memberId, otherStoreId, List.of(mine))).isZero();
+	}
+}
