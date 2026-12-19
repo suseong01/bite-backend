@@ -1,6 +1,7 @@
 package com.suseong01.bite.domain.review.controller;
 
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -11,6 +12,7 @@ import com.suseong01.bite.domain.review.dto.ReviewCreateRequest;
 import com.suseong01.bite.domain.review.dto.ReviewCreateResponse;
 import com.suseong01.bite.domain.review.dto.ReviewDetailResponse;
 import com.suseong01.bite.domain.review.service.ReviewCreateService;
+import com.suseong01.bite.domain.review.service.ReviewDeleteService;
 import com.suseong01.bite.domain.review.service.ReviewDetailService;
 import com.suseong01.bite.global.response.ApiResponse;
 import com.suseong01.bite.global.security.LoginMember;
@@ -20,7 +22,8 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 
 /**
- * 리뷰 작성·상세 API. FUNC-REVIEW-001, API-REVIEW-002, FUNC-REVIEW-003, API-REVIEW-004
+ * 리뷰 작성·상세·삭제 API. FUNC-REVIEW-001, API-REVIEW-002, FUNC-REVIEW-003, API-REVIEW-004, FUNC-REVIEW-004,
+ * API-REVIEW-006
  */
 @Tag(name = "Review")
 @RestController
@@ -29,6 +32,7 @@ public class ReviewController {
 
 	private final ReviewCreateService reviewCreateService;
 	private final ReviewDetailService reviewDetailService;
+	private final ReviewDeleteService reviewDeleteService;
 
 	/** API-REVIEW-002. 회원 ID 는 토큰에서만 받고 body 로 받지 않는다 */
 	@Operation(summary = "리뷰 작성",
@@ -56,5 +60,17 @@ public class ReviewController {
 		Long memberId = loginMember == null ? null : loginMember.memberId();
 		String role = loginMember == null ? null : loginMember.role();
 		return ApiResponse.ok(reviewDetailService.get(memberId, role, reviewId));
+	}
+
+	/** API-REVIEW-006. 회원 ID 는 토큰에서만 받는다 */
+	@Operation(summary = "리뷰 삭제",
+		description = "내 리뷰를 실제로 삭제한다. 메뉴·사진·북마크·신고·반영도가 함께 지워지고 사진 S3 객체도 지운다. "
+			+ "숨김 처리된 내 리뷰와 제재 중인 회원도 삭제할 수 있다. 가게 평점은 다음 새벽 배치에서 반영된다.")
+	@DeleteMapping("/api/reviews/{reviewId}")
+	public ApiResponse<Void> delete(
+		@AuthenticationPrincipal LoginMember loginMember,
+		@PathVariable Long reviewId) {
+		reviewDeleteService.delete(loginMember.memberId(), reviewId);
+		return ApiResponse.ok(null);
 	}
 }
