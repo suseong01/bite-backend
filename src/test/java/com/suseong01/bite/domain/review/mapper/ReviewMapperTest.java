@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
@@ -27,7 +28,7 @@ import com.suseong01.bite.domain.review.dto.ReviewPhotoRow;
 import com.suseong01.bite.domain.review.dto.ReviewStatus;
 
 /**
- * 리뷰 작성·상세·삭제 매퍼 SQL 확인. FUNC-REVIEW-001, FUNC-REVIEW-003, FUNC-REVIEW-004
+ * 리뷰 작성·상세·수정·삭제 매퍼 SQL 확인. FUNC-REVIEW-001, FUNC-REVIEW-003, FUNC-REVIEW-004
  * 실행 중인 MySQL이 필요하다. MyBatis 계층만 띄우며(@MybatisTest), 테스트에서 넣은 데이터는 롤백된다.
  */
 @MybatisTest
@@ -383,5 +384,159 @@ class ReviewMapperTest {
 
 	private int count(String table, String column, long id) {
 		return jdbc.queryForObject("SELECT COUNT(*) FROM " + table + " WHERE " + column + " = ?", Integer.class, id);
+	}
+
+	@Test
+	@DisplayName("수정은 별점·본문·특화 카테고리만 바꾸고 위치 인증 방식·작성 시각·상태는 그대로이며 수정 시각이 갱신된다 (AC-REVIEW-003-04)")
+	void updateReview() {
+		int specialtyId = (int) insertAndGetId("INSERT INTO category (name, kind, parent_id) VALUES ('리뷰수정특화', "
+			+ "'SPECIALTY', " + baseCategoryId + ")");
+		ReviewInsertRow row = review(memberId, storeId);
+		reviewMapper.insertReview(row);
+		jdbc.update("UPDATE review SET status = 'HIDDEN', created_at = '2026-12-01 10:00:00', "
+			+ "updated_at = '2026-12-01 10:00:00' WHERE id = ?", row.getId());
+
+		int updated = reviewMapper.updateReview(row.getId(), memberId, new BigDecimal("2.5"), "고친 본문", specialtyId);
+
+		assertThat(updated).isEqualTo(1);
+		Map<String, Object> saved = jdbc.queryForMap("SELECT * FROM review WHERE id = ?", row.getId());
+		assertThat((BigDecimal) saved.get("rating")).isEqualByComparingTo("2.5");
+		assertThat(saved.get("content")).isEqualTo("고친 본문");
+		assertThat(saved.get("specialty_category_id")).isEqualTo(specialtyId);
+		assertThat(saved.get("location_verified_by")).isEqualTo("GPS");
+		assertThat(saved.get("status")).isEqualTo("HIDDEN");
+		assertThat(saved.get("created_at")).isEqualTo(LocalDateTime.of(2026, 12, 1, 10, 0, 0));
+		assertThat(saved.get("updated_at")).isNotEqualTo(LocalDateTime.of(2026, 12, 1, 10, 0, 0));
+	}
+
+	@Test
+	@DisplayName("같은 값으로 수정해도 수정 시각은 갱신되고, 특화 카테고리를 null 로 비울 수 있다")
+	void updateReviewSameValuesAndClearSpecialty() {
+		ReviewInsertRow row = review(memberId, storeId);
+		reviewMapper.insertReview(row);
+		jdbc.update("UPDATE review SET updated_at = '2026-12-01 10:00:00' WHERE id = ?", row.getId());
+
+		int updated = reviewMapper.updateReview(row.getId(), memberId, new BigDecimal("4.3"), "국물이 진하다", null);
+
+		assertThat(updated).isEqualTo(1);
+		Map<String, Object> saved = jdbc.queryForMap("SELECT * FROM review WHERE id = ?", row.getId());
+		assertThat(saved.get("specialty_category_id")).isNull();
+		assertThat(saved.get("updated_at")).isNotEqualTo(LocalDateTime.of(2026, 12, 1, 10, 0, 0));
+	}
+
+	@Test
+	@DisplayName("남의 리뷰나 없는 리뷰는 수정되지 않고 0 을 돌려준다")
+	void updateReviewOnlyOwn() {
+		ReviewInsertRow row = review(memberId, storeId);
+		reviewMapper.insertReview(row);
+
+		assertThat(reviewMapper.updateReview(row.getId(), otherMemberId, new BigDecimal("1.0"), "남이 고침", null))
+			.isZero();
+		assertThat(reviewMapper.updateReview(-1L, memberId, new BigDecimal("1.0"), "없음", null)).isZero();
+		assertThat(jdbc.queryForObject("SELECT content FROM review WHERE id = ?", String.class, row.getId()))
+			.isEqualTo("국물이 진하다");
+	}
+
+	@Test
+	@DisplayName("메뉴는 전부 지우고 다시 넣어 통째로 교체한다")
+	void replaceMenus() {
+		ReviewInsertRow row = review(memberId, storeId);
+		reviewMapper.insertReview(row);
+		reviewMapper.insertMenus(row.getId(), List.of("시오라멘", "교자"));
+
+		int deleted = reviewMapper.deleteMenus(row.getId());
+		reviewMapper.insertMenus(row.getId(), List.of("맥주"));
+
+		assertThat(deleted).isEqualTo(2);
+		assertThat(reviewMapper.findMenuNames(row.getId())).containsExactly("맥주");
+	}
+
+	@Test
+	@DisplayName("수정에 쓸 수 있는 사진은 이 리뷰에 연결된 사진과 본인이 이 가게로 올린 미연결 사진뿐이다")
+	void findUpdatableIds() {
+		ReviewInsertRow row = review(memberId, storeId);
+		reviewMapper.insertReview(row);
+		long linked = insertPhoto(memberId, storeId, false);
+		photoMapper.attachToReview(row.getId(), memberId, storeId, List.of(linked));
+		long fresh = insertPhoto(memberId, storeId, false);
+		long others = insertPhoto(otherMemberId, storeId, false);
+		long otherStore = insertPhoto(memberId, otherStoreId, false);
+		ReviewInsertRow another = review(otherMemberId, otherStoreId);
+		reviewMapper.insertReview(another);
+		long onOtherReview = insertPhoto(otherMemberId, otherStoreId, false);
+		photoMapper.attachToReview(another.getId(), otherMemberId, otherStoreId, List.of(onOtherReview));
+
+		List<Long> found = photoMapper.findUpdatableIds(row.getId(), memberId, storeId,
+			List.of(linked, fresh, others, otherStore, onOtherReview, 999_999_999L));
+
+		assertThat(found).containsExactlyInAnyOrder(linked, fresh);
+	}
+
+	@Test
+	@DisplayName("사진 수정: 빠진 사진은 지우고 남은·새 사진은 photoIds 순서대로 1부터 다시 매긴다 (AC-REVIEW-003-02, 03)")
+	void replacePhotos() {
+		ReviewInsertRow row = review(memberId, storeId);
+		reviewMapper.insertReview(row);
+		long a = insertPhoto(memberId, storeId, false);
+		long b = insertPhoto(memberId, storeId, false);
+		long c = insertPhoto(memberId, storeId, false);
+		photoMapper.attachToReview(row.getId(), memberId, storeId, List.of(a, b, c));
+		long fresh = insertPhoto(memberId, storeId, false);
+		String removedKey = photoMapper.findByReviewId(row.getId()).get(1).getImageKey();
+		List<Long> keep = List.of(c, fresh, a);
+
+		List<String> removed = photoMapper.findImageKeysNotIn(row.getId(), keep);
+		int deleted = photoMapper.deleteNotIn(row.getId(), keep);
+		photoMapper.clearSortOrder(row.getId());
+		int reassigned = photoMapper.reassign(row.getId(), memberId, storeId, keep);
+
+		assertThat(removed).containsExactly(removedKey);
+		assertThat(deleted).isEqualTo(1);
+		assertThat(reassigned).isEqualTo(3);
+		List<ReviewPhotoRow> photos = photoMapper.findByReviewId(row.getId());
+		assertThat(photos).extracting(ReviewPhotoRow::getId).containsExactly(c, fresh, a);
+		assertThat(photos).extracting(ReviewPhotoRow::getSortOrder).containsExactly(1, 2, 3);
+		assertThat(count("review_photo", "id", b)).isZero();
+	}
+
+	@Test
+	@DisplayName("사진을 모두 빼면 이 리뷰의 사진이 전부 지워지고 다른 리뷰·미연결 사진은 그대로다")
+	void removeAllPhotos() {
+		ReviewInsertRow row = review(memberId, storeId);
+		reviewMapper.insertReview(row);
+		long a = insertPhoto(memberId, storeId, false);
+		long b = insertPhoto(memberId, storeId, false);
+		photoMapper.attachToReview(row.getId(), memberId, storeId, List.of(a, b));
+		long unlinked = insertPhoto(memberId, storeId, false);
+
+		List<String> removed = photoMapper.findImageKeysNotIn(row.getId(), List.of());
+		int deleted = photoMapper.deleteNotIn(row.getId(), List.of());
+
+		assertThat(removed).hasSize(2);
+		assertThat(deleted).isEqualTo(2);
+		assertThat(photoMapper.findByReviewId(row.getId())).isEmpty();
+		assertThat(count("review_photo", "id", unlinked)).isEqualTo(1);
+	}
+
+	@Test
+	@DisplayName("남의 사진·다른 가게 사진·다른 리뷰 사진은 다시 매기지 못해 바뀐 행 수가 줄어든다")
+	void reassignSkipsUnusable() {
+		ReviewInsertRow row = review(memberId, storeId);
+		reviewMapper.insertReview(row);
+		long mine = insertPhoto(memberId, storeId, false);
+		long others = insertPhoto(otherMemberId, storeId, false);
+		long otherStore = insertPhoto(memberId, otherStoreId, false);
+		ReviewInsertRow another = review(otherMemberId, otherStoreId);
+		reviewMapper.insertReview(another);
+		long onOtherReview = insertPhoto(otherMemberId, otherStoreId, false);
+		photoMapper.attachToReview(another.getId(), otherMemberId, otherStoreId, List.of(onOtherReview));
+
+		int reassigned = photoMapper.reassign(row.getId(), memberId, storeId,
+			List.of(mine, others, otherStore, onOtherReview));
+
+		assertThat(reassigned).isEqualTo(1);
+		assertThat(photoMapper.findByReviewId(row.getId())).extracting(ReviewPhotoRow::getId).containsExactly(mine);
+		assertThat(photoMapper.findByReviewId(another.getId())).extracting(ReviewPhotoRow::getId)
+			.containsExactly(onOtherReview);
 	}
 }

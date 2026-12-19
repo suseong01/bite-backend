@@ -1,5 +1,6 @@
 package com.suseong01.bite.domain.review.mapper;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 import org.apache.ibatis.annotations.Mapper;
@@ -33,6 +34,17 @@ public interface ReviewMapper {
 
 	/** 수정·삭제 전 소유 확인용 최소 정보. 숨김·탈퇴 회원 리뷰도 돌려준다. 없으면 {@code null} */
 	ReviewOwnerRow findOwner(@Param("reviewId") Long reviewId);
+
+	/**
+	 * 본인 리뷰의 별점·본문·특화 카테고리를 바꾸고 수정 시각을 갱신한다. FUNC-REVIEW-003
+	 * location_verified_by·created_at·status 는 바꾸지 않는다. 바뀐 행 수가 0이면 없거나 남의 리뷰다.
+	 */
+	int updateReview(@Param("reviewId") Long reviewId, @Param("memberId") Long memberId,
+		@Param("rating") BigDecimal rating, @Param("content") String content,
+		@Param("specialtyCategoryId") Integer specialtyCategoryId);
+
+	/** 리뷰의 메뉴를 모두 지운다(수정 시 전체 교체) */
+	int deleteMenus(@Param("reviewId") Long reviewId);
 
 	/**
 	 * 본인 리뷰를 지운다. 메뉴·사진·북마크·신고·반영도는 FK CASCADE 로 함께 지워진다.
