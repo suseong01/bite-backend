@@ -61,6 +61,10 @@ public class SecurityConfig {
 				// 카테고리·지역 마스터 조회(API-COMMON-001, API-COMMON-002): 로그인 없이 조회
 				.requestMatchers(HttpMethod.GET, "/api/categories", "/api/regions")
 				.permitAll()
+				// 가게별 리뷰 목록(API-REVIEW-003): 비회원도 조회. 토큰이 있으면 필터가 로그인 정보를 채워
+				// 북마크·내 리뷰를 표시한다. 같은 경로의 POST(리뷰 작성)는 열지 않으므로 GET 만 지정한다
+				.requestMatchers(HttpMethod.GET, "/api/stores/*/reviews")
+				.permitAll()
 				// 로그인, 토큰 재발급, 로그아웃: 인증 수단 자체라 열어둠
 				.requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/refresh", "/api/auth/logout")
 				.permitAll()
