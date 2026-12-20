@@ -10,7 +10,7 @@
 
 ## 실행 조건
 - 시작 조건: 회원이 저장 화면에서 "새 목록 만들기"를 누르거나, 목록 상세에서 가게를 담고 빼거나 목록을 고치고 지운다.
-- 업무 입력: 목록 만들기·수정 시 name(1~30자)·memo(최대 200자), 경로의 listId·storeId, 상세 조회 시 categoryId·page·size
+- 업무 입력: 목록 만들기·수정 시 name(1~30자)·memo(최대 200자), 경로의 listId·storeId, 상세 조회 시 categoryId·keyword·page·size
 - 선행 조건: 로그인 상태. 목록은 로그인 회원의 것이다. 가게를 담으려면 그 가게가 로그인 회원의 wish로 저장되어 있다([FUNC-MYP-001](FUNC-MYP-001.md)).
 - 종료 조건: 만들기는 wish_list 행 1건 생성, 담기는 wish_list_item 행 생성, 빼기·삭제는 해당 행 삭제.
 
@@ -24,13 +24,16 @@
 **목록 조회**
 
 1. 로그인 회원의 wish_list를 `wish_list_item`과 `LEFT JOIN ... GROUP BY`로 한 번에 읽어 가게 수를 센다.
-2. createdAt 내림차순, 같으면 listId 내림차순으로 반환한다.
+2. 목록 카드의 대표 사진(thumbnails)은 목록에 담은 가게별 최신 공개 리뷰 사진 1장을 한 번에 읽어(`ROW_NUMBER()`) 목록당 최대 4장으로 자른다.
+3. "전체 저장" 개수(totalWishCount)는 `wish`에서 내 행 수를 센다(읽기만).
+4. createdAt 내림차순, 같으면 listId 내림차순으로 반환한다.
 
 **목록 상세**
 
 1. `WHERE id = ? AND member_id = ?`로 목록을 확인한다. 없으면 WISH_LIST_NOT_FOUND.
-2. wish_list_item ⋈ wish ⋈ store ⋈ category ⋈ region을 조회한다. categoryId가 있으면 `store.category_id = categoryId`. addedAt 내림차순, 같으면 wishId 내림차순. page는 0부터.
-3. 가게 항목은 간소판(storeId, name, categoryName, regionName, roadAddress, status, wishId, reason, addedAt)으로 반환한다.
+2. wish_list_item ⋈ wish ⋈ store ⋈ category ⋈ region ⋈ store_score(LEFT) ⋈ review_photo(LEFT, 최신 1장)를 조회한다. categoryId가 있으면 `store.category_id = categoryId`, keyword가 있으면 `store.name`에 부분 일치(`%`·`_` 이스케이프). addedAt 내림차순, 같으면 wishId 내림차순. page는 0부터.
+3. 목록에 담긴 전체 가게 수(storeCount)는 필터와 무관하게 센다.
+4. 가게 항목은 지도용 간소판(storeId, name, categoryName, regionName, roadAddress, lat, lng, weightedScore, thumbnailUrl, status, wishId, reason, addedAt)으로 반환한다. 좌표·평점·썸네일이 없으면 null.
 
 **이름·메모 수정**
 
@@ -56,7 +59,7 @@
 ## 대체 및 예외 흐름
 | 상황 | 처리 | 에러 코드 |
 | --- | --- | --- |
-| name 없음·공백뿐·30자 초과, memo 200자 초과, 경로 값 형식 오류 | 저장하지 않음 | INVALID_INPUT |
+| name 없음·공백뿐·30자 초과, memo 200자 초과, keyword 50자 초과, 경로 값 형식 오류 | 저장하지 않음 | INVALID_INPUT |
 | 같은 이름의 내 목록이 이미 있음(만들기·이름 변경) | 저장하지 않음 | WISH_LIST_NAME_DUPLICATE |
 | 없는 목록 | 변경하지 않음 | WISH_LIST_NOT_FOUND |
 | 다른 회원의 목록 | 존재를 숨기고 같은 응답 | WISH_LIST_NOT_FOUND |
@@ -65,12 +68,13 @@
 | 담겨 있지 않은 가게를 뺌 | 변화 없이 성공 | - |
 | 담긴 가게의 wish를 해제([FUNC-MYP-002](FUNC-MYP-002.md)) | wish_list_item이 CASCADE로 함께 사라짐 | - |
 | 폐업 가게 | 담기·빼기·조회 모두 허용, 상태는 CLOSED로 표시 | - |
+| 좌표가 없는 가게 | 목록에는 나오고 lat·lng는 null. 화면은 지도 핀을 찍지 않는다 | - |
 
 ## 데이터 및 상태 처리
 - 생성: wish_list(member_id, name, memo), wish_list_item(list_id, wish_id)
 - 갱신: wish_list.name, wish_list.memo (updated_at은 DB가 자동 갱신)
 - 삭제: wish_list(물리 삭제), wish_list_item
-- 조회(읽기 전용 조인): wish, store, category, region. wish는 저장(store) 도메인 데이터이므로 이 기능은 읽기만 한다.
+- 조회(읽기 전용 조인): wish, store, category, region, store_score, review_photo. wish는 저장(store) 도메인 데이터이므로 이 기능은 읽기만 한다.
 - wish_list_item은 wish.id를 참조한다. wish가 지워지면 항목도 함께 지워진다.
 
 ## 권한 및 UI 처리
@@ -98,13 +102,17 @@
 - AC-MYP-012-04: wish로 저장하지 않은 가게를 담으면 WISH_NOT_FOUND이고 담기지 않는다.
 - AC-MYP-012-05: 같은 가게를 두 번 담아도 항목은 하나이고 둘 다 성공한다.
 - AC-MYP-012-06: 목록을 지워도 wish는 그대로 남는다.
-- AC-MYP-012-07: 목록 상세는 categoryId로 거르고 page를 0부터 센다.
+- AC-MYP-012-07: 목록 상세는 categoryId·keyword로 거르고 page를 0부터 센다. keyword는 가게 이름 부분 일치이며 `%`·`_`를 글자 그대로 찾는다.
+- AC-MYP-012-09: 목록 상세의 storeCount는 필터와 무관한 전체 개수이고, 가게 항목은 lat·lng·weightedScore·thumbnailUrl을 포함한다(없으면 null).
+- AC-MYP-012-10: 내 목록 조회는 목록마다 대표 사진을 최대 4장(thumbnails)과 totalWishCount를 돌려준다.
 - AC-MYP-012-08: 담긴 가게의 wish를 해제하면 그 가게가 모든 목록에서 사라진다.
 
 ## 제외 범위
 - 목록 순서 바꾸기, 목록 공유·공개, 목록 복사
 - 한 번에 여러 가게 담기
-- 상세 항목의 배지·가중 평점·썸네일(저장 목록 API-MYP-002의 storeCard 구현 때 맞춘다)
+- 상세 항목의 배지(badges)·rawAvg·reviewCount(저장 목록 API-MYP-002의 storeCard 구현 때 맞춘다)
+- 저장한 가게 목록의 "어느 목록에 들어 있는지" 표시(API-MYP-002 구현 이슈에서 wish_list_item을 읽어 붙인다)
+- 목록 색 점, "나만 보기"(공개 설정). ERD에 없어 두지 않고 항상 비공개로 둔다.
 
 ## 비고
 - 타인 목록 접근은 403이 아니라 404 WISH_LIST_NOT_FOUND로 숨긴다(공통 규약).
