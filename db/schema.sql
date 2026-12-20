@@ -211,6 +211,30 @@ CREATE TABLE wish (
   CONSTRAINT fk_wish_store  FOREIGN KEY (store_id)  REFERENCES store (id)
 ) ENGINE=InnoDB;
 
+-- 저장 목록 (FUNC-MYP-012). wish 전체 저장과 별개로 이름·메모를 붙여 만든 목록
+CREATE TABLE wish_list (
+  id         BIGINT       NOT NULL AUTO_INCREMENT,
+  member_id  BIGINT       NOT NULL,
+  name       VARCHAR(30)  NOT NULL,
+  memo       VARCHAR(200) NULL,
+  created_at DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uk_wish_list_member_name (member_id, name),
+  CONSTRAINT fk_wish_list_member FOREIGN KEY (member_id) REFERENCES member (id)
+) ENGINE=InnoDB;
+
+-- 목록에 담긴 저장 가게. 목록이나 wish가 지워지면 함께 지워진다
+CREATE TABLE wish_list_item (
+  list_id    BIGINT   NOT NULL,
+  wish_id    BIGINT   NOT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (list_id, wish_id),
+  KEY idx_wish_list_item_wish (wish_id),
+  CONSTRAINT fk_wli_list FOREIGN KEY (list_id) REFERENCES wish_list (id) ON DELETE CASCADE,
+  CONSTRAINT fk_wli_wish FOREIGN KEY (wish_id) REFERENCES wish (id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
 CREATE TABLE search_history (
   id          BIGINT       NOT NULL AUTO_INCREMENT,
   member_id   BIGINT       NOT NULL,
