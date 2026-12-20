@@ -1,0 +1,103 @@
+# API-MYP-015 저장 목록 상세를 조회하는 API
+
+| 항목 | 내용 |
+| --- | --- |
+| Endpoint | `/api/me/wish-lists/{listId}` |
+| Method | GET |
+| 도메인 | MYP |
+| 인증 필요 | O |
+| 성공 코드 | 200 OK |
+| 기능 명세 | [FUNC-MYP-012](../../features/myp/FUNC-MYP-012.md) |
+
+## 기능
+| 항목 | 내용 |
+| --- | --- |
+| 기능 | 저장 목록의 이름·메모와 담긴 가게를 담은 순서(최근 먼저)로 페이지 단위로 돌려준다 |
+| 쓰는 곳 | 저장 목록 상세 화면 |
+
+## Headers
+| 이름 | 값 | 필수 | 설명 |
+| --- | --- | --- | --- |
+| Authorization | `Bearer {accessToken}` | O | 로그인 토큰 |
+
+## Request
+### Path / Query Parameter
+| 이름 | 위치 | 타입 | 필수 | 제약 | 설명 |
+| --- | --- | --- | --- | --- | --- |
+| `listId` | Path | Number | O | 1 이상 정수 | 저장 목록 ID |
+| `categoryId` | Query | Number | X | `type=BASE`인 카테고리 ID | 기본 카테고리 필터 |
+| `page` | Query | Number | X | 0 이상, 기본 0 | 페이지 번호 |
+| `size` | Query | Number | X | 1~50, 기본 20 | 페이지 크기 |
+
+### Body
+없음
+
+## Response
+### 응답 필드
+응답 `data`
+
+| 필드 | 타입 | 필수 | 설명 | ERD |
+| --- | --- | --- | --- | --- |
+| `listId` | Number | O | 목록 ID | `wish_list.id` |
+| `name` | String | O | 목록 이름 | `wish_list.name` |
+| `memo` | String | X | 목록 메모. 없으면 `null` | `wish_list.memo` |
+| `stores` | Object | O | 담긴 가게. 공통 페이지 응답(`items`, `page`, `size`, `totalCount`, `hasNext`) | |
+
+응답 `stores.items[]` (가게 카드 간소판)
+
+| 필드 | 타입 | 필수 | 설명 | ERD |
+| --- | --- | --- | --- | --- |
+| `storeId` | Number | O | 가게 식별자 | `store.id` |
+| `name` | String | O | 가게 이름 | `store.name` |
+| `categoryName` | String | O | 기본 카테고리 이름 | `category.name` |
+| `regionName` | String | O | 지역 이름. 규칙은 공통 `storeCard`의 `regionName`과 같다 | `region.name` |
+| `roadAddress` | String | X | 도로명 주소 | `store.road_address` |
+| `status` | String (Enum) | O | `OPEN`, `SUSPENDED`, `CLOSED` | `store.status` |
+| `wishId` | Number | O | 저장 ID | `wish.id` |
+| `reason` | String | X | 저장 메모. 없으면 `null` | `wish.reason` |
+| `addedAt` | String (DateTime) | O | 이 목록에 담은 시각(+09:00) | `wish_list_item.created_at` |
+
+정렬: `addedAt` 내림차순, 같으면 `wishId` 내림차순. 정렬 파라미터는 받지 않는다.
+
+### 예시
+```json
+{
+  "success": true,
+  "code": null,
+  "message": null,
+  "data": {
+    "listId": 7,
+    "name": "주말 브런치",
+    "memo": "홍대·연남 위주",
+    "stores": {
+      "items": [
+        {
+          "storeId": 1024,
+          "name": "멘야하나비 홍대점",
+          "categoryName": "일식",
+          "regionName": "마포구",
+          "roadAddress": "서울 마포구 와우산로 00",
+          "status": "OPEN",
+          "wishId": 55,
+          "reason": "친구가 추천한 라멘집",
+          "addedAt": "2026-12-20T15:20:00+09:00"
+        }
+      ],
+      "page": 0,
+      "size": 20,
+      "totalCount": 1,
+      "hasNext": false
+    }
+  }
+}
+```
+
+## 에러 응답
+- `INVALID_INPUT`: `listId`가 숫자가 아님, `page`·`size` 범위 오류, `categoryId`가 기본 카테고리가 아님
+- `WISH_LIST_NOT_FOUND`: 없는 목록, 다른 회원의 목록(존재를 숨김)
+
+## 비고
+- `WHERE id = ? AND member_id = 로그인 회원`으로 목록을 먼저 확인하고, 없으면 `WISH_LIST_NOT_FOUND`.
+- 가게 항목은 `wish_list_item`과 `wish`, `store`, `category`, `region`을 조인해 한 번의 쿼리로 읽는다(타 도메인 테이블은 읽기 전용 조인).
+- 이 응답의 가게 항목은 간소판이다. 배지·가중 평점·썸네일은 저장 목록 [API-MYP-002](API-MYP-002.md)가 구현될 때 공통 `storeCard`로 맞춘다.
+- 폐업 가게도 기록으로 남겨 `status: CLOSED`로 보여 준다.
