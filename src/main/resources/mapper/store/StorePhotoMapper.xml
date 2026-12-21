@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.suseong01.bite.domain.store.mapper.StorePhotoMapper">
+
+    <!--
+      FUNC-STORE-017: 가게 사진 = 공개 리뷰 사진. 리뷰에 연결되지 않은 사진(review_id IS NULL)은 INNER JOIN 으로 빠진다.
+      review_photo ⨝ review ⨝ member 읽기 전용 조인. 숨김(HIDDEN) 리뷰와 탈퇴(WITHDRAWN) 회원의 리뷰는 뺀다.
+    -->
+    <sql id="visiblePhotoFilter">
+        FROM review_photo p
+        JOIN review r ON r.id = p.review_id
+        JOIN member m ON m.id = r.member_id
+        WHERE r.store_id = #{condition.storeId}
+          AND r.status = 'VISIBLE'
+          AND m.status = 'ACTIVE'
+    </sql>
+
+    <!-- FUNC-STORE-017: 정렬은 가게 카드 대표 사진(StoreListMapper.findThumbnails)과 같다. 마지막 p.id 는 안정적인 페이징용 -->
+    <select id="findPhotos" resultType="StorePhotoRow">
+        SELECT p.id AS photo_id,
+               p.image_key,
+               p.review_id,
+               p.sort_order,
+               r.created_at
+        <include refid="visiblePhotoFilter"/>
+        ORDER BY r.created_at DESC, r.id DESC, p.sort_order ASC, p.id ASC
+        LIMIT #{condition.size} OFFSET #{condition.offset}
+    </select>
+
+    <select id="countPhotos" resultType="long">
+        SELECT COUNT(*)
+        <include refid="visiblePhotoFilter"/>
+    </select>
+
+</mapper>

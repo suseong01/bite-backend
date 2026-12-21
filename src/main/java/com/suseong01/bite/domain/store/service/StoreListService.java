@@ -1,7 +1,6 @@
 package com.suseong01.bite.domain.store.service;
 
 import java.math.BigDecimal;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -9,13 +8,10 @@ import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 
 import com.suseong01.bite.domain.common.facade.CommonStorageFacade;
-import com.suseong01.bite.domain.store.dto.StoreAwardBadgeRow;
 import com.suseong01.bite.domain.store.dto.StoreBadgesResponse;
-import com.suseong01.bite.domain.store.dto.StoreBite100BadgeRow;
 import com.suseong01.bite.domain.store.dto.StoreCardResponse;
 import com.suseong01.bite.domain.store.dto.StoreCardRow;
 import com.suseong01.bite.domain.store.dto.StoreListCondition;
-import com.suseong01.bite.domain.store.dto.StoreRankingBadgeRow;
 import com.suseong01.bite.domain.store.dto.StoreThumbnailRow;
 import com.suseong01.bite.domain.store.mapper.StoreListMapper;
 import com.suseong01.bite.global.exception.BusinessException;
@@ -36,6 +32,7 @@ public class StoreListService {
 	private final StoreListValidator validator;
 	private final StoreListMapper storeListMapper;
 	private final StoreSearchHistoryWriter searchHistoryWriter;
+	private final StoreBadgeService badgeService;
 	private final CommonStorageFacade storageFacade;
 
 	/**
@@ -59,21 +56,10 @@ public class StoreListService {
 		List<Long> storeIds = rows.stream().map(StoreCardRow::getStoreId).toList();
 		Map<Long, String> thumbnails = storeListMapper.findThumbnails(storeIds).stream()
 			.collect(Collectors.toMap(StoreThumbnailRow::getStoreId, StoreThumbnailRow::getImageKey, (a, b) -> a));
-		// 가게당 한 행으로 오지만 방어적으로 첫 값만 쓴다
-		Map<Long, StoreBadgesResponse.Ranking> rankings = new HashMap<>();
-		for (StoreRankingBadgeRow row : storeListMapper.findRankingBadges(storeIds)) {
-			rankings.putIfAbsent(row.getStoreId(), new StoreBadgesResponse.Ranking(row.getRegionName(),
-				row.getCategoryName(), row.getRankNo()));
-		}
-		Map<Long, List<StoreBadgesResponse.Bite100>> bite100s = storeListMapper.findBite100Badges(storeIds).stream()
-			.collect(Collectors.groupingBy(StoreBite100BadgeRow::getStoreId,
-				Collectors.mapping(this::toBite100, Collectors.toList())));
-		Map<Long, List<StoreBadgesResponse.Award>> awards = storeListMapper.findAwards(storeIds).stream()
-			.collect(Collectors.groupingBy(StoreAwardBadgeRow::getStoreId,
-				Collectors.mapping(this::toAward, Collectors.toList())));
+		Map<Long, StoreBadgesResponse> badges = badgeService.findBadges(storeIds);
 
 		List<StoreCardResponse> items = rows.stream()
-			.map(row -> toCard(row, thumbnails, rankings, bite100s, awards))
+			.map(row -> toCard(row, thumbnails, badges.get(row.getStoreId())))
 			.toList();
 		return PageResponse.of(items, condition.page(), condition.size(), totalCount);
 	}
@@ -93,14 +79,8 @@ public class StoreListService {
 		}
 	}
 
-	private StoreCardResponse toCard(StoreCardRow row, Map<Long, String> thumbnails,
-		Map<Long, StoreBadgesResponse.Ranking> rankings, Map<Long, List<StoreBadgesResponse.Bite100>> bite100s,
-		Map<Long, List<StoreBadgesResponse.Award>> awards) {
+	private StoreCardResponse toCard(StoreCardRow row, Map<Long, String> thumbnails, StoreBadgesResponse badges) {
 		String thumbnailKey = thumbnails.get(row.getStoreId());
-		StoreBadgesResponse badges = new StoreBadgesResponse(
-			rankings.get(row.getStoreId()),
-			bite100s.getOrDefault(row.getStoreId(), List.of()),
-			awards.getOrDefault(row.getStoreId(), List.of()));
 		return new StoreCardResponse(
 			row.getStoreId(),
 			row.getName(),
@@ -113,14 +93,5 @@ public class StoreListService {
 			row.getReviewCount(),
 			row.getStatus(),
 			badges);
-	}
-
-	private StoreBadgesResponse.Bite100 toBite100(StoreBite100BadgeRow row) {
-		return new StoreBadgesResponse.Bite100(row.getAwardYear(), row.getRegionName(), row.getCategoryName(),
-			row.getConsecutiveYears());
-	}
-
-	private StoreBadgesResponse.Award toAward(StoreAwardBadgeRow row) {
-		return new StoreBadgesResponse.Award(row.getAwardType(), row.getGrade(), row.getAwardYear());
 	}
 }
