@@ -55,10 +55,16 @@ public class AdminBatchJobService {
 		if (request == null || request.jobName() == null || request.year() != null) {
 			throw new BusinessException(GlobalErrorCode.INVALID_INPUT);
 		}
+		AdminBatchJobName jobName;
 		try {
-			return AdminBatchJobName.valueOf(request.jobName());
+			jobName = AdminBatchJobName.valueOf(request.jobName());
 		} catch (IllegalArgumentException e) {
 			throw new BusinessException(GlobalErrorCode.INVALID_INPUT);
 		}
+		// REVIEWER_WEIGHT·STORE_SCORE 의 수동 실행(FUNC-ADMIN-004)은 별도 이슈. 지금은 스케줄러만 실행한다
+		if (jobName != AdminBatchJobName.STORE_SYNC) {
+			throw new BusinessException(GlobalErrorCode.INVALID_INPUT);
+		}
+		return jobName;
 	}
 }

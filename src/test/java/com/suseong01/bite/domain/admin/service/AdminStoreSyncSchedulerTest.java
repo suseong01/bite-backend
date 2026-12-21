@@ -27,6 +27,7 @@ class AdminStoreSyncSchedulerTest {
 	private StoreFacade storeFacade;
 	private CommonFacade commonFacade;
 	private AdminStoreSyncBatchService service;
+	private AdminScoreBatchService scoreService;
 
 	@BeforeEach
 	void setUp() {
@@ -35,6 +36,7 @@ class AdminStoreSyncSchedulerTest {
 		commonFacade = mock(CommonFacade.class);
 		service = new AdminStoreSyncBatchService(mapper, storeFacade, commonFacade,
 			new AdminBatchProperties(Duration.ofHours(3)));
+		scoreService = mock(AdminScoreBatchService.class);
 	}
 
 	@Test
@@ -42,10 +44,11 @@ class AdminStoreSyncSchedulerTest {
 	void schedulerSkipsSync() {
 		service.start(AdminBatchTrigger.ADMIN);
 
-		new AdminStoreSyncScheduler(service).run();
+		new AdminStoreSyncScheduler(service, scoreService).run();
 
 		verify(storeFacade, never()).syncStores(any());
 		verify(commonFacade, never()).refreshMasterData();
+		verify(scoreService, never()).runChain(any());
 	}
 
 	@Test
@@ -53,9 +56,30 @@ class AdminStoreSyncSchedulerTest {
 	void schedulerRuns() {
 		when(storeFacade.syncStores(any())).thenReturn(StoreSyncResult.empty());
 
-		new AdminStoreSyncScheduler(service).run();
+		new AdminStoreSyncScheduler(service, scoreService).run();
 
 		assertThat(mapper.jobs.get(0).triggeredBy).isEqualTo("SCHEDULER");
 		assertThat(mapper.jobs.get(0).status).isEqualTo("SUCCESS");
+	}
+
+	@Test
+	@DisplayName("동기화가 성공하면 이어서 리뷰어 가중치·가게 평점 단계를 실행한다")
+	void schedulerRunsScoreChainAfterSuccess() {
+		when(storeFacade.syncStores(any())).thenReturn(StoreSyncResult.empty());
+
+		new AdminStoreSyncScheduler(service, scoreService).run();
+
+		verify(scoreService).runChain(AdminBatchTrigger.SCHEDULER);
+	}
+
+	@Test
+	@DisplayName("동기화가 실패하면 뒤 단계를 실행하지 않는다")
+	void schedulerSkipsScoreChainAfterFailure() {
+		when(storeFacade.syncStores(any())).thenThrow(new IllegalStateException("boom"));
+
+		new AdminStoreSyncScheduler(service, scoreService).run();
+
+		assertThat(mapper.jobs.get(0).status).isEqualTo("FAILED");
+		verify(scoreService, never()).runChain(any());
 	}
 }

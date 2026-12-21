@@ -73,3 +73,35 @@ bite-backend:
 # 리뷰(FUNC-REVIEW-002): 사진 EXIF 촬영 위치가 가게 반경 안인지 판정하는 기준 거리
   review:
     geo-radius-meters: 500
+
+# 별점 가중치 계수(FUNC-RANKING-006·007). 키 이름과 기본값은 FUNC-RANKING-006 "설정 키" 절. 시드 데이터를 보고 여기서 조정한다
+  score:
+    shrinkage-k: 5
+    prior-weight: 5
+    min-weighted-review-count: 5
+    weight-cap: 4.0
+    follower:
+      max-bonus: 0.2
+      count-scale: 2
+      review-half-count: 8
+    discrimination:
+      prior-weight: 2
+      min: 0.2
+      max: 1.0
+    agreement:
+      min: 0.8
+      max: 1.1
+      min-comparable-count: 5
+    bias:
+      prior-weight: 3
+      min-reference-weight-sum: 2.0
+    expertise:
+      min-weight: 0.5
+      max-weight: 3.0
+      time-constant: 10
+    burst:
+      min-rating: 4.8
+      max-author-review-count: 3
+      window-days: 3
+      free-count: 2
+      decay: 0.25

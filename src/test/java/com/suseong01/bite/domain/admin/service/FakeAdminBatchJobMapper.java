@@ -25,9 +25,13 @@ public class FakeAdminBatchJobMapper implements AdminBatchJobMapper {
 	public final List<Job> jobs = new ArrayList<>();
 
 	public Job addJob(String status, LocalDateTime startedAt) {
+		return addJob("STORE_SYNC", status, startedAt);
+	}
+
+	public Job addJob(String jobName, String status, LocalDateTime startedAt) {
 		Job job = new Job();
 		job.id = (long)jobs.size() + 1;
-		job.jobName = "STORE_SYNC";
+		job.jobName = jobName;
 		job.status = status;
 		job.startedAt = startedAt;
 		jobs.add(job);
@@ -36,7 +40,7 @@ public class FakeAdminBatchJobMapper implements AdminBatchJobMapper {
 
 	@Override
 	public void insertRunning(AdminBatchJobInsertRow row) {
-		Job job = addJob("RUNNING", row.getStartedAt());
+		Job job = addJob(row.getJobName(), "RUNNING", row.getStartedAt());
 		job.triggeredBy = row.getTriggeredBy();
 		row.setId(job.id);
 	}

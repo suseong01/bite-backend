@@ -1,26 +1,32 @@
 package com.suseong01.bite.domain.admin.service;
 
+import java.util.Optional;
+
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
+import com.suseong01.bite.domain.admin.dto.AdminBatchJobStart;
 import com.suseong01.bite.domain.admin.dto.AdminBatchTrigger;
 
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 
 /**
- * 매일 새벽 가게 동기화를 실행한다. 시각은 bite-backend.batch.store-sync.cron(기본 02:00 KST). FUNC-STORE-001
- * 이미 RUNNING 이면 건너뛴다.
+ * 매일 새벽 가게 동기화를 실행하고, 성공하면 이어서 리뷰어 가중치·가게 평점을 계산한다.
+ * 시각은 bite-backend.batch.store-sync.cron(기본 02:00 KST). FUNC-STORE-001, FUNC-RANKING-006, FUNC-RANKING-007
+ * 이미 RUNNING 이면 건너뛰고, 동기화가 실패하면 뒤 단계는 실행하지 않는다(어제 계산 결과가 그대로 남는다).
  */
-@Slf4j
 @Component
 @RequiredArgsConstructor
 public class AdminStoreSyncScheduler {
 
 	private final AdminStoreSyncBatchService batchService;
+	private final AdminScoreBatchService scoreBatchService;
 
 	@Scheduled(cron = "${bite-backend.batch.store-sync.cron:0 0 2 * * *}", zone = "Asia/Seoul")
 	public void run() {
-		batchService.start(AdminBatchTrigger.SCHEDULER).ifPresent(batchService::execute);
+		Optional<AdminBatchJobStart> start = batchService.start(AdminBatchTrigger.SCHEDULER);
+		if (start.isPresent() && batchService.execute(start.get())) {
+			scoreBatchService.runChain(AdminBatchTrigger.SCHEDULER);
+		}
 	}
 }
