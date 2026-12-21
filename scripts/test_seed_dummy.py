@@ -215,6 +215,34 @@ class SqlTest(unittest.TestCase):
             if line.startswith("DELETE"):
                 self.assertIn("seed%@dummy.bite.test", line)
 
+    def test_reset_also_clears_store_score_before_reviews_are_deleted(self):
+        sql = sd.reset_sql()
+        self.assertIn("DELETE FROM store_score", sql)
+        self.assertLess(sql.index("DELETE FROM store_score"), sql.index("DELETE FROM review WHERE"))
+
+
+class SnapshotTest(unittest.TestCase):
+    def test_ids_are_written_relative_to_base_and_others_are_quoted(self):
+        sql = sd.snapshot_select("review_weight", ["review_id", "weight", "calculated_at"], {"review_id": "r"},
+                                 {"m": 10, "r": 500}, "review_id > 0", "review_id")
+        self.assertIn("CONCAT('@rb+', review_id - 500)", sql)
+        self.assertIn("QUOTE(weight)", sql)
+        self.assertIn("QUOTE(calculated_at)", sql)
+        self.assertIn("ORDER BY review_id", sql)
+
+    def test_member_ids_use_member_base(self):
+        sql = sd.snapshot_select("reviewer_stat", ["member_id"], {"member_id": "m"}, {"m": 10, "r": 500}, "1", "member_id")
+        self.assertIn("CONCAT('@mb+', member_id - 10)", sql)
+
+    def test_every_score_table_has_a_scope_and_known_id_kinds(self):
+        for table, kinds in sd.SCORE_TABLES:
+            self.assertIn(table, sd.SCORE_SCOPE)
+            self.assertTrue(set(kinds.values()) <= {"m", "r"})
+
+    def test_snapshot_path_depends_on_scale_and_seed(self):
+        self.assertNotEqual(sd.snapshot_path("small", 1), sd.snapshot_path("small", 2))
+        self.assertNotEqual(sd.snapshot_path("small", 1), sd.snapshot_path("medium", 1))
+
 
 if __name__ == "__main__":
     unittest.main()

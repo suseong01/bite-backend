@@ -15,7 +15,13 @@
     python3 scripts/seed_dummy.py seed                    # medium(기본): 회원 2천, 리뷰 약 6만
     python3 scripts/seed_dummy.py seed --scale small      # 빠른 확인
     python3 scripts/seed_dummy.py verify                  # 분포·랭킹 후보 수·배치 결과 요약
+    python3 scripts/seed_dummy.py snapshot                # 지금 DB 의 시드 계산 결과를 파일로 저장
     python3 scripts/seed_dummy.py reset                   # 시드 데이터만 삭제
+
+계산 결과(reviewer_stat·reviewer_expertise·review_weight·store_score)는 `snapshot` 으로 `db/seed_dummy/` 에 저장하며
+(저장소에 포함), 같은 `--scale`·`--seed` 로 `seed` 할 때 리뷰와 함께 자동으로 적재된다(배치를 돌리지 않아도 점수가 보인다).
+적재 전에 시드 리뷰의 (순번, 가게, 별점) 지문이 저장 당시와 같은지 확인하고, 다르면(가게 데이터가 다른 DB 등) 건너뛴다.
+스냅샷은 저장할 때의 리뷰에 맞춰 계산된 값이라 리뷰 생성 규칙이나 점수 계산식이 바뀌면 다시 저장해야 한다.
 
 같은 `--seed` 와 같은 `--anchor-date` 면 같은 데이터가 나온다(기본 anchor 는 오늘이라 날짜는 매일 달라진다).
 """
@@ -27,6 +33,7 @@ import bisect
 import itertools
 import math
 import random
+import re
 import subprocess
 import sys
 import zlib
@@ -37,9 +44,20 @@ from typing import Dict, Iterable, List, Optional, Sequence, Tuple
 
 EMAIL_DOMAIN = "dummy.bite.test"
 EMAIL_PATTERN = f"seed%@{EMAIL_DOMAIN}"
-OUT_DIR = Path("data/seed_dummy")
+OUT_DIR = Path("data/seed_dummy")  # 생성한 SQL(저장소에 올리지 않음)
+SNAPSHOT_DIR = Path("db/seed_dummy")  # 계산 결과 스냅샷(저장소에 포함, 팀원이 함께 사용)
 INSERT_CHUNK = 2000
 DEFAULT_SEED = 20261221
+# 계산 결과 테이블: (테이블, 컬럼 → 상대 id 종류). m=회원 id, r=리뷰 id 는 시작 번호를 빼서 저장하고 적재 때 더한다.
+SCORE_TABLES = [
+    ("reviewer_stat", {"member_id": "m"}),
+    ("reviewer_expertise", {"member_id": "m"}),
+    ("review_weight", {"review_id": "r"}),
+    ("store_score", {}),
+]
+SCORE_SCOPE = {"reviewer_stat": "member_id", "reviewer_expertise": "member_id", "review_weight": "review_id",
+               "store_score": "store_id"}  # 시드 범위를 고르는 조건 종류
+SNAPSHOT_HEADER = "-- seed_dummy scores v1"
 
 # ---------------------------------------------------------------------------
 # 규모·유형 설정
@@ -486,6 +504,9 @@ def reset_sql() -> str:
     """시드 회원과 그 하위 행만 FK 순서대로 지운다. 실제 가입자 행은 건드리지 않는다."""
     ids = f"(SELECT id FROM member WHERE email LIKE '{EMAIL_PATTERN}')"
     stmts = ["SET autocommit = 0;", "START TRANSACTION;"]
+    # 가게 점수는 시드 리뷰가 달린 가게 것을 지운다(리뷰를 지우면 대상을 알 수 없으므로 먼저)
+    stmts.append("DELETE FROM store_score WHERE store_id IN (SELECT r.store_id FROM review r "
+                 f"JOIN member m ON m.id = r.member_id WHERE m.email LIKE '{EMAIL_PATTERN}');")
     for table, column in [
         ("reviewer_stat", "member_id"), ("reviewer_expertise", "member_id"), ("review_bookmark", "member_id"),
         ("review_like", "member_id"), ("review_photo", "member_id"), ("review_report", "reporter_id"),
@@ -511,7 +532,7 @@ class Db:
         self.container = container
 
     def _cmd(self, batch: bool) -> List[str]:
-        flags = "-N -B" if batch else "-t"
+        flags = "-N -B --raw" if batch else "-t"
         script = f'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" --default-character-set=utf8mb4 {flags} bite'
         return ["docker", "exec", "-i", self.container, "sh", "-c", script]
 
@@ -590,6 +611,85 @@ def parse_anchor(value: Optional[str]) -> datetime:
     return min(datetime.combine(day, time(23, 59, 59)), now)
 
 
+def snapshot_path(scale: str, seed: int) -> Path:
+    return SNAPSHOT_DIR / f"scores_{scale}_{seed}.sql"
+
+
+def review_fingerprint(db: Db) -> Tuple[int, int, int, int]:
+    """시드 리뷰의 (회원 시작 id, 리뷰 시작 id, 리뷰 수, 지문). 지문은 리뷰 순번·가게·별점으로만 만들어 id 이동·시각과 무관하다."""
+    row = db.rows(
+        "SELECT MIN(m.id), MIN(r.id), COUNT(r.id), BIT_XOR(CRC32(CONCAT(r.id - b.rb, ':', r.store_id, ':', r.rating))) "
+        f"FROM member m JOIN review r ON r.member_id = m.id JOIN (SELECT MIN(r2.id) AS rb FROM review r2 "
+        f"JOIN member m2 ON m2.id = r2.member_id WHERE m2.email LIKE '{EMAIL_PATTERN}') b "
+        f"WHERE m.email LIKE '{EMAIL_PATTERN}'")[0]
+    return int(row[0]), int(row[1]), int(row[2]), int(row[3])
+
+
+def snapshot_select(table: str, columns: Sequence[str], id_kinds: Dict[str, str], bases: Dict[str, int],
+                    where: str, order_by: str) -> str:
+    """테이블 한 줄을 `(@mb+3, '1.5', NULL, ...)` 형태 INSERT 값 문자열로 뽑는 SELECT. 회원·리뷰 id 는 상대값으로 쓴다."""
+    parts = []
+    for col in columns:
+        kind = id_kinds.get(col)
+        if kind:
+            parts.append(f"CONCAT('@{kind}b+', {col} - {int(bases[kind])})")
+        else:
+            parts.append(f"QUOTE({col})")  # NULL 은 따옴표 없는 NULL 로 나온다
+    return f"SELECT CONCAT('(', CONCAT_WS(',', {', '.join(parts)}), ')') FROM {table} WHERE {where} ORDER BY {order_by}"
+
+
+def _seed_scope(db: Db) -> Dict[str, str]:
+    """시드 회원·리뷰·가게에 해당하는 행만 고르는 조건."""
+    members = f"(SELECT id FROM member WHERE email LIKE '{EMAIL_PATTERN}')"
+    return {
+        "member_id": f"member_id IN {members}",
+        "review_id": f"review_id IN (SELECT id FROM review WHERE member_id IN {members})",
+        "store_id": f"store_id IN (SELECT DISTINCT store_id FROM review WHERE member_id IN {members})",
+    }
+
+
+def cmd_snapshot(args: argparse.Namespace) -> None:
+    db = Db(args.container)
+    members = int(db.scalar(f"SELECT COUNT(*) FROM member WHERE email LIKE '{EMAIL_PATTERN}'") or 0)
+    if not members:
+        sys.exit("[중단] 시드 회원이 없습니다. 먼저 `seed` 를 실행하세요.")
+    mbase, rbase, reviews, fp = review_fingerprint(db)
+    bases = {"m": mbase, "r": rbase}
+    scope = _seed_scope(db)
+    lines = [f"{SNAPSHOT_HEADER} members={members} reviews={reviews} fp={fp}", "SET NAMES utf8mb4;", "START TRANSACTION;"]
+    counts: Dict[str, int] = {}
+    for table, id_kinds in SCORE_TABLES:
+        cols = [r[0] for r in db.rows(
+            "SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() "
+            f"AND TABLE_NAME = '{table}' ORDER BY ORDINAL_POSITION")]
+        where = scope[SCORE_SCOPE[table]]
+        rows = [r[0] for r in db.rows(snapshot_select(table, cols, id_kinds, bases, where, ", ".join(cols[:1])))]
+        counts[table] = len(rows)
+        for chunk in _chunks(rows, 1000):
+            lines.append(f"INSERT INTO {table} ({', '.join(cols)}) VALUES\n" + ",\n".join(chunk) + ";")
+    if not counts["review_weight"]:
+        sys.exit("[중단] 저장할 계산 결과가 없습니다. 점수 배치를 한 번 실행한 뒤 다시 하세요.")
+    lines.append("COMMIT;")
+    SNAPSHOT_DIR.mkdir(parents=True, exist_ok=True)
+    path = snapshot_path(args.scale, args.seed)
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    print(f"저장: {path} ({path.stat().st_size // 1024:,} KB) " + ", ".join(f"{t} {n}" for t, n in counts.items()))
+
+
+def load_snapshot(db: Db, path: Path) -> bool:
+    """스냅샷을 적재한다. 리뷰 구성이 달라 보이면(회원·리뷰 수 불일치) 적재하지 않고 False."""
+    text = path.read_text(encoding="utf-8")
+    first = text.splitlines()[0]
+    m = re.match(re.escape(SNAPSHOT_HEADER) + r" members=(\d+) reviews=(\d+) fp=(\d+)", first)
+    mbase, rbase, reviews, fp = review_fingerprint(db)
+    if not m or (int(m.group(1)), int(m.group(2)), int(m.group(3))) != (seed_count(db), reviews, fp):
+        print(f"[경고] 스냅샷({path.name})이 지금 시드 리뷰와 맞지 않아 적재하지 않았습니다(가게 데이터나 생성 규칙이 다름). "
+              "점수가 필요하면 점수 배치를 돌린 뒤 `snapshot` 으로 다시 저장하세요.")
+        return False
+    db.execute(f"SET @mb = {mbase}, @rb = {rbase};\n" + text)
+    return True
+
+
 def cmd_seed(args: argparse.Namespace) -> None:
     db = Db(args.container)
     scale = SCALES[args.scale]
@@ -620,7 +720,14 @@ def cmd_seed(args: argparse.Namespace) -> None:
         print("--dry-run 이라 DB 에는 넣지 않았습니다.")
         return
     db.execute_file(path)
-    print(f"적재 완료. 확인: python3 scripts/seed_dummy.py verify")
+    print("리뷰 적재 완료.")
+    snap = snapshot_path(args.scale, args.seed)
+    if snap.exists():
+        if load_snapshot(db, snap):
+            print(f"계산 결과 적재 완료 ({snap.name}).")
+    else:
+        print(f"[안내] 계산 결과 스냅샷({snap.name})이 없어 점수는 비어 있습니다. 배치를 돌린 뒤 `snapshot` 으로 저장하세요.")
+    print("확인: python3 scripts/seed_dummy.py verify")
 
 
 def cmd_reset(args: argparse.Namespace) -> None:
@@ -629,7 +736,7 @@ def cmd_reset(args: argparse.Namespace) -> None:
     print(f"대상 컨테이너: {args.container} / 시드 회원 {existing}명 삭제")
     if existing:
         db.execute(reset_sql())
-    print("삭제 완료. (점수 배치를 다시 돌리면 남은 store_score 가 정리됩니다)")
+    print("삭제 완료.")
 
 
 def cmd_verify(args: argparse.Namespace) -> None:
@@ -697,6 +804,10 @@ def build_parser() -> argparse.ArgumentParser:
 
     sub.add_parser("reset", help="시드 회원과 하위 데이터 삭제").set_defaults(func=cmd_reset)
     sub.add_parser("verify", help="분포·랭킹 후보·배치 결과 요약").set_defaults(func=cmd_verify)
+    p = sub.add_parser("snapshot", help="지금 DB 의 시드 계산 결과를 파일로 저장(seed 때 자동 적재)")
+    p.add_argument("--scale", choices=sorted(SCALES), default="medium")
+    p.add_argument("--seed", type=int, default=DEFAULT_SEED)
+    p.set_defaults(func=cmd_snapshot)
     return parser
 
 
