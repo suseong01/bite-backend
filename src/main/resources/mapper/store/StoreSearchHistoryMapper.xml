@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.suseong01.bite.domain.store.mapper.StoreSearchHistoryMapper">
+
+    <!-- FUNC-STORE-004: uk_search_member_keyword(member_id, keyword) 로 같은 검색어는 시각만 갱신 -->
+    <insert id="upsert">
+        INSERT INTO search_history (member_id, keyword, searched_at)
+        VALUES (#{memberId}, #{keyword}, NOW())
+        ON DUPLICATE KEY UPDATE searched_at = NOW()
+    </insert>
+
+    <!--
+      FUNC-STORE-004: 회원별 최신 N개만 남긴다. MySQL 은 같은 테이블을 지우면서 LIMIT 서브쿼리로 읽을 수 없어
+      파생 테이블로 한 번 감싼다. 시각이 같으면 id 가 큰 쪽이 최신.
+    -->
+    <delete id="deleteOlderThanLatest">
+        DELETE FROM search_history
+        WHERE member_id = #{memberId}
+          AND id NOT IN (
+            SELECT id FROM (
+                SELECT id
+                FROM search_history
+                WHERE member_id = #{memberId}
+                ORDER BY searched_at DESC, id DESC
+                LIMIT #{keep}
+            ) latest
+        )
+    </delete>
+
+    <select id="countByMember" resultType="int">
+        SELECT COUNT(*) FROM search_history WHERE member_id = #{memberId}
+    </select>
+
+</mapper>
