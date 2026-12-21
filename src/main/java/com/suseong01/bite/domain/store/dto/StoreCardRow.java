@@ -24,7 +24,6 @@ public class StoreCardRow {
 	private String regionName;
 	private String roadAddress;
 	private BigDecimal weightedScore;
-	private BigDecimal rawAvg;
 	private int reviewCount;
 	private StoreStatus status;
 

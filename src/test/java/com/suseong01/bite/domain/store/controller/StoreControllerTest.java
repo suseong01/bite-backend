@@ -66,7 +66,7 @@ class StoreControllerTest {
 	private PageResponse<StoreCardResponse> onePage() {
 		StoreCardResponse card = new StoreCardResponse(1024L, "멘야하나비 홍대점", "일식", "라멘", "마포구",
 			"서울 마포구 와우산로 00", "https://cdn.bite.example/reviews/88/1.webp", new BigDecimal("4.312"),
-			new BigDecimal("4.105"), 57, StoreStatus.OPEN,
+			57, StoreStatus.OPEN,
 			new StoreBadgesResponse(new StoreBadgesResponse.Ranking("마포구", "일식", 2),
 				List.of(new StoreBadgesResponse.Bite100(2026, "서울", "일식", 2)), List.of()));
 		return PageResponse.of(List.of(card), 0, 20, 134);

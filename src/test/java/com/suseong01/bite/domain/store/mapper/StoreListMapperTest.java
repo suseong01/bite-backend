@@ -101,10 +101,10 @@ class StoreListMapperTest {
 		return insertStore(name, sigunguA, "OPEN");
 	}
 
-	private void setScore(long storeId, String weighted, String rawAvg, int reviewCount) {
-		jdbc.update("INSERT INTO store_score (store_id, raw_avg, weighted_score, review_count, calculated_at) "
-				+ "VALUES (?, ?, ?, ?, NOW())", storeId, rawAvg == null ? null : new BigDecimal(rawAvg),
-			weighted == null ? null : new BigDecimal(weighted), reviewCount);
+	private void setScore(long storeId, String weighted, int reviewCount) {
+		jdbc.update("INSERT INTO store_score (store_id, weighted_score, review_count, calculated_at) "
+				+ "VALUES (?, ?, ?, NOW())", storeId, weighted == null ? null : new BigDecimal(weighted),
+			reviewCount);
 	}
 
 	private long insertReview(long member, long storeId, LocalDateTime createdAt, String status) {
@@ -188,7 +188,7 @@ class StoreListMapperTest {
 		long id = store("행내용가게");
 		jdbc.update("UPDATE store SET specialty_category_id = ?, road_address = '테스트로 1' WHERE id = ?",
 			specialtyId, id);
-		setScore(id, "4.312", "4.105", 57);
+		setScore(id, "4.312", 57);
 
 		StoreCardRow row = mapper.findPage(cond(sigunguA)).get(0);
 
@@ -200,7 +200,6 @@ class StoreListMapperTest {
 		assertThat(row.getRegionName()).isEqualTo("목록테스트시도");
 		assertThat(row.getRoadAddress()).isEqualTo("테스트로 1");
 		assertThat(row.getWeightedScore()).isEqualByComparingTo("4.312");
-		assertThat(row.getRawAvg()).isEqualByComparingTo("4.105");
 		assertThat(row.getReviewCount()).isEqualTo(57);
 		assertThat(row.getStatus()).isEqualTo(StoreStatus.OPEN);
 	}
@@ -236,11 +235,11 @@ class StoreListMapperTest {
 	@DisplayName("ratingMin 4.0 이면 4.0 미만과 평점 없는 가게가 빠진다 (AC-004-03)")
 	void ratingMinFilter() {
 		long high = store("높은평점");
-		setScore(high, "4.200", "4.100", 10);
+		setScore(high, "4.200", 10);
 		long exact = store("딱4점");
-		setScore(exact, "4.000", "4.000", 10);
+		setScore(exact, "4.000", 10);
 		long low = store("낮은평점");
-		setScore(low, "3.900", "3.900", 10);
+		setScore(low, "3.900", 10);
 		store("배치전가게");
 
 		assertThat(ids(withFilters(null, null, "4.0", null, null, null, null))).containsExactly(high, exact);
@@ -252,9 +251,9 @@ class StoreListMapperTest {
 	@DisplayName("minReviews 는 리뷰 수 이상인 가게만, 점수 행이 없으면 0건으로 본다")
 	void minReviewsFilter() {
 		long many = store("리뷰많음");
-		setScore(many, "4.000", "4.000", 5);
+		setScore(many, "4.000", 5);
 		long few = store("리뷰적음");
-		setScore(few, "4.000", "4.000", 2);
+		setScore(few, "4.000", 2);
 		long none = store("리뷰없음");
 
 		assertThat(ids(withFilters(null, null, null, null, 3, null, null))).containsExactly(many);
@@ -265,11 +264,11 @@ class StoreListMapperTest {
 	@DisplayName("가중 평점 정렬: 내림차순·오름차순 모두 평점 없는 가게가 맨 뒤, 동점은 id 내림차순")
 	void weightedScoreSort() {
 		long a = store("점수A");
-		setScore(a, "4.000", "4.000", 1);
+		setScore(a, "4.000", 1);
 		long b = store("점수B");
-		setScore(b, "4.000", "4.000", 1);
+		setScore(b, "4.000", 1);
 		long c = store("점수C");
-		setScore(c, "3.000", "3.000", 1);
+		setScore(c, "3.000", 1);
 		long none = store("점수없음");
 
 		assertThat(ids(cond(sigunguA, StoreListSortField.WEIGHTED_SCORE, StoreListSortDirection.DESC)))
@@ -279,18 +278,14 @@ class StoreListMapperTest {
 	}
 
 	@Test
-	@DisplayName("단순 평균·리뷰 수·등록일 정렬")
+	@DisplayName("리뷰 수·등록일 정렬")
 	void otherSorts() {
 		long a = store("정렬A");
-		setScore(a, "3.000", "5.000", 1);
+		setScore(a, "3.000", 1);
 		long b = store("정렬B");
-		setScore(b, "4.000", "2.000", 9);
+		setScore(b, "4.000", 9);
 		long none = store("정렬없음");
 
-		assertThat(ids(cond(sigunguA, StoreListSortField.RAW_AVG, StoreListSortDirection.DESC)))
-			.containsExactly(a, b, none);
-		assertThat(ids(cond(sigunguA, StoreListSortField.RAW_AVG, StoreListSortDirection.ASC)))
-			.containsExactly(b, a, none);
 		assertThat(ids(cond(sigunguA, StoreListSortField.REVIEW_COUNT, StoreListSortDirection.DESC)))
 			.containsExactly(b, a, none);
 		assertThat(ids(cond(sigunguA, StoreListSortField.REVIEW_COUNT, StoreListSortDirection.ASC)))
@@ -438,11 +433,11 @@ class StoreListMapperTest {
 	@DisplayName("미리보기: 이름이 검색어로 시작하는 가게가 먼저, 그다음 리뷰 수 많은 순이다 (AC-005-02)")
 	void suggestOrder() {
 		long contains = store("하나순서검증qz집");
-		setScore(contains, "4.000", "4.000", 99);
+		setScore(contains, "4.000", 99);
 		long prefixFew = store("순서검증qz하나");
-		setScore(prefixFew, "4.000", "4.000", 1);
+		setScore(prefixFew, "4.000", 1);
 		long prefixMany = store("순서검증qz산다이메");
-		setScore(prefixMany, "4.000", "4.000", 20);
+		setScore(prefixMany, "4.000", 20);
 
 		List<StoreSuggestionRow> rows = mapper.suggest("순서검증qz", 10);
 

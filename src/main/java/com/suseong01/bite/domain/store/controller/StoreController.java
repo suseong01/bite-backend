@@ -57,7 +57,7 @@ public class StoreController {
 		@RequestParam(required = false) String keyword,
 		@Parameter(description = "MICHELIN 또는 BLUE_RIBBON. 해당 외부 수상 이력이 있는 가게만")
 		@RequestParam(required = false) String award,
-		@Parameter(description = "weightedScore·rawAvg·reviewCount·createdAt 뒤에 ,asc 또는 ,desc. 기본 weightedScore,desc")
+		@Parameter(description = "weightedScore·reviewCount·createdAt 뒤에 ,asc 또는 ,desc. 기본 weightedScore,desc")
 		@RequestParam(required = false) String sort,
 		@Parameter(description = "0부터. 기본 0")
 		@RequestParam(required = false) Integer page,

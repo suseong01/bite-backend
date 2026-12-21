@@ -56,7 +56,6 @@
                <include refid="regionNameColumn"/> AS region_name,
                s.road_address,
                ss.weighted_score,
-               ss.raw_avg,
                COALESCE(ss.review_count, 0) AS review_count,
                s.status
         FROM store s
@@ -73,12 +72,6 @@
             </when>
             <when test="condition.sortField().name() == 'WEIGHTED_SCORE'">
                 (ss.weighted_score IS NULL), ss.weighted_score DESC
-            </when>
-            <when test="condition.sortField().name() == 'RAW_AVG' and condition.sortDirection().name() == 'ASC'">
-                (ss.raw_avg IS NULL), ss.raw_avg ASC
-            </when>
-            <when test="condition.sortField().name() == 'RAW_AVG'">
-                (ss.raw_avg IS NULL), ss.raw_avg DESC
             </when>
             <when test="condition.sortField().name() == 'REVIEW_COUNT' and condition.sortDirection().name() == 'ASC'">
                 COALESCE(ss.review_count, 0) ASC

@@ -64,7 +64,7 @@ class StoreListServiceTest {
 	private StoreCardRow row(long id, String name) {
 		return StoreCardRow.builder().storeId(id).name(name).categoryName("일식").specialtyName("라멘")
 			.regionName("마포구").roadAddress("서울 마포구 와우산로 00").weightedScore(new BigDecimal("4.312"))
-			.rawAvg(new BigDecimal("4.105")).reviewCount(57).status(StoreStatus.OPEN).build();
+			.reviewCount(57).status(StoreStatus.OPEN).build();
 	}
 
 	@Test

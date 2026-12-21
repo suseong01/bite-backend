@@ -8,9 +8,6 @@ public enum StoreListSortField {
 	/** 가중 평점 {@code store_score.weighted_score}. 리뷰 없음(null)은 방향과 관계없이 맨 뒤 */
 	WEIGHTED_SCORE("weightedScore"),
 
-	/** 단순 평균 {@code store_score.raw_avg}. 리뷰 없음(null)은 방향과 관계없이 맨 뒤 */
-	RAW_AVG("rawAvg"),
-
 	/** 리뷰 수 {@code store_score.review_count}. 점수 행이 없으면 0 으로 본다 */
 	REVIEW_COUNT("reviewCount"),
 

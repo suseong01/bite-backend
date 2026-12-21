@@ -110,7 +110,6 @@ public class StoreListService {
 			row.getRoadAddress(),
 			thumbnailKey == null ? null : storageFacade.toUrl(thumbnailKey),
 			row.getWeightedScore(),
-			row.getRawAvg(),
 			row.getReviewCount(),
 			row.getStatus(),
 			badges);

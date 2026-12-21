@@ -98,17 +98,18 @@ class StoreListValidatorTest {
 	}
 
 	@Test
-	@DisplayName("정렬 필드 4개와 방향 생략(desc)·대소문자 무시를 허용한다")
+	@DisplayName("정렬 필드 3개와 방향 생략(desc)·대소문자 무시를 허용한다")
 	void sortVariants() {
-		assertThat(validateSort("rawAvg").sortField()).isEqualTo(StoreListSortField.RAW_AVG);
-		assertThat(validateSort("rawAvg").sortDirection()).isEqualTo(StoreListSortDirection.DESC);
+		assertThat(validateSort("reviewCount").sortField()).isEqualTo(StoreListSortField.REVIEW_COUNT);
+		assertThat(validateSort("reviewCount").sortDirection()).isEqualTo(StoreListSortDirection.DESC);
 		assertThat(validateSort("createdAt,ASC").sortField()).isEqualTo(StoreListSortField.CREATED_AT);
 		assertThat(validateSort("createdAt,ASC").sortDirection()).isEqualTo(StoreListSortDirection.ASC);
 		assertThat(validateSort(" ").sortField()).isEqualTo(StoreListSortField.WEIGHTED_SCORE);
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = {"name", "weightedscore", "weightedScore,up", "weightedScore,asc,desc", "id; DROP"})
+	@ValueSource(strings = {"name", "rawAvg", "weightedscore", "weightedScore,up", "weightedScore,asc,desc",
+		"id; DROP"})
 	@DisplayName("허용하지 않는 정렬 필드·방향은 INVALID_SORT")
 	void invalidSort(String sort) {
 		assertError(() -> validateSort(sort), GlobalErrorCode.INVALID_SORT);

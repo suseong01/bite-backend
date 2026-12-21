@@ -8,7 +8,6 @@ import java.math.BigDecimal;
  * @param specialtyName 특화 카테고리 이름. 없으면 null
  * @param thumbnailUrl  대표 사진 전체 URL. 없으면 null
  * @param weightedScore 가중 평점(소수 셋째 자리). 리뷰가 없거나 배치 전이면 null
- * @param rawAvg        단순 평균(소수 셋째 자리). 없으면 null
  * @param reviewCount   배치 기준 리뷰 수
  * @param status        OPEN 또는 SUSPENDED(휴업)
  */
@@ -21,7 +20,6 @@ public record StoreCardResponse(
 	String roadAddress,
 	String thumbnailUrl,
 	BigDecimal weightedScore,
-	BigDecimal rawAvg,
 	int reviewCount,
 	StoreStatus status,
 	StoreBadgesResponse badges) {
