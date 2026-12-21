@@ -9,7 +9,7 @@
 
 ## 실행 조건
 - 시작 조건: 일일 배치의 5단계(랭킹) 시작 시. 관리자 수동 실행([FUNC-ADMIN-004](../admin/FUNC-ADMIN-004.md))으로 RANKING 작업을 돌릴 때도 같다.
-- 업무 입력: `store.status`, `store_score.review_count`, `store_score.reviewer_count`, 설정값 `bite.ranking.min-review-count`(기본 10), `bite.ranking.min-reviewer-count`(기본 8)
+- 업무 입력: `store.status`, `store_score.review_count`, `store_score.reviewer_count`, 설정값 `bite-backend.ranking.min-review-count`(기본 10), `bite-backend.ranking.min-reviewer-count`(기본 8)
 - 선행 조건: 같은 실행에서 가게 평점 계산([FUNC-RANKING-007](FUNC-RANKING-007.md))이 성공해 `store_score`가 오늘 값으로 갱신되어 있다.
 - 종료 조건: 후보 가게 집합이 메모리(또는 임시 결과)로 확정되어 랭킹 산출에 넘어간다.
 
