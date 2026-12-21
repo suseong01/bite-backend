@@ -25,7 +25,7 @@
 | 이름 | 위치 | 타입 | 필수 | 제약 | 설명 |
 | --- | --- | --- | --- | --- | --- |
 | `listId` | Path | Number | O | 1 이상 정수 | 저장 목록 ID |
-| `categoryId` | Query | Number | X | `type=BASE`인 카테고리 ID | 기본 카테고리 필터 |
+| `categoryId` | Query | Number | X | 1 이상 정수 | 기본 카테고리 필터. 기본 카테고리가 아닌 ID는 담긴 가게가 없어 빈 목록이 나온다 |
 | `keyword` | Query | String | X | 앞뒤 공백 제거 후 최대 50자. 빈 문자열이면 검색 안 함 | "목록 안에서 검색". 가게 이름에 포함된 글자(부분 일치) |
 | `page` | Query | Number | X | 0 이상, 기본 0 | 페이지 번호 |
 | `size` | Query | Number | X | 1~50, 기본 20 | 페이지 크기 |
@@ -104,14 +104,14 @@
 ```
 
 ## 에러 응답
-- `INVALID_INPUT`: `listId`가 숫자가 아님, `page`·`size` 범위 오류, `categoryId`가 기본 카테고리가 아님, `keyword`가 50자 초과
+- `INVALID_INPUT`: `listId`가 숫자가 아님, `page`·`size` 범위 오류, `categoryId`가 1 미만, `keyword`가 50자 초과
 - `WISH_LIST_NOT_FOUND`: 없는 목록, 다른 회원의 목록(존재를 숨김)
 
 ## 비고
 - `WHERE id = ? AND member_id = 로그인 회원`으로 목록을 먼저 확인하고, 없으면 `WISH_LIST_NOT_FOUND`.
 - 가게 항목은 `wish_list_item`과 `wish`, `store`, `category`, `region`을 조인해 한 번의 쿼리로 읽는다(타 도메인 테이블은 읽기 전용 조인).
 - 이 응답의 가게 항목은 지도 화면에 필요한 값만 담은 간소판이다. `badges`·`rawAvg`·`reviewCount`는 주지 않는다. 저장 목록 [API-MYP-002](API-MYP-002.md)가 구현될 때 공통 `storeCard`로 맞출지 함께 정한다.
-- `keyword`는 `store.name LIKE CONCAT('%', #{keyword}, '%')`로 검색하되 `%`, `_`, `\`는 이스케이프한다. `#{}`만 쓴다. `categoryId`와 함께 쓰면 둘 다 만족하는 가게만 나온다.
+- `keyword`는 `LOCATE(#{keyword}, store.name) > 0`으로 부분 일치를 찾는다(`%`, `_`도 글자 그대로 찾는다). `#{}`만 쓴다. `categoryId`와 함께 쓰면 둘 다 만족하는 가게만 나온다.
 - `storeCount`는 필터와 무관한 목록 전체 개수라서 `totalCount`(필터 적용 개수)와 다를 수 있다.
 - `thumbnailUrl`·`weightedScore`는 `review_photo`·`store_score`를 `LEFT JOIN`해 한 번의 쿼리로 읽는다(N+1 방지). 타 도메인 테이블은 읽기 전용 조인이다.
 - 폐업 가게도 기록으로 남겨 `status: CLOSED`로 보여 준다.
