@@ -348,9 +348,12 @@ CREATE TABLE reviewer_stat (
   review_count    INT          NOT NULL,
   avg_rating      DECIMAL(4,3) NULL,
   shrunk_avg      DECIMAL(4,3) NULL COMMENT '리뷰 수 보정한 평균 μu_prime',
-  bias_offset     DECIMAL(4,3) NOT NULL DEFAULT 0 COMMENT 'μu_prime - μg, 후하면 +, 짜면 -',
-  follower_count  INT          NOT NULL DEFAULT 0,
-  follower_factor DECIMAL(4,3) NOT NULL DEFAULT 1 COMMENT '1.0~1.5',
+  bias_offset     DECIMAL(4,3) NOT NULL DEFAULT 0 COMMENT '최종 성향 b_u(전체 평균 대비와 같은 가게 다른 사람 평균 대비 혼합), 후하면 +, 짜면 -',
+  follower_count  INT          NOT NULL DEFAULT 0 COMMENT '작성 리뷰 1건 이상인 ACTIVE 팔로워만 집계',
+  follower_factor DECIMAL(4,3) NOT NULL DEFAULT 1 COMMENT '1.0~1.2, 1 + 0.2 x S_f x S_n',
+  discrimination  DECIMAL(4,3) NOT NULL DEFAULT 1 COMMENT '변별력 D 0.2~1.0. 늘 같은 점수만 주면 낮다',
+  agreement       DECIMAL(4,3) NOT NULL DEFAULT 1 COMMENT '합의 일치 A 0.8~1.1. 비교 리뷰 5건 미만이면 1.0',
+  comparable_count INT         NOT NULL DEFAULT 0 COMMENT '성향·합의 비교에 쓴 리뷰 수',
   -- 내 정보(MY) 화면용 통계 (가중치 계산에는 쓰지 않음)
   rating_dist         JSON         NULL COMMENT '0.5점 단위 8구간 개수 {"1.0-1.4":0,"1.5-1.9":1,...,"4.5-5.0":6}',
   calculated_at   DATETIME     NOT NULL,
@@ -373,7 +376,8 @@ CREATE TABLE reviewer_expertise (
 CREATE TABLE review_weight (
   review_id       BIGINT       NOT NULL,
   adjusted_rating DECIMAL(4,3) NOT NULL COMMENT '성향 보정 별점(소수 3자리 보존, 표시는 반올림)',
-  weight          DECIMAL(4,3) NOT NULL COMMENT '전문도 x 팔로워 보정(상한 4.0)',
+  weight          DECIMAL(4,3) NOT NULL COMMENT '전문도 E x 변별력 D x 합의 A x 팔로워 F x 몰림 감쇠 B (상한 4.0)',
+  burst_factor    DECIMAL(4,3) NOT NULL DEFAULT 1 COMMENT '몰림 감쇠 B 0~1.0. 같은 가게에 단기간 몰린 고득점 신규 리뷰일수록 낮다',
   calculated_at   DATETIME     NOT NULL,
   PRIMARY KEY (review_id),
   CONSTRAINT fk_rweight_review FOREIGN KEY (review_id) REFERENCES review (id) ON DELETE CASCADE
@@ -381,12 +385,10 @@ CREATE TABLE review_weight (
 
 CREATE TABLE store_score (
   store_id        BIGINT        NOT NULL,
-  raw_avg         DECIMAL(4,3)  NULL COMMENT '단순 평균(표시는 소수 1자리 반올림)',
-  weighted_score  DECIMAL(4,3)  NULL COMMENT '가중 평점(베이지안), 동점 처리를 위해 3자리 저장',
+  weighted_score  DECIMAL(4,3)  NULL COMMENT '가중 평점(베이지안). 반영 리뷰 5건 미만이면 AVG(review.rating)(보정·가중 없음). 동점 처리를 위해 3자리 저장',
   review_count    INT           NOT NULL DEFAULT 0,
   reviewer_count  INT           NOT NULL DEFAULT 0,
   weight_sum      DECIMAL(10,3) NOT NULL DEFAULT 0,
-  rating_dist     JSON          NULL COMMENT '0.5점 단위 8구간 개수 {"1.0-1.4":0,...,"4.5-5.0":12}',
   calculated_at   DATETIME      NOT NULL,
   PRIMARY KEY (store_id),
   KEY idx_score_weighted (weighted_score),
@@ -398,7 +400,6 @@ CREATE TABLE store_score_history (
   store_id       BIGINT       NOT NULL,
   score_date     DATE         NOT NULL,
   weighted_score DECIMAL(4,3) NULL,
-  raw_avg        DECIMAL(4,3) NULL,
   review_count   INT          NOT NULL,
   PRIMARY KEY (store_id, score_date),
   CONSTRAINT fk_history_store FOREIGN KEY (store_id) REFERENCES store (id)
