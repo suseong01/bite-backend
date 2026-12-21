@@ -6,12 +6,12 @@ MySQL `store` 테이블에 LOAD DATA로 바로 적재할 수 있는 TSV 파일�
 필요 패키지:
     pip install pyproj
 
-실행 예시:
-    # .env 에 STORE_CSV_DIR 을 설정해 둔 경우
+실행 예시 (항상 프로젝트 루트에서 실행한다. .env, db/seed_common.sql 을 상대경로로 읽는다):
+    # .env 에 STORE_CSV_DIR=./data/store_csv 를 설정해 둔 경우 (팀 공통 값, /data/ 는 .gitignore 대상)
     python3 scripts/preprocess_stores.py
 
     # 경로를 직접 지정하는 경우
-    python3 scripts/preprocess_stores.py --input-dir "/경로/공공데이터폴더"
+    python3 scripts/preprocess_stores.py --input-dir "./data/store_csv"
 
     # 빠른 테스트(상위 1,000건만)
     python3 scripts/preprocess_stores.py --limit 1000

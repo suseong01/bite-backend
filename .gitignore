@@ -37,3 +37,6 @@ build/
 
 ### Claude Code ###
 .claude/settings.local.json
+
+### Store CSV data ###
+/data/
