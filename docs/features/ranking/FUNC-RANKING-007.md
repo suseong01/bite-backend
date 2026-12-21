@@ -9,7 +9,7 @@
 
 ## 실행 조건
 - 시작 조건: 일일 배치 4단계(가게 평점). 리뷰어 가중치·리뷰 반영도(2·3단계)가 성공한 뒤 실행한다. 관리자 수동 실행([FUNC-ADMIN-004](../admin/FUNC-ADMIN-004.md), job_name=STORE_SCORE)도 같다.
-- 업무 입력: `review_weight`(adjusted_rating, weight), 반영 리뷰, 전체 평균 `μg`(이번 실행에서 다시 계산), 설정 상수 `C`(사전 가중치), 설정값 `bite.score.min-weighted-review-count`(기본 5)
+- 업무 입력: `review_weight`(adjusted_rating, weight), 반영 리뷰, 전체 평균 `μg`(이번 실행에서 다시 계산), 설정값 `bite-backend.score.prior-weight`(`C`, 사전 가중치), `bite-backend.score.min-weighted-review-count`(기본 5)
 - 선행 조건: 같은 날 2·3단계가 SUCCESS다. 같은 작업이 RUNNING이 아니다.
 - 종료 조건: 반영 리뷰가 있는 모든 가게의 `store_score`가 이번 `calculated_at`으로 갱신되고, 반영 리뷰가 없어진 가게의 행이 정리되고, 랭킹 작업(5단계)으로 넘어간다.
 
@@ -19,7 +19,7 @@
 3. 가게마다 계산한다.
    - `review_count` = 반영 리뷰 수(숨김(HIDDEN)·탈퇴 회원 리뷰 제외), `reviewer_count` = 서로 다른 작성자 수
    - `weight_sum = Σ weight`
-   - `review_count`가 `min-weighted-review-count`(기본 5) 이상이면 `weighted_score = (C × μg + Σ(weight × adjusted_rating)) / (C + weight_sum)`
+   - `review_count`가 `bite-backend.score.min-weighted-review-count`(기본 5) 이상이면 `weighted_score = (C × μg + Σ(weight × adjusted_rating)) / (C + weight_sum)`
    - 5건 미만이면 `weighted_score = AVG(review.rating)`(사용자가 준 원래 별점의 산술 평균, 보정·가중 없음)
 4. 가게의 단순 평균·별점 분포는 계산하지 않는다(단순 평균은 MY 화면의 내 별점에만 쓴다).
 5. `store_score`에 UPSERT한다(소수 3자리, `calculated_at` = 이번 실행 시각).
@@ -73,11 +73,11 @@
 - 일별 점수 추이 저장·그래프(store_score_history, 확장)
 
 ## 비고
-- 베이지안 평균: 사전값은 전체 평균 `μg`, 사전 가중치는 설정 상수 `C`(시작값 5, 평범한 리뷰 5건 분량).
+- 베이지안 평균: 사전값은 전체 평균 `μg`, 사전 가중치 `C`는 설정값 `bite-backend.score.prior-weight`(시작값 5, 평범한 리뷰 5건 분량).
 - 입력 가중치 `weight`에는 변별력·합의 일치·팔로워·몰림 감쇠가 이미 반영되어 있다(FUNC-RANKING-006). 이 단계는 식을 그대로 쓴다.
 - 결과는 UPSERT 후 오래된 행 정리 방식으로 바꾼다(조회 중 빈 화면 방지).
 - 정밀도: 저장 3자리, 화면 1자리 반올림. 랭킹 동점은 리뷰 수로 가른다.
 - 즉시성 대신 일관성: 리뷰를 써도 점수는 다음 배치 후 바뀐다. 화면에 갱신 시각을 보여 준다.
 - 상수 `C`의 시작값은 5이고 시드 데이터 분포로 조정한다.
 - 반영 리뷰 5건 미만 가게는 가중하지 않은 평균이 점수가 되므로, 평점순 정렬(`weighted_score`)에서 위쪽에 올 수 있다. 목록의 최소 리뷰 수 필터([FUNC-STORE-004](../store/FUNC-STORE-004.md))로 거른다.
-- 기준 건수 5는 설정값이며 시드 데이터를 보고 조정한다.
+- 기준 건수 5는 설정값(`bite-backend.score.min-weighted-review-count`)이며 시드 데이터를 보고 조정한다. 가중 평점에 쓰는 계수의 키 이름은 [FUNC-RANKING-006](FUNC-RANKING-006.md)의 "설정 키" 절에 모아 둔다.

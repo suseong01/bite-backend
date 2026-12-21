@@ -9,7 +9,7 @@
 
 ## 실행 조건
 - 시작 조건: 일일 배치 2단계(리뷰어 가중치·MY 통계)와 3단계(리뷰 반영도). 가게 동기화(1단계) 뒤에 실행한다. 관리자 수동 실행([FUNC-ADMIN-004](../admin/FUNC-ADMIN-004.md), job_name=REVIEWER_WEIGHT)도 같다.
-- 업무 입력: 반영 리뷰(`review.status=VISIBLE`, 작성자 `member.status=ACTIVE`), `store.category_id`, `member_follow`, 리뷰 작성 시각(`review.created_at`), 설정 계수 `k`(리뷰 수 보정 강도), 변별력·합의 일치·팔로워 보정·몰림 감쇠 계수, 경험(전문도) 곡선 계수, 가게 임시 평균의 사전 가중치 `C`(FUNC-RANKING-007과 같은 설정 상수), 가중치 상한 4.0
+- 업무 입력: 반영 리뷰(`review.status=VISIBLE`, 작성자 `member.status=ACTIVE`), `store.category_id`, `member_follow`, 리뷰 작성 시각(`review.created_at`), 설정 계수(아래 "설정 키" 절의 `bite-backend.score.*`: `k`(리뷰 수 보정 강도), 변별력·합의 일치·팔로워 보정·몰림 감쇠 계수, 경험(전문도) 곡선 계수, 가게 임시 평균의 사전 가중치 `C`(FUNC-RANKING-007과 같은 설정), 가중치 상한 4.0)
 - 선행 조건: 같은 작업이 RUNNING이 아니다.
 - 종료 조건: `reviewer_stat`, `reviewer_expertise`, `review_weight`가 오늘 `calculated_at`으로 갱신되고 오래된 행이 정리된다.
 
@@ -77,6 +77,38 @@
   - 팔로우 관계 생성·삭제는 FOLLOW 도메인의 책임이다.
   - 리뷰 숨김 처리는 ADMIN 도메인(확장)의 책임이다.
 
+## 설정 키
+계수는 코드에 박지 않고 `application.yml`에서 읽는다. 공통 접두사는 `bite-backend.score.`이고 아래 표의 키는 그 뒤에 붙인다(예: `bite-backend.score.burst.decay`). 기본값은 이 문서의 현재 값이다. 값의 모양(로그·지수 곡선 등 공식 형태)은 코드가 정하고 설정은 숫자만 바꾼다.
+
+| 키 | 기본값 | 쓰는 곳 |
+| --- | --- | --- |
+| `shrinkage-k` | 5 | 리뷰 수 보정 강도 `k`: `shrunk_avg = (n × avg + k × μg) / (n + k)` |
+| `prior-weight` | 5 | 사전 가중치 `C`: 가게 임시 평균 `μs`(이 기능)와 가게 가중 평점([FUNC-RANKING-007](FUNC-RANKING-007.md)) 공용 |
+| `min-weighted-review-count` | 5 | 반영 리뷰가 이 건수 미만이면 가중하지 않은 별점 평균 (FUNC-RANKING-007) |
+| `weight-cap` | 4.0 | 반영 가중치 `weight` 상한 |
+| `follower.max-bonus` | 0.2 | 팔로워 보정 최대 가산: `1 + 0.2 × S_f × S_n`의 0.2 |
+| `follower.count-scale` | 2 | `S_f = min(1, log10(1+f)/2)`의 분모 2 |
+| `follower.review-half-count` | 8 | `S_n = n/(n+8)`의 8 |
+| `discrimination.prior-weight` | 2 | 변별력 `s²`에서 전체 분산 `σg²`에 주는 가중 2 |
+| `discrimination.min` | 0.2 | 변별력 `D` 하한 |
+| `discrimination.max` | 1.0 | 변별력 `D` 상한 |
+| `agreement.min` | 0.8 | 합의 일치 `A` 하한 |
+| `agreement.max` | 1.1 | 합의 일치 `A` 상한 |
+| `agreement.min-comparable-count` | 5 | `A`를 계산하는 데 필요한 비교 리뷰 수(미만이면 `A=1.0`) |
+| `bias.prior-weight` | 3 | 성향 `b_resid`, `λ`, `v` 식의 3 |
+| `bias.min-reference-weight-sum` | 2.0 | 1바퀴에서 자기 리뷰를 뺀 `w0` 합의 최소값(미만이면 비교에서 제외) |
+| `expertise.min-weight` | 0.5 | 전문도 `weight` 하한 |
+| `expertise.max-weight` | 3.0 | 전문도 `weight` 상한 |
+| `expertise.time-constant` | 10 | 경험 곡선 `e^(−(n_eff−1)/10)`의 10 |
+| `burst.min-rating` | 4.8 | 고득점 신규 리뷰의 별점 기준(이상) |
+| `burst.max-author-review-count` | 3 | 신규 리뷰로 보는 작성자 반영 리뷰 수(이하) |
+| `burst.window-days` | 3 | 같은 가게에서 몰림을 보는 기간(±일) |
+| `burst.free-count` | 2 | 감쇠가 시작되기 전 허용 건수: `max(0, m−2)`의 2 |
+| `burst.decay` | 0.25 | 몰림 감쇠 계수: `B = 1 / (1 + 0.25 × max(0, m−2))`의 0.25 |
+
+- 랭킹 후보 기준은 접두사가 다르다: `bite-backend.ranking.min-review-count`(10), `bite-backend.ranking.min-reviewer-count`(8) ([FUNC-RANKING-001](FUNC-RANKING-001.md)).
+- 키는 kebab-case이고 `application.yml`에서는 `bite-backend.score` 아래 중첩 키로 쓴다.
+
 ## 수용 기준
 - AC-RANKING-006-01: 리뷰 1건뿐인 회원의 `shrunk_avg`는 그 별점보다 전체 평균 쪽에 가깝다.
 - AC-RANKING-006-02: `follower_factor`는 1.0 이상 1.2 이하, `A`는 0.8 이상 1.1 이하, `D`는 0.2 이상 1.0 이하, 전문도 `weight`는 0.5 이상 3.0 이하다.
@@ -98,7 +130,7 @@
 
 ## 비고
 - 전문도는 기본 카테고리 단위로 계산한다(특화 카테고리 전문도는 확장).
-- 계수(`k`, 변별력·합의 일치·팔로워 보정·몰림 감쇠 계수, 경험 곡선, 상한)는 DB가 아니라 설정 파일에 둔다.
+- 계수는 DB가 아니라 설정 파일(`application.yml`)에 두고, 키 이름과 기본값은 위 "설정 키" 절을 따른다.
 - 반영 가중치 상한 4.0, 팔로워 보정 1.0~1.2, 전문도 0.5~3.0, 변별력 0.2~1.0, 합의 일치 0.8~1.1.
 - 현재 계수의 가중치 최댓값은 3.0 × 1.0 × 1.1 × 1.2 × 1.0 = 3.96이라 상한 4.0은 계수를 조정할 때 작동하는 안전장치다.
 - 보정 별점은 1.0~5.0 범위를 벗어나지 않게 자른다.
@@ -108,5 +140,5 @@
 - 팔로워 보정은 작성 리뷰가 1건 이상인 팔로워만 세고, 리뷰 수가 적으면 거의 반영하지 않는다(1.0~1.2).
 - 합의 일치도 A는 0.8~1.1로 약하게 쓴다.
 - MY 통계를 같은 단계에서 계산해 하루 한 번 갱신한다(방금 쓴 리뷰는 다음 배치 후 반영).
-- `k`(시작값 5), 변별력 보정(2), 경험 곡선(시간 상수 10), 팔로워·리뷰 수 곡선(n/(n+8)), 몰림 기준(4.8점 이상, 작성자 리뷰 3건 이하, ±3일, 감쇠 0.25)의 실제 값은 시드 데이터로 분포를 보고 조정한다.
+- 설정 키의 기본값은 시작값이다. 실제 값은 시드 데이터로 분포를 보고 조정하며, 코드가 아니라 `application.yml`에서 바꾼다.
 - 합의 일치도 A의 효과는 가상 데이터 시뮬레이션에서 작았다. 시드 데이터로 다시 확인하고 효과가 작으면 범위를 줄이거나 뺀다.
