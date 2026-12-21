@@ -39,4 +39,5 @@ build/
 .claude/settings.local.json
 
 ### Store CSV data ###
-/data/
+# data/ 폴더는 data/.gitkeep 으로 저장소에 남기고, CSV 가 들어가는 store_csv 만 무시한다
+/data/store_csv/
