@@ -56,4 +56,4 @@ Authorization: Bearer eyJhbGciOi...
 ## 비고
 - 처리: `DELETE FROM member_follow WHERE follower_id = 나 AND following_id = ?`. 지운 행이 0개여도 성공이다.
 - 대상의 존재·상태를 확인하지 않는다(멱등). 본인 ID로 요청해도 지울 행이 없으므로 성공이다.
-- 팔로워 수 변화는 다음 날 배치부터 리뷰어 가중치에 반영된다.
+- 팔로워 수 변화는 다음 날 배치부터 리뷰어 가중치에 반영된다(작성 리뷰가 1건 이상인 팔로워만 센다).

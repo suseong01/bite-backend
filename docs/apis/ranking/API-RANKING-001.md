@@ -83,7 +83,6 @@ GET /api/rankings?regionId=15&categoryId=3&limit=100
           "roadAddress": "서울 마포구 양화로 00",
           "thumbnailUrl": "https://cdn.bite.example/reviews/2026/12/a1.webp",
           "weightedScore": 4.402,
-          "rawAvg": 4.511,
           "reviewCount": 88,
           "status": "OPEN",
           "badges": { "ranking": { "regionName": "마포구", "categoryName": "일식", "rank": 1 }, "bite100": [], "awards": [] }
@@ -102,7 +101,6 @@ GET /api/rankings?regionId=15&categoryId=3&limit=100
           "roadAddress": "서울 마포구 와우산로 00",
           "thumbnailUrl": null,
           "weightedScore": 4.312,
-          "rawAvg": 4.105,
           "reviewCount": 57,
           "status": "OPEN",
           "badges": { "ranking": { "regionName": "마포구", "categoryName": "일식", "rank": 2 }, "bite100": [ { "year": 2026, "regionName": "서울특별시", "categoryName": "일식", "consecutiveYears": 1 } ], "awards": [] }
@@ -121,7 +119,6 @@ GET /api/rankings?regionId=15&categoryId=3&limit=100
           "roadAddress": null,
           "thumbnailUrl": null,
           "weightedScore": 4.250,
-          "rawAvg": 4.300,
           "reviewCount": 12,
           "status": "OPEN",
           "badges": { "ranking": { "regionName": "마포구", "categoryName": "일식", "rank": 3 }, "bite100": [], "awards": [] }

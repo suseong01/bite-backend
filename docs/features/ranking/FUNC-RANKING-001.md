@@ -5,12 +5,12 @@
 | 도메인 | RANKING |
 | 기능 유형 | 배치·예약 처리 |
 | 실행 주체 | System |
-| 기능 목적 | 랭킹 산출([FUNC-RANKING-002](FUNC-RANKING-002.md)) 직전에, 순위를 매길 만큼 리뷰가 쌓인 영업 중(휴업 포함) 가게만 후보로 고른다. 리뷰가 몇 개뿐인 가게가 높은 점수 몇 개로 상위에 오르는 것을 막는 것이 목적이다. 후보에서 빠져도 가게의 평점(가중 평점·단순 평균)은 그대로 계산·표시되며, 랭킹과 랭킹 배지에만 나오지 않는다. |
+| 기능 목적 | 랭킹 산출([FUNC-RANKING-002](FUNC-RANKING-002.md)) 직전에, 순위를 매길 만큼 리뷰가 쌓인 영업 중(휴업 포함) 가게만 후보로 고른다. 리뷰가 몇 개뿐인 가게가 높은 점수 몇 개로 상위에 오르는 것을 막는 것이 목적이다. 후보에서 빠져도 가게의 평점은 그대로 계산·표시되며, 랭킹과 랭킹 배지에만 나오지 않는다. |
 
 ## 실행 조건
 - 시작 조건: 일일 배치의 5단계(랭킹) 시작 시. 관리자 수동 실행([FUNC-ADMIN-004](../admin/FUNC-ADMIN-004.md))으로 RANKING 작업을 돌릴 때도 같다.
 - 업무 입력: `store.status`, `store_score.review_count`, `store_score.reviewer_count`, 설정값 `bite.ranking.min-review-count`(기본 10), `bite.ranking.min-reviewer-count`(기본 8)
-- 선행 조건: 같은 실행에서 가게 평점 계산([FUNC-RANKING-007](FUNC-RANKING-007.md)·[FUNC-RANKING-008](FUNC-RANKING-008.md))이 성공해 `store_score`가 오늘 값으로 갱신되어 있다.
+- 선행 조건: 같은 실행에서 가게 평점 계산([FUNC-RANKING-007](FUNC-RANKING-007.md))이 성공해 `store_score`가 오늘 값으로 갱신되어 있다.
 - 종료 조건: 후보 가게 집합이 메모리(또는 임시 결과)로 확정되어 랭킹 산출에 넘어간다.
 
 ## 기본 처리 흐름
@@ -31,18 +31,18 @@
 ## 데이터 및 상태 처리
 - 읽기: `store`(status, category_id, specialty_category_id, region_id), `store_score`(weighted_score, review_count, reviewer_count)
 - 쓰기: 없음. 후보 여부는 테이블에 저장하지 않고 랭킹 산출의 입력으로만 쓴다.
-- `store_score.review_count`는 이미 숨김(HIDDEN) 리뷰와 탈퇴 회원 리뷰를 뺀 반영 리뷰 수다([FUNC-RANKING-008](FUNC-RANKING-008.md)). 이 단계에서 다시 세지 않는다.
+- `store_score.review_count`는 이미 숨김(HIDDEN) 리뷰와 탈퇴 회원 리뷰를 뺀 반영 리뷰 수다([FUNC-RANKING-007](FUNC-RANKING-007.md)). 이 단계에서 다시 세지 않는다.
 
 ## 권한 및 UI 처리
 - 사용자 화면 없음. 시스템 배치만 실행한다.
 - 후보에서 빠진 가게는 랭킹 목록(S01·S05)과 storeCard의 `badges.ranking`에 나오지 않는다. 가게 상세·목록의 평점 표시는 영향을 받지 않는다.
 
 ## 연관 기능
-- 선행: [FUNC-RANKING-007](FUNC-RANKING-007.md) 가게 가중 평점 계산, [FUNC-RANKING-008](FUNC-RANKING-008.md) 단순 평균·별점 분포 계산
+- 선행: [FUNC-RANKING-007](FUNC-RANKING-007.md) 가게 가중 평점 계산
 - 후행: [FUNC-RANKING-002](FUNC-RANKING-002.md) 랭킹 산출
 - 결합 계약: 랭킹 산출에 넘기는 후보 항목: `storeId`, `categoryId`, `specialtyCategoryId`, `regionId`, `weightedScore`(소수 3자리), `reviewCount`.
 - 다른 기능의 책임:
-  - 반영 리뷰를 세는 규칙(숨김·탈퇴 제외)은 [FUNC-RANKING-008](FUNC-RANKING-008.md)의 책임이다.
+  - 반영 리뷰를 세는 규칙(숨김·탈퇴 제외)은 [FUNC-RANKING-007](FUNC-RANKING-007.md)의 책임이다.
   - 순위 정렬과 저장은 [FUNC-RANKING-002](FUNC-RANKING-002.md)의 책임이다.
   - 폐업 여부 갱신은 가게 동기화 배치(STORE)의 책임이다.
 

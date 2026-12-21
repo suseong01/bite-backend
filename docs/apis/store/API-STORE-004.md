@@ -63,7 +63,6 @@
         "roadAddress": "서울 마포구 와우산로 00",
         "thumbnailUrl": null,
         "weightedScore": 4.312,
-        "rawAvg": 4.105,
         "reviewCount": 57,
         "status": "OPEN",
         "badges": { "ranking": null, "bite100": [], "awards": [] },

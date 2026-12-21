@@ -30,7 +30,7 @@
 | categoryId가 없거나 BASE가 아님, page·size 범위 오류 | 조회하지 않음 | INVALID_INPUT |
 | 허용하지 않는 sort | 조회하지 않음 | INVALID_SORT |
 | 폐업 가게 | 목록에 남기고 status=CLOSED | - |
-| 리뷰 없는 가게 | weightedScore·rawAvg null, reviewCount 0 | - |
+| 리뷰 없는 가게 | weightedScore null, reviewCount 0 | - |
 
 ## 데이터 및 상태 처리
 - 조회: wish, store, category(BASE·SPECIALTY 이름), region, store_score, ranking·bite100_award·store_award(badges), review_photo(thumbnailUrl)
@@ -48,7 +48,7 @@
 - 후행: [FUNC-MYP-002](FUNC-MYP-002.md) 저장 해제·메모 수정, 가게 상세 이동
 - 결합 API: [API-MYP-002](../../apis/myp/API-MYP-002.md) (GET /api/me/wishes). items[] = storeCard + {wishId, reason, wishedAt}
 - 다른 기능의 책임:
-  - weightedScore·rawAvg·reviewCount 계산은 RANKING 도메인 배치(store_score)가 맡는다.
+  - weightedScore·reviewCount 계산은 RANKING 도메인 배치(store_score)가 맡는다.
   - badges 구성 규칙은 공통 문서 storeCard 정의를 따른다.
 
 ## 수용 기준
