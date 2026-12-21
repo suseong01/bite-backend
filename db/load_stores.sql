@@ -7,10 +7,9 @@
 -- 실행 예시 (Docker bite-mysql 컨테이너 기준):
 --   1) local_infile 활성화:
 --      docker exec -i bite-mysql mysql -uroot -p"$DB_ROOT_PASSWORD" -e "SET GLOBAL local_infile = 1;"
---   2) TSV 적재 (경로는 실제 store_load.tsv 위치로 변경):
+--   2) TSV 적재 (프로젝트 루트에서 실행. STORE_CSV_DIR 은 .env 의 ./data/store_csv):
+--      docker cp ./data/store_csv/store_load.tsv bite-mysql:/tmp/store_load.tsv
 --      docker exec -i bite-mysql mysql --local-infile=1 -uroot -p"$DB_ROOT_PASSWORD" bite < db/load_stores.sql
---      (또는 파일을 컨테이너에 복사 후 실행:
---       docker cp "$STORE_CSV_DIR/store_load.tsv" bite-mysql:/tmp/store_load.tsv)
 
 USE bite;
 
