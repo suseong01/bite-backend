@@ -63,20 +63,23 @@ public class AdminStoreSyncBatchService {
 
 	/**
 	 * 시작한 이력에 대해 동기화를 실행하고 결과를 기록한다. 예외는 밖으로 던지지 않고 FAILED 로 남긴다.
+	 * 성공이면 true 를 돌려주고, 스케줄러는 이때만 다음 단계(리뷰어 가중치·가게 평점)를 이어서 실행한다.
 	 * 변경분 기준은 마지막 SUCCESS 의 시작 시각이다(실행 중 바뀐 건이 다음 회차에 다시 잡히도록).
 	 * 성공 이력이 없으면 store 의 원본 갱신 시각 최댓값을 쓴다.
 	 */
-	public void execute(AdminBatchJobStart start) {
+	public boolean execute(AdminBatchJobStart start) {
 		try {
 			commonFacade.refreshMasterData();
 			LocalDateTime lastSuccessAt = findLastSuccessAt(start);
 			StoreSyncResult result = storeFacade.syncStores(lastSuccessAt);
 			finish(start.jobId(), AdminBatchJobStatus.SUCCESS, result.processed(), result.failed(), summary(result));
+			return true;
 		} catch (Exception e) {
 			// 예외 메시지에는 요청 URL 등이 섞일 수 있어 로그·이력에 클래스 이름과 에러 코드만 남긴다
 			String reason = reasonOf(e);
 			log.error("가게 동기화 실패 jobId={} reason={}", start.jobId(), reason);
 			finish(start.jobId(), AdminBatchJobStatus.FAILED, 0, 0, "동기화 실패: " + reason);
+			return false;
 		}
 	}
 
