@@ -120,6 +120,43 @@ class SecurityFilterChainTest {
 	}
 
 	@Test
+	void storeDetailGetDoesNotRequireToken() throws Exception {
+		// FUNC-STORE-008: 비회원도 가게 상세를 본다. 보안에서 막지 않으면 401·403 이 아니다
+		int status = mockMvc.perform(get("/api/stores/1024")).andReturn().getResponse().getStatus();
+
+		assertThat(status).isNotIn(401, 403);
+	}
+
+	@Test
+	void storeDetailGetWithValidTokenPassesSecurity() throws Exception {
+		String token = jwtTokenProvider.createAccessToken(7L);
+
+		int status = mockMvc.perform(get("/api/stores/1024").header("Authorization", "Bearer " + token))
+			.andReturn().getResponse().getStatus();
+
+		assertThat(status).isNotIn(401, 403);
+	}
+
+	@Test
+	void storeDetailGetWithExpiredTokenReturns401TokenExpired() throws Exception {
+		// 열린 경로여도 토큰을 보냈다면 검증한다. 프론트가 재발급 후 다시 호출한다
+		String token = JwtTestTokens.expired(jwtProperties.secret(), 7L);
+
+		mockMvc.perform(get("/api/stores/1024").header("Authorization", "Bearer " + token))
+			.andExpect(status().isUnauthorized())
+			.andExpect(jsonPath("$.code").value("TOKEN_EXPIRED"));
+	}
+
+	@Test
+	void storeDetailWriteMethodsStillRequireToken() throws Exception {
+		// 열린 것은 GET 뿐이다. 같은 경로의 PUT·DELETE 는 열지 않는다
+		mockMvc.perform(put("/api/stores/1024").contentType("application/json").content("{}"))
+			.andExpect(status().isUnauthorized());
+		mockMvc.perform(delete("/api/stores/1024"))
+			.andExpect(status().isUnauthorized());
+	}
+
+	@Test
 	void storePhotosGetDoesNotRequireToken() throws Exception {
 		// FUNC-STORE-017: 비회원도 가게 사진 더보기를 본다. 보안에서 막지 않으면 401·403 이 아니다
 		int status = mockMvc.perform(get("/api/stores/1024/photos")).andReturn().getResponse().getStatus();

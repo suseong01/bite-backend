@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.suseong01.bite.domain.store.mapper.StoreDetailMapper">
+
+    <!--
+      FUNC-STORE-008: 가게 기본 정보 + 평점 요약. 폐업(CLOSED) 가게도 조회한다.
+      store_score·category·region 은 읽기 전용 조인. 점수 행이 없으면(배치 전·리뷰 없음) LEFT JOIN 으로 NULL,
+      개수는 0 으로 채운다.
+      kakao_place_url 은 매칭이 끝난(MATCHED) 가게만, closed_at 은 폐업일 때만 내려준다.
+      region_name: 서울은 가게가 속한 구, 그 외는 상위 시도 이름(StoreListMapper.regionNameColumn 과 같은 규칙).
+    -->
+    <select id="findDetail" resultType="StoreDetailRow">
+        SELECT s.id AS store_id,
+               s.name,
+               c.name AS category_name,
+               sc.name AS specialty_name,
+               CASE WHEN p.id IS NULL OR p.name = '서울특별시' THEN r.name ELSE p.name END AS region_name,
+               s.road_address,
+               s.jibun_address,
+               s.phone,
+               CASE WHEN s.kakao_match_status = 'MATCHED' THEN s.kakao_place_url END AS kakao_place_url,
+               s.status,
+               CASE WHEN s.status = 'CLOSED' THEN s.closed_at END AS closed_at,
+               s.lat,
+               s.lng,
+               ss.weighted_score,
+               COALESCE(ss.review_count, 0) AS review_count,
+               COALESCE(ss.reviewer_count, 0) AS reviewer_count,
+               ss.calculated_at
+        FROM store s
+        JOIN category c ON c.id = s.category_id
+        LEFT JOIN category sc ON sc.id = s.specialty_category_id
+        JOIN region r ON r.id = s.region_id
+        LEFT JOIN region p ON p.id = r.parent_id
+        LEFT JOIN store_score ss ON ss.store_id = s.id
+        WHERE s.id = #{storeId}
+    </select>
+
+    <!--
+      FUNC-STORE-008: 로그인 회원의 찜·리뷰. (member_id, store_id) UNIQUE 라 각각 많아야 한 건이다.
+      리뷰는 숨김(HIDDEN)도 포함한다(내 리뷰 보기 버튼용). 스칼라 서브쿼리라 SQL 은 항상 한 행이지만,
+      두 값이 모두 NULL 이면 MyBatis 가 객체를 만들지 않아 null 로 돌아온다(서비스가 "없음"으로 처리).
+    -->
+    <select id="findMy" resultType="StoreMyRow">
+        SELECT (SELECT w.id FROM wish w WHERE w.member_id = #{memberId} AND w.store_id = #{storeId}) AS wish_id,
+               (SELECT r.id FROM review r WHERE r.member_id = #{memberId} AND r.store_id = #{storeId}) AS review_id
+    </select>
+
+</mapper>
