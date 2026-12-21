@@ -8,8 +8,10 @@ seed_dummy.py 의 순수 함수(쿼터·데이터 생성·SQL 생성) 테스트.
 import os
 import re
 import sys
+import tempfile
 import unittest
 from datetime import datetime, timedelta
+from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
@@ -242,6 +244,54 @@ class SnapshotTest(unittest.TestCase):
     def test_snapshot_path_depends_on_scale_and_seed(self):
         self.assertNotEqual(sd.snapshot_path("small", 1), sd.snapshot_path("small", 2))
         self.assertNotEqual(sd.snapshot_path("small", 1), sd.snapshot_path("medium", 1))
+
+
+class HotStoresTest(unittest.TestCase):
+    def test_format_sorts_ids_and_parse_is_its_inverse(self):
+        line = sd.format_hot_stores_line([30, 5, 12])
+        self.assertEqual("-- hot_stores=5,12,30", line)
+        self.assertEqual([5, 12, 30], sd.parse_hot_stores_line(line))
+        self.assertEqual([5, 12, 30], sd.parse_hot_stores_line(line + "\n"))
+
+    def test_parse_rejects_other_lines_empty_and_non_numeric(self):
+        self.assertIsNone(sd.parse_hot_stores_line("-- seed_dummy scores v2 members=1 reviews=2 fp=3"))
+        self.assertIsNone(sd.parse_hot_stores_line("-- hot_stores="))
+        self.assertIsNone(sd.parse_hot_stores_line("-- hot_stores=1,x,3"))
+        self.assertIsNone(sd.parse_hot_stores_line("SET NAMES utf8mb4;"))
+
+    def test_read_finds_line_within_first_lines_and_ignores_missing_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "snap.sql"
+            path.write_text("-- seed_dummy scores v2 members=1 reviews=2 fp=3\n"
+                            + sd.format_hot_stores_line([7, 3]) + "\nSET NAMES utf8mb4;\n", encoding="utf-8")
+            self.assertEqual([3, 7], sd.read_hot_stores(path))
+            self.assertIsNone(sd.read_hot_stores(Path(tmp) / "none.sql"))
+            old = Path(tmp) / "old.sql"  # 가게 목록이 없는 예전 형식
+            old.write_text("-- seed_dummy scores v1 members=1 reviews=2 fp=3\nSET NAMES utf8mb4;\n", encoding="utf-8")
+            self.assertIsNone(sd.read_hot_stores(old))
+
+    def test_snapshot_header_is_v2_so_old_snapshots_do_not_match(self):
+        self.assertTrue(sd.SNAPSHOT_HEADER.endswith("v2"))
+
+    def test_same_hot_stores_give_same_dataset_even_if_other_stores_change(self):
+        hot = fake_stores(100)
+        a = sd.build_dataset(sd.SCALES["small"], hot, 1, ANCHOR, ID_BASE)
+        b = sd.build_dataset(sd.SCALES["small"], list(reversed(hot)), 1, ANCHOR, ID_BASE)
+        key = lambda d: [(r.id, r.member_id, r.store_id, r.rating) for r in d.reviews]  # noqa: E731
+        self.assertEqual(key(a), key(b))
+
+    def test_load_stores_by_ids_builds_in_query_and_skips_empty(self):
+        class FakeDb:
+            sql = ""
+
+            def rows(self, sql):
+                self.sql = sql
+                return [["1070", "15", "3", "2"]]
+
+        db = FakeDb()
+        self.assertEqual([sd.Store(1070, 15, 3, 2)], sd.load_stores_by_ids(db, [1070, 9]))
+        self.assertIn("s.id IN (1070, 9)", db.sql)
+        self.assertEqual([], sd.load_stores_by_ids(db, []))
 
 
 if __name__ == "__main__":
