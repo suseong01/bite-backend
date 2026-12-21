@@ -1,0 +1,712 @@
+#!/usr/bin/env python3
+"""
+로컬 개발용 더미 데이터(회원·리뷰·리뷰 메뉴·팔로우)를 docker 의 `bite-mysql` 컨테이너에 적재한다.
+점수 배치(FUNC-RANKING-006·007)와 랭킹·화면 개발에서 "리뷰가 많은 서비스"를 흉내 내기 위한 도구다.
+
+** 로컬 개발 DB 전용이다. 운영 DB 에는 쓰지 않는다. **
+- 대상은 `--container`(기본 bite-mysql)의 docker 컨테이너뿐이다. 접속 비밀번호는 컨테이너 환경변수를 쓰므로
+  `.env` 를 읽지 않고, 이 파일과 로그에 비밀번호가 남지 않는다.
+- 만드는 회원 이메일은 `seedNNNNN.<유형>@dummy.bite.test` 이고 `reset` 은 이 패턴만 지운다. 실제 가입자는 건드리지 않는다.
+- 비밀번호 해시는 NULL 이라 이 회원으로는 로그인할 수 없다(비밀번호를 저장소에 두지 않기 위해서다).
+
+필요 패키지: 없음(Python 3.10+ 표준 라이브러리). docker 와 `bite-mysql` 컨테이너(schema.sql·seed_common.sql·가게 적재 완료)가 필요하다.
+항상 프로젝트 루트에서 실행한다.
+
+    python3 scripts/seed_dummy.py seed                    # medium(기본): 회원 2천, 리뷰 약 6만
+    python3 scripts/seed_dummy.py seed --scale small      # 빠른 확인
+    python3 scripts/seed_dummy.py verify                  # 분포·랭킹 후보 수·배치 결과 요약
+    python3 scripts/seed_dummy.py reset                   # 시드 데이터만 삭제
+
+같은 `--seed` 와 같은 `--anchor-date` 면 같은 데이터가 나온다(기본 anchor 는 오늘이라 날짜는 매일 달라진다).
+"""
+
+from __future__ import annotations
+
+import argparse
+import bisect
+import itertools
+import math
+import random
+import subprocess
+import sys
+import zlib
+from dataclasses import dataclass, field
+from datetime import date, datetime, time, timedelta
+from pathlib import Path
+from typing import Dict, Iterable, List, Optional, Sequence, Tuple
+
+EMAIL_DOMAIN = "dummy.bite.test"
+EMAIL_PATTERN = f"seed%@{EMAIL_DOMAIN}"
+OUT_DIR = Path("data/seed_dummy")
+INSERT_CHUNK = 2000
+DEFAULT_SEED = 20261221
+
+# ---------------------------------------------------------------------------
+# 규모·유형 설정
+# ---------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class Scale:
+    members: int  # 일반 회원 수(이벤트 몰림 계정은 별도)
+    hot_stores: int  # 리뷰가 몰리는 가게 수
+    event_stores: int  # 이벤트성 몰림이 일어나는 가게 수
+
+
+SCALES: Dict[str, Scale] = {
+    "small": Scale(members=300, hot_stores=500, event_stores=5),
+    "medium": Scale(members=2000, hot_stores=4000, event_stores=30),
+    "large": Scale(members=20000, hot_stores=40000, event_stores=300),
+}
+EVENT_ACCOUNTS_PER_STORE = 25
+
+# 유형 태그(이메일에 들어간다), 비율, 리뷰 수 범위, 별점 편향, 노이즈
+ARCHETYPES: List[Tuple[str, float]] = [
+    ("nor", 0.53),  # 일반
+    ("gen", 0.10),  # 후하게 줌
+    ("har", 0.08),  # 짜게 줌
+    ("fiv", 0.05),  # 5점만 줌
+    ("exp", 0.10),  # 한 분야에 집중한 전문가
+    ("inf", 0.03),  # 리뷰 많고 팔로워 많은 영향력
+    ("new", 0.06),  # 신규(리뷰 1~3건)
+    ("lur", 0.05),  # 눈팅(리뷰 0건, 팔로우만)
+]
+REVIEW_COUNT_RANGE = {
+    "nor": (5, 40),
+    "gen": (8, 35),
+    "har": (8, 35),
+    "fiv": (10, 40),
+    "exp": (40, 120),
+    "inf": (60, 200),
+    "new": (1, 3),
+    "lur": (0, 0),
+}
+BIAS = {"nor": 0.0, "gen": 0.7, "har": -0.8, "exp": 0.0, "inf": 0.1, "new": 0.2}
+NOISE = {"nor": 0.6, "gen": 0.6, "har": 0.6, "exp": 0.45, "inf": 0.5, "new": 0.7}
+WITHDRAWN_RATE = 0.02
+HIDDEN_REVIEW_RATE = 0.01
+MENU_RATE = 0.6
+LOCAL_SHARE = 0.85  # 리뷰 중 자기 지역(시도) 가게에 쓰는 비율
+POPULARITY_EXPONENT = 0.8
+
+SIDO_WEIGHT_BY_PREFIX = [
+    ("서울", 0.30), ("경기", 0.15), ("부산", 0.08), ("인천", 0.05), ("대구", 0.05),
+    ("대전", 0.04), ("광주", 0.04), ("울산", 0.03), ("세종", 0.01),
+]  # fmt: skip
+OTHER_SIDO_TOTAL = 0.25
+
+# ---------------------------------------------------------------------------
+# 리뷰 문구
+# ---------------------------------------------------------------------------
+
+CATEGORY_MENUS: Dict[int, List[str]] = {
+    1: ["김치찌개", "된장찌개", "제육볶음", "비빔밥", "불고기", "갈비탕", "삼겹살", "순두부찌개"],
+    2: ["짜장면", "짬뽕", "탕수육", "마파두부", "깐풍기", "볶음밥"],
+    3: ["초밥", "라멘", "우동", "돈카츠", "사시미", "규동"],
+    4: ["파스타", "스테이크", "리조또", "피자", "샐러드", "브런치"],
+    5: ["떡볶이", "김밥", "순대", "튀김", "어묵", "라볶이"],
+    6: ["아메리카노", "카페라떼", "크루아상", "케이크", "스콘", "바닐라라떼"],
+    7: ["치즈버거", "감자튀김", "치킨버거", "콜라세트", "너겟"],
+    8: ["하이볼", "생맥주", "소주", "모둠안주", "닭발", "오뎅탕"],
+    9: ["오늘의메뉴", "세트메뉴", "샌드위치", "샐러드", "도시락"],
+}
+POSITIVE = [
+    "{m} 정말 맛있었어요. 재방문 의사 100%입니다.",
+    "{m} 시켰는데 간이 딱 맞고 양도 넉넉했어요.",
+    "직원분들이 친절하고 분위기도 좋아서 또 오고 싶어요. {m} 추천합니다.",
+    "웨이팅이 있어도 기다릴 만한 맛이에요. 특히 {m}이 최고였습니다.",
+    "가성비 좋고 {m} 맛이 일품이에요. 주변에 소개하고 싶은 곳입니다.",
+]
+NEUTRAL = [
+    "{m} 무난했어요. 특별하진 않지만 나쁘지 않았습니다.",
+    "{m} 먹었는데 평범한 맛이에요. 가격은 적당했어요.",
+    "분위기는 괜찮았고 {m}은 보통이었어요. 한 번쯤은 가볼 만합니다.",
+    "{m}은 기대만큼은 아니었지만 서비스는 좋았어요.",
+]
+NEGATIVE = [
+    "{m} 기대했는데 아쉬웠어요. 간이 너무 세고 가격 대비 만족도가 낮았어요.",
+    "서비스가 느리고 {m}도 별로였습니다. 재방문은 어려울 것 같아요.",
+    "{m} 맛이 기대 이하였고 위생이 조금 걱정됐어요.",
+]
+SUFFIX = ["", " 다음에 또 들를게요.", " 주차는 조금 불편했어요.", " 점심시간엔 붐벼요.", " 사진보다 실물이 좋아요."]
+ADJECTIVES = ["배고픈", "행복한", "느긋한", "부지런한", "씩씩한", "조용한", "용감한", "다정한", "엉뚱한", "재빠른",
+              "푸근한", "깐깐한", "활발한", "차분한", "호기심많은", "든든한", "새벽의", "주말의", "퇴근길", "점심시간"]  # fmt: skip
+NOUNS = ["사자", "고양이", "여우", "곰", "토끼", "펭귄", "다람쥐", "수달", "고래", "참새",
+         "미식가", "탐험가", "요리사", "나그네", "산책자", "여행자", "맛객", "대식가", "소식가", "단골"]  # fmt: skip
+
+# ---------------------------------------------------------------------------
+# 데이터 모델
+# ---------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class Store:
+    id: int
+    region_id: int
+    sido_id: int
+    category_id: int
+
+
+@dataclass
+class Member:
+    id: int
+    tag: str
+    email: str
+    nickname: str
+    status: str  # ACTIVE | WITHDRAWN
+    created_at: datetime
+    withdrawn_at: Optional[datetime]
+    home_sido: int = 0
+    category_focus: int = 0
+    bias: float = 0.0
+
+
+@dataclass
+class Review:
+    id: int
+    member_id: int
+    store_id: int
+    rating: float
+    content: str
+    status: str  # VISIBLE | HIDDEN
+    created_at: datetime
+    menus: List[str] = field(default_factory=list)
+
+
+@dataclass
+class Follow:
+    follower_id: int
+    following_id: int
+    created_at: datetime
+
+
+@dataclass
+class Dataset:
+    members: List[Member]
+    reviews: List[Review]
+    follows: List[Follow]
+
+
+# ---------------------------------------------------------------------------
+# 지역 쿼터 (가게 선정)
+# ---------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class RegionStat:
+    region_id: int
+    sido_id: int
+    sido_name: str
+    store_count: int  # OPEN + 좌표 OK 가게 수
+
+
+def compute_quotas(regions: Sequence[RegionStat], hot_total: int) -> Dict[int, int]:
+    """리뷰가 몰리는 가게를 지역별로 몇 곳 뽑을지 정한다. 서울·경기·부산 등 큰 도시에 몰리고, 시도 안에서는 가게 수의 제곱근에 비례한다."""
+    sidos: Dict[int, List[RegionStat]] = {}
+    for r in regions:
+        sidos.setdefault(r.sido_id, []).append(r)
+
+    fixed: Dict[int, float] = {}
+    others: List[int] = []
+    for sido_id, rs in sidos.items():
+        name = rs[0].sido_name
+        weight = next((w for prefix, w in SIDO_WEIGHT_BY_PREFIX if name.startswith(prefix)), None)
+        if weight is None:
+            others.append(sido_id)
+        else:
+            fixed[sido_id] = weight
+    for sido_id in others:
+        fixed[sido_id] = OTHER_SIDO_TOTAL / max(1, len(others))
+    total_weight = sum(fixed.values()) or 1.0
+
+    quotas: Dict[int, int] = {}
+    for sido_id, rs in sidos.items():
+        sido_quota = hot_total * fixed[sido_id] / total_weight
+        shares = {r.region_id: math.sqrt(r.store_count) for r in rs}
+        share_sum = sum(shares.values()) or 1.0
+        for r in rs:
+            q = max(1, round(sido_quota * shares[r.region_id] / share_sum))
+            quotas[r.region_id] = min(q, r.store_count)
+    return quotas
+
+
+# ---------------------------------------------------------------------------
+# 데이터 생성 (순수 함수: DB 를 쓰지 않는다)
+# ---------------------------------------------------------------------------
+
+
+class _WeightedPool:
+    """가중치 누적합으로 가게를 뽑는 풀."""
+
+    def __init__(self, stores: List[Store], weights: List[float]) -> None:
+        self.stores = stores
+        self.cum = list(itertools.accumulate(weights))
+        self.total = self.cum[-1] if self.cum else 0.0
+
+    def pick(self, rng: random.Random) -> Store:
+        return self.stores[min(bisect.bisect_left(self.cum, rng.random() * self.total), len(self.stores) - 1)]
+
+    def __len__(self) -> int:
+        return len(self.stores)
+
+
+def _clamp_rating(x: float) -> float:
+    return round(min(5.0, max(1.0, x)) * 10) / 10
+
+
+def _pick_archetype(rng: random.Random) -> str:
+    r = rng.random()
+    acc = 0.0
+    for tag, share in ARCHETYPES:
+        acc += share
+        if r < acc:
+            return tag
+    return ARCHETYPES[-1][0]
+
+
+def _nickname(index: int) -> str:
+    return f"{ADJECTIVES[index % len(ADJECTIVES)]}{NOUNS[(index // len(ADJECTIVES)) % len(NOUNS)]}{index:05d}"
+
+
+def _email(index: int, tag: str) -> str:
+    return f"seed{index:05d}.{tag}@{EMAIL_DOMAIN}"
+
+
+def _content(rng: random.Random, rating: float, category_id: int, menus: List[str]) -> str:
+    templates = POSITIVE if rating >= 4.3 else NEUTRAL if rating >= 3.0 else NEGATIVE
+    menu = menus[0] if menus else rng.choice(CATEGORY_MENUS.get(category_id, CATEGORY_MENUS[9]))
+    return (rng.choice(templates).format(m=menu) + rng.choice(SUFFIX))[:1000]
+
+
+def _random_time(rng: random.Random, lo: datetime, hi: datetime) -> datetime:
+    """[lo, hi] 사이의 시각. 최근 7일에 8%, 8~30일에 17%가 몰리게 한다(트렌드·최근 리뷰용)."""
+    if hi <= lo:
+        return hi
+    r = rng.random()
+    if r < 0.08:
+        lo = max(lo, hi - timedelta(days=7))
+    elif r < 0.25:
+        lo = max(lo, hi - timedelta(days=30))
+    seconds = int((hi - lo).total_seconds())
+    return lo + timedelta(seconds=rng.randint(0, max(0, seconds)))
+
+
+def build_dataset(scale: Scale, stores: Sequence[Store], seed: int, anchor: datetime, id_base: Dict[str, int]) -> Dataset:
+    """가게 목록과 규모·시드로 회원·리뷰·팔로우를 만든다. 같은 입력이면 항상 같은 결과다."""
+    if not stores:
+        raise ValueError("리뷰를 달 가게가 없습니다")
+    rng = random.Random(seed)
+    stores = sorted(stores, key=lambda s: s.id)
+
+    # 가게 잠재 품질과 인기도(롱테일)
+    quality: Dict[int, float] = {s.id: min(4.8, max(2.0, rng.gauss(3.7, 0.55))) for s in stores}
+    order = list(stores)
+    rng.shuffle(order)
+    popularity = {s.id: (rank + 1) ** -POPULARITY_EXPONENT for rank, s in enumerate(order)}
+
+    by_sido: Dict[int, List[Store]] = {}
+    for s in stores:
+        by_sido.setdefault(s.sido_id, []).append(s)
+    sido_ids = sorted(by_sido)
+    sido_weights = [len(by_sido[i]) for i in sido_ids]
+    sido_categories = {i: sorted({s.category_id for s in by_sido[i]}) for i in sido_ids}
+    all_pool = _WeightedPool(list(stores), [popularity[s.id] for s in stores])
+    pools: Dict[Tuple[int, int], _WeightedPool] = {}
+
+    def pool_for(sido_id: int, category_id: int) -> _WeightedPool:
+        """(시도, 카테고리) 풀. 카테고리 0 은 시도 전체. 가게가 너무 적으면 시도 전체로 넓힌다."""
+        key = (sido_id, category_id)
+        if key not in pools:
+            candidates = [s for s in by_sido[sido_id] if category_id == 0 or s.category_id == category_id]
+            if len(candidates) < 5:
+                candidates = by_sido[sido_id]
+            pools[key] = _WeightedPool(candidates, [popularity[s.id] for s in candidates])
+        return pools[key]
+
+    members: List[Member] = []
+    next_member = id_base["member"]
+    next_index = 1
+
+    def add_member(tag: str, created_at: datetime, status: str = "ACTIVE") -> Member:
+        nonlocal next_member, next_index
+        withdrawn = anchor - timedelta(days=rng.randint(1, 30)) if status == "WITHDRAWN" else None
+        m = Member(next_member, tag, _email(next_index, tag), _nickname(next_index), status, created_at, withdrawn)
+        next_member += 1
+        next_index += 1
+        members.append(m)
+        return m
+
+    # 일반 회원
+    for _ in range(scale.members):
+        tag = _pick_archetype(rng)
+        days = rng.randint(300, 540) if tag == "inf" else rng.randint(30, 540)
+        joined = anchor - timedelta(days=days, seconds=rng.randint(0, 86399))
+        withdrawn = tag != "lur" and rng.random() < WITHDRAWN_RATE
+        m = add_member(tag, joined, "WITHDRAWN" if withdrawn else "ACTIVE")
+        m.home_sido = rng.choices(sido_ids, weights=sido_weights)[0]
+        m.category_focus = rng.choice(sido_categories[m.home_sido])
+        m.bias = BIAS.get(tag, 0.0) + (rng.gauss(0, 0.15) if tag in ("nor", "new") else 0.0)
+
+    reviews: List[Review] = []
+    next_review = id_base["review"]
+    taken: set = set()
+
+    def add_review(member: Member, store: Store, rating: float, at: datetime, status: str = "VISIBLE") -> None:
+        nonlocal next_review
+        menus: List[str] = []
+        if rng.random() < MENU_RATE:
+            menus = rng.sample(CATEGORY_MENUS.get(store.category_id, CATEGORY_MENUS[9]), rng.randint(1, 2))
+        reviews.append(Review(next_review, member.id, store.id, rating, _content(rng, rating, store.category_id, menus),
+                              status, at, menus))
+        next_review += 1
+        taken.add((member.id, store.id))
+
+    organic = list(members)
+    for m in organic:
+        lo_n, hi_n = REVIEW_COUNT_RANGE[m.tag]
+        want = rng.randint(lo_n, hi_n) if hi_n else 0
+        attempts = 0
+        made = 0
+        while made < want and attempts < want * 6 + 10:
+            attempts += 1
+            if m.tag == "exp" and rng.random() < 0.8:
+                pool = pool_for(m.home_sido, m.category_focus)
+            elif rng.random() < LOCAL_SHARE:
+                pool = pool_for(m.home_sido, 0)
+            else:
+                pool = all_pool
+            store = pool.pick(rng)
+            if (m.id, store.id) in taken:
+                continue
+            if m.tag == "fiv":
+                rating = 5.0
+            else:
+                rating = _clamp_rating(quality[store.id] + m.bias + rng.gauss(0, NOISE[m.tag]))
+            at = _random_time(rng, m.created_at + timedelta(hours=1), m.withdrawn_at or anchor)
+            status = "HIDDEN" if rng.random() < HIDDEN_REVIEW_RATE else "VISIBLE"
+            add_review(m, store, rating, at, status)
+            made += 1
+
+    # 이벤트성 몰림: 신규 계정이 한 가게에 3일 안에 고득점 리뷰를 단다
+    event_targets = rng.sample(order, min(scale.event_stores, len(order)))
+    for store in event_targets:
+        start = anchor - timedelta(days=rng.randint(5, 25), hours=rng.randint(0, 23))
+        for _ in range(EVENT_ACCOUNTS_PER_STORE):
+            at = start + timedelta(seconds=rng.randint(0, int(2.5 * 86400)))
+            joined = at - timedelta(days=rng.randint(0, 2), hours=rng.randint(1, 12))
+            acct = add_member("evt", joined)
+            acct.home_sido = store.sido_id
+            add_review(acct, store, rng.choice([4.8, 4.9, 5.0]), at)
+
+    # 팔로우: 영향력·전문가에게 몰린다. 눈팅 회원은 팔로우만 한다
+    follows: List[Follow] = []
+    targets = [m for m in organic if m.status == "ACTIVE" and m.tag != "lur"]
+    t_weights: List[float] = []
+    inf_rank = 0
+    for m in targets:
+        if m.tag == "inf":
+            inf_rank += 1
+            t_weights.append(40.0 * inf_rank**-0.5)
+        elif m.tag == "exp":
+            t_weights.append(8.0)
+        else:
+            t_weights.append(1.0)
+    t_cum = list(itertools.accumulate(t_weights))
+    for m in organic:
+        want = rng.randint(3, 30) if m.tag == "lur" else rng.randint(0, 25)
+        chosen: set = set()
+        for _ in range(want * 3):
+            if len(chosen) >= want or not t_cum:
+                break
+            target = targets[min(bisect.bisect_left(t_cum, rng.random() * t_cum[-1]), len(targets) - 1)]
+            if target.id == m.id or target.id in chosen:
+                continue
+            chosen.add(target.id)
+            lo = max(m.created_at, target.created_at)
+            follows.append(Follow(m.id, target.id, _random_time(rng, lo, anchor)))
+
+    return Dataset(members, reviews, follows)
+
+
+# ---------------------------------------------------------------------------
+# SQL 생성
+# ---------------------------------------------------------------------------
+
+
+def sql_str(value: str) -> str:
+    """MySQL 문자열 리터럴. 따옴표와 역슬래시를 이스케이프한다."""
+    return "'" + value.replace("\\", "\\\\").replace("'", "''") + "'"
+
+
+def _dt(value: datetime) -> str:
+    return "'" + value.strftime("%Y-%m-%d %H:%M:%S") + "'"
+
+
+def _chunks(rows: List[str], size: int = INSERT_CHUNK) -> Iterable[List[str]]:
+    for i in range(0, len(rows), size):
+        yield rows[i : i + size]
+
+
+def to_sql(data: Dataset) -> str:
+    """한 트랜잭션으로 member → review → review_menu → member_follow 를 넣는 SQL."""
+    out: List[str] = ["SET NAMES utf8mb4;", "SET autocommit = 0;", "START TRANSACTION;"]
+
+    rows = [
+        f"({m.id}, {sql_str(m.email)}, NULL, {sql_str(m.nickname)}, 'USER', '{m.status}', {_dt(m.created_at)}, "
+        f"{_dt(m.created_at)}, {_dt(m.withdrawn_at) if m.withdrawn_at else 'NULL'})"
+        for m in data.members
+    ]
+    for chunk in _chunks(rows):
+        out.append("INSERT INTO member (id, email, password_hash, nickname, role, status, created_at, updated_at, "
+                   "withdrawn_at) VALUES\n" + ",\n".join(chunk) + ";")
+
+    rows = [
+        f"({r.id}, {r.member_id}, {r.store_id}, {r.rating:.1f}, {sql_str(r.content)}, 'GPS', '{r.status}', "
+        f"{_dt(r.created_at)}, {_dt(r.created_at)})"
+        for r in data.reviews
+    ]
+    for chunk in _chunks(rows):
+        out.append("INSERT INTO review (id, member_id, store_id, rating, content, location_verified_by, status, "
+                   "created_at, updated_at) VALUES\n" + ",\n".join(chunk) + ";")
+
+    rows = [f"({r.id}, {sql_str(menu)})" for r in data.reviews for menu in r.menus]
+    for chunk in _chunks(rows):
+        out.append("INSERT INTO review_menu (review_id, menu_name) VALUES\n" + ",\n".join(chunk) + ";")
+
+    rows = [f"({f.follower_id}, {f.following_id}, {_dt(f.created_at)})" for f in data.follows]
+    for chunk in _chunks(rows):
+        out.append("INSERT INTO member_follow (follower_id, following_id, created_at) VALUES\n"
+                   + ",\n".join(chunk) + ";")
+
+    out.append("COMMIT;")
+    return "\n".join(out) + "\n"
+
+
+def reset_sql() -> str:
+    """시드 회원과 그 하위 행만 FK 순서대로 지운다. 실제 가입자 행은 건드리지 않는다."""
+    ids = f"(SELECT id FROM member WHERE email LIKE '{EMAIL_PATTERN}')"
+    stmts = ["SET autocommit = 0;", "START TRANSACTION;"]
+    for table, column in [
+        ("reviewer_stat", "member_id"), ("reviewer_expertise", "member_id"), ("review_bookmark", "member_id"),
+        ("review_like", "member_id"), ("review_photo", "member_id"), ("review_report", "reporter_id"),
+        ("member_pin_color", "member_id"), ("menu_favorite", "member_id"), ("recent_view", "member_id"),
+        ("search_history", "member_id"), ("wish", "member_id"), ("refresh_token", "member_id"),
+        ("social_account", "member_id"), ("member_sanction", "member_id"), ("store_report", "member_id"),
+        ("member_follow", "follower_id"), ("member_follow", "following_id"),
+        ("review", "member_id"),  # review_menu·review_weight 등은 ON DELETE CASCADE
+    ]:  # fmt: skip
+        stmts.append(f"DELETE FROM {table} WHERE {column} IN {ids};")
+    stmts.append(f"DELETE FROM member WHERE email LIKE '{EMAIL_PATTERN}';")
+    stmts.append("COMMIT;")
+    return "\n".join(stmts) + "\n"
+
+
+# ---------------------------------------------------------------------------
+# DB 접근 (docker exec mysql)
+# ---------------------------------------------------------------------------
+
+
+class Db:
+    def __init__(self, container: str) -> None:
+        self.container = container
+
+    def _cmd(self, batch: bool) -> List[str]:
+        flags = "-N -B" if batch else "-t"
+        script = f'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" --default-character-set=utf8mb4 {flags} bite'
+        return ["docker", "exec", "-i", self.container, "sh", "-c", script]
+
+    def _run(self, sql: str, batch: bool, stdin_path: Optional[Path] = None) -> str:
+        try:
+            if stdin_path is not None:
+                with open(stdin_path, "rb") as fh:
+                    proc = subprocess.run(self._cmd(batch), stdin=fh, capture_output=True)
+            else:
+                proc = subprocess.run(self._cmd(batch), input=sql.encode("utf-8"), capture_output=True)
+        except FileNotFoundError:
+            sys.exit("[오류] docker 명령을 찾을 수 없습니다. docker 가 설치·실행 중인지 확인하세요.")
+        err = "\n".join(
+            line for line in proc.stderr.decode("utf-8", "replace").splitlines() if "Using a password" not in line
+        )
+        if proc.returncode != 0:
+            sys.exit(f"[오류] MySQL 실행 실패 (컨테이너 {self.container}가 떠 있는지 확인):\n{err}")
+        return proc.stdout.decode("utf-8", "replace")
+
+    def rows(self, sql: str) -> List[List[str]]:
+        """결과를 탭으로 나눈 행 목록(헤더 없음)."""
+        text = self._run(sql, batch=True)
+        return [line.split("\t") for line in text.splitlines() if line.strip()]
+
+    def scalar(self, sql: str) -> str:
+        result = self.rows(sql)
+        return result[0][0] if result else ""
+
+    def execute_file(self, path: Path) -> None:
+        self._run("", batch=True, stdin_path=path)
+
+    def execute(self, sql: str) -> None:
+        self._run(sql, batch=True)
+
+    def table(self, sql: str) -> str:
+        return self._run(sql, batch=False)
+
+
+def load_regions(db: Db) -> List[RegionStat]:
+    rows = db.rows(
+        "SELECT r.id, r.parent_id, p.name, COUNT(*) FROM store s JOIN region r ON r.id = s.region_id "
+        "JOIN region p ON p.id = r.parent_id WHERE s.status = 'OPEN' AND s.geocode_status = 'OK' "
+        "AND r.level = 'SIGUNGU' GROUP BY r.id, r.parent_id, p.name"
+    )
+    return [RegionStat(int(r[0]), int(r[1]), r[2], int(r[3])) for r in rows]
+
+
+def load_hot_stores(db: Db, quotas: Dict[int, int], seed: int) -> List[Store]:
+    case = " ".join(f"WHEN {rid} THEN {q}" for rid, q in sorted(quotas.items()))
+    rows = db.rows(
+        "SELECT id, region_id, sido_id, category_id FROM ("
+        "SELECT s.id, s.region_id, r.parent_id AS sido_id, s.category_id, "
+        f"ROW_NUMBER() OVER (PARTITION BY s.region_id ORDER BY CRC32(CONCAT(s.id, '-', {int(seed)}))) AS rn "
+        "FROM store s JOIN region r ON r.id = s.region_id "
+        "WHERE s.status = 'OPEN' AND s.geocode_status = 'OK' AND r.level = 'SIGUNGU') t "
+        f"WHERE rn <= CASE region_id {case} ELSE 0 END"
+    )
+    return [Store(int(r[0]), int(r[1]), int(r[2]), int(r[3])) for r in rows]
+
+
+# ---------------------------------------------------------------------------
+# 명령
+# ---------------------------------------------------------------------------
+
+
+def seed_count(db: Db) -> int:
+    return int(db.scalar(f"SELECT COUNT(*) FROM member WHERE email LIKE '{EMAIL_PATTERN}'") or 0)
+
+
+def parse_anchor(value: Optional[str]) -> datetime:
+    """기준 시각. 날짜를 주면 그날 23:59:59(오늘이면 지금까지), 안 주면 지금. 미래 시각의 리뷰는 만들지 않는다."""
+    now = datetime.now().replace(microsecond=0)
+    if not value:
+        return now
+    day = date.fromisoformat(value)
+    return min(datetime.combine(day, time(23, 59, 59)), now)
+
+
+def cmd_seed(args: argparse.Namespace) -> None:
+    db = Db(args.container)
+    scale = SCALES[args.scale]
+    print(f"대상 컨테이너: {args.container} / DB: {db.scalar('SELECT DATABASE()')}")
+    existing = seed_count(db)
+    if existing:
+        sys.exit(f"[중단] 이미 시드 회원이 {existing}명 있습니다. 먼저 `reset` 을 실행하세요.")
+
+    regions = load_regions(db)
+    quotas = compute_quotas(regions, scale.hot_stores)
+    stores = load_hot_stores(db, quotas, args.seed)
+    print(f"리뷰가 몰릴 가게 {len(stores)}곳 선정 (목표 {scale.hot_stores}, 지역 {len(quotas)}곳)")
+
+    id_base = {
+        "member": int(db.scalar("SELECT COALESCE(MAX(id), 0) + 1 FROM member")),
+        "review": int(db.scalar("SELECT COALESCE(MAX(id), 0) + 1 FROM review")),
+    }
+    anchor = parse_anchor(args.anchor_date)
+    data = build_dataset(scale, stores, args.seed, anchor, id_base)
+    print(f"생성: 회원 {len(data.members)}, 리뷰 {len(data.reviews)}, 메뉴 "
+          f"{sum(len(r.menus) for r in data.reviews)}, 팔로우 {len(data.follows)} (기준 시각 {anchor})")
+
+    OUT_DIR.mkdir(parents=True, exist_ok=True)
+    path = OUT_DIR / f"seed_{args.scale}_{args.seed}.sql"
+    path.write_text(to_sql(data), encoding="utf-8")
+    print(f"SQL 파일: {path} ({path.stat().st_size // 1024:,} KB)")
+    if args.dry_run:
+        print("--dry-run 이라 DB 에는 넣지 않았습니다.")
+        return
+    db.execute_file(path)
+    print(f"적재 완료. 확인: python3 scripts/seed_dummy.py verify")
+
+
+def cmd_reset(args: argparse.Namespace) -> None:
+    db = Db(args.container)
+    existing = seed_count(db)
+    print(f"대상 컨테이너: {args.container} / 시드 회원 {existing}명 삭제")
+    if existing:
+        db.execute(reset_sql())
+    print("삭제 완료. (점수 배치를 다시 돌리면 남은 store_score 가 정리됩니다)")
+
+
+def cmd_verify(args: argparse.Namespace) -> None:
+    db = Db(args.container)
+    seed = f"m.email LIKE '{EMAIL_PATTERN}'"
+    tag = "SUBSTRING_INDEX(SUBSTRING_INDEX(m.email, '@', 1), '.', -1)"
+    print(f"== 시드 규모 (컨테이너 {args.container})")
+    print(db.table(
+        f"SELECT (SELECT COUNT(*) FROM member m WHERE {seed}) AS members, "
+        f"(SELECT COUNT(*) FROM member m WHERE {seed} AND m.status = 'WITHDRAWN') AS withdrawn, "
+        f"(SELECT COUNT(*) FROM review r JOIN member m ON m.id = r.member_id WHERE {seed}) AS reviews, "
+        f"(SELECT COUNT(*) FROM review r JOIN member m ON m.id = r.member_id WHERE {seed} AND r.status = 'HIDDEN') "
+        f"AS hidden, (SELECT COUNT(*) FROM member_follow f JOIN member m ON m.id = f.follower_id WHERE {seed}) "
+        "AS follows"))
+    print("== 유형별 회원·리뷰·평균 별점")
+    print(db.table(
+        f"SELECT {tag} AS tag, COUNT(DISTINCT m.id) AS members, COUNT(r.id) AS reviews, "
+        "ROUND(AVG(r.rating), 2) AS avg_rating FROM member m LEFT JOIN review r ON r.member_id = m.id "
+        f"AND r.status = 'VISIBLE' WHERE {seed} GROUP BY tag ORDER BY members DESC"))
+    print("== 별점 분포(반영 리뷰, 0.5점 단위)")
+    print(db.table(
+        "SELECT FLOOR(r.rating * 2) / 2 AS bucket, COUNT(*) AS n FROM review r JOIN member m ON m.id = r.member_id "
+        f"WHERE {seed} AND r.status = 'VISIBLE' AND m.status = 'ACTIVE' GROUP BY bucket ORDER BY bucket"))
+    print("== 랭킹 후보 가게(반영 리뷰 10건 이상, 리뷰어 8명 이상) - 시도별")
+    print(db.table(
+        "SELECT p.name AS sido, COUNT(*) AS candidates FROM (SELECT r.store_id, COUNT(*) AS n FROM review r "
+        "JOIN member m ON m.id = r.member_id WHERE r.status = 'VISIBLE' AND m.status = 'ACTIVE' GROUP BY r.store_id "
+        "HAVING n >= 10) c JOIN store s ON s.id = c.store_id JOIN region g ON g.id = s.region_id "
+        "JOIN region p ON p.id = g.parent_id GROUP BY p.name ORDER BY candidates DESC"))
+    scored = int(db.scalar(
+        "SELECT COUNT(*) FROM review_weight w JOIN review r ON r.id = w.review_id JOIN member m ON m.id = r.member_id "
+        f"WHERE {seed}") or 0)
+    if not scored:
+        print("== 배치 결과: 아직 없음 (review_weight 가 비어 있음)")
+        return
+    print("== 배치 결과: 유형별 평균 반영 가중치·보정폭 (보정 별점 - 원래 별점)")
+    print(db.table(
+        f"SELECT {tag} AS tag, COUNT(*) AS reviews, ROUND(AVG(w.weight), 3) AS avg_weight, "
+        "ROUND(AVG(w.adjusted_rating - r.rating), 3) AS avg_adjust, ROUND(AVG(w.burst_factor), 3) AS avg_burst "
+        "FROM review_weight w JOIN review r ON r.id = w.review_id JOIN member m ON m.id = r.member_id "
+        f"WHERE {seed} GROUP BY tag ORDER BY avg_weight DESC"))
+    print("== 배치 결과: 이벤트 몰림 가게의 가중 평점 vs 단순 평균")
+    print(db.table(
+        "SELECT s.id AS store_id, ss.review_count, ROUND(AVG(r.rating), 3) AS raw_avg, ss.weighted_score "
+        "FROM store_score ss JOIN store s ON s.id = ss.store_id JOIN review r ON r.store_id = s.id "
+        "AND r.status = 'VISIBLE' WHERE s.id IN (SELECT r2.store_id FROM review r2 JOIN member m ON m.id = r2.member_id "
+        f"WHERE {seed} AND {tag} = 'evt') GROUP BY s.id, ss.review_count, ss.weighted_score "
+        "ORDER BY ss.review_count DESC LIMIT 10"))
+
+
+# ---------------------------------------------------------------------------
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(description="로컬 개발용 더미 리뷰 데이터 적재 도구 (docker bite-mysql 전용)")
+    parser.add_argument("--container", default="bite-mysql", help="MySQL docker 컨테이너 이름")
+    sub = parser.add_subparsers(dest="command")
+
+    p = sub.add_parser("seed", help="더미 데이터를 만들어 적재(기본 명령)")
+    p.add_argument("--scale", choices=sorted(SCALES), default="medium")
+    p.add_argument("--seed", type=int, default=DEFAULT_SEED, help="난수 시드(같으면 같은 결과)")
+    p.add_argument("--anchor-date", help="기준 날짜(YYYY-MM-DD). 기본은 지금")
+    p.add_argument("--dry-run", action="store_true", help="SQL 파일만 만들고 DB 에는 넣지 않음")
+    p.set_defaults(func=cmd_seed)
+
+    sub.add_parser("reset", help="시드 회원과 하위 데이터 삭제").set_defaults(func=cmd_reset)
+    sub.add_parser("verify", help="분포·랭킹 후보·배치 결과 요약").set_defaults(func=cmd_verify)
+    return parser
+
+
+def main(argv: Optional[Sequence[str]] = None) -> None:
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    if not getattr(args, "func", None):
+        args = parser.parse_args(["seed", *(argv if argv is not None else sys.argv[1:])])
+    args.func(args)
+
+
+if __name__ == "__main__":
+    main()
