@@ -78,6 +78,21 @@ public class RegionService {
 		return Map.copyOf(index);
 	}
 
+	/**
+	 * 지역 ID 가 지역 트리(전국·시도·시군구)에 있는지 확인한다. 가게 목록 필터의 regionId 검증이 쓴다. FUNC-STORE-004
+	 * null 이나 없는 ID 는 false 다.
+	 */
+	public boolean existsRegion(Integer regionId) {
+		if (regionId == null) {
+			return false;
+		}
+		return getRegionTree().items().stream().anyMatch(node -> contains(node, regionId));
+	}
+
+	private boolean contains(CommonRegionNode node, int regionId) {
+		return node.regionId() == regionId || node.children().stream().anyMatch(child -> contains(child, regionId));
+	}
+
 	/** 지역 캐시를 비운다. 다음 조회 때 DB에서 다시 읽는다 (가게 동기화 시작 시 호출) */
 	@CacheEvict(cacheNames = {"regionTree", "sigunguIndex"}, allEntries = true)
 	public void evictCache() {

@@ -52,6 +52,35 @@ class CommonTreeServiceTest {
 	}
 
 	@Test
+	@DisplayName("기본·특화 카테고리 판별: 기본은 기본만, 특화는 특화만 true 이고 없는 ID·null 은 false")
+	void baseAndSpecialtyCategoryChecks() {
+		List<CommonCategoryRow> rows = new ArrayList<>(CommonTestFixtures.baseCategories());
+		rows.add(CommonTestFixtures.category(21, "라멘", "SPECIALTY", 3, 1));
+		CategoryService service = new CategoryService(() -> rows);
+
+		assertThat(service.isBaseCategory(3)).isTrue();
+		assertThat(service.isBaseCategory(21)).isFalse();
+		assertThat(service.isBaseCategory(999)).isFalse();
+		assertThat(service.isBaseCategory(null)).isFalse();
+		assertThat(service.isSpecialtyCategory(21)).isTrue();
+		assertThat(service.isSpecialtyCategory(3)).isFalse();
+		assertThat(service.isSpecialtyCategory(999)).isFalse();
+		assertThat(service.isSpecialtyCategory(null)).isFalse();
+	}
+
+	@Test
+	@DisplayName("지역 존재 확인: 전국·시도·시군구는 true, 없는 ID·null 은 false")
+	void existsRegionChecks() {
+		RegionService service = new RegionService(CommonTestFixtures::regions);
+
+		assertThat(service.existsRegion(1)).isTrue();
+		assertThat(service.existsRegion(10)).isTrue();
+		assertThat(service.existsRegion(100)).isTrue();
+		assertThat(service.existsRegion(999)).isFalse();
+		assertThat(service.existsRegion(null)).isFalse();
+	}
+
+	@Test
 	@DisplayName("지역 트리: 전국 1개 아래 시도, 그 아래 시군구가 이름 가나다순이다")
 	void regionTreeSortedByName() {
 		RegionService service = new RegionService(CommonTestFixtures::regions);
