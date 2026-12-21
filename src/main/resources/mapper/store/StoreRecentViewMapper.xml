@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.suseong01.bite.domain.store.mapper.StoreRecentViewMapper">
+
+    <!-- FUNC-STORE-008: PK(member_id, store_id) 로 같은 가게는 시각만 갱신 -->
+    <insert id="upsert">
+        INSERT INTO recent_view (member_id, store_id, viewed_at)
+        VALUES (#{memberId}, #{storeId}, NOW())
+        ON DUPLICATE KEY UPDATE viewed_at = NOW()
+    </insert>
+
+    <!--
+      FUNC-STORE-008: 회원별 최신 N개만 남긴다. MySQL 은 같은 테이블을 지우면서 LIMIT 서브쿼리로 읽을 수 없어
+      파생 테이블로 한 번 감싼다. viewed_at 은 초 단위라 같은 시각이면 방금 본 가게를 먼저 남기고(그래서 새로 본 가게가
+      지워지지 않는다), 그다음은 store_id 가 큰 쪽을 남긴다.
+    -->
+    <delete id="deleteOlderThanLatest">
+        DELETE FROM recent_view
+        WHERE member_id = #{memberId}
+          AND store_id NOT IN (
+            SELECT store_id FROM (
+                SELECT store_id
+                FROM recent_view
+                WHERE member_id = #{memberId}
+                ORDER BY viewed_at DESC, (store_id = #{storeId}) DESC, store_id DESC
+                LIMIT #{keep}
+            ) latest
+        )
+    </delete>
+
+    <select id="countByMember" resultType="int">
+        SELECT COUNT(*) FROM recent_view WHERE member_id = #{memberId}
+    </select>
+
+</mapper>
