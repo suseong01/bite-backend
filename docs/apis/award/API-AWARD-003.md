@@ -79,7 +79,6 @@ GET /api/bite100/selections?year=2026&regionId=2&categoryId=3&page=0&size=20
           "roadAddress": "서울 마포구 와우산로 00",
           "thumbnailUrl": null,
           "weightedScore": 4.312,
-          "rawAvg": 4.105,
           "reviewCount": 57,
           "status": "OPEN",
           "badges": { "ranking": { "regionName": "마포구", "categoryName": "일식", "rank": 2 }, "bite100": [ { "year": 2026, "regionName": "서울특별시", "categoryName": "일식", "consecutiveYears": 2 } ], "awards": [] }

@@ -32,7 +32,7 @@
 | `minReviews` | Query | Number | X | 0 이상 정수 | 최소 리뷰 수 |
 | `keyword` | Query | String | X | 앞뒤 공백 제거 후 1~100자 | 가게 이름 부분 일치 |
 | `award` | Query | String (Enum) | X | `MICHELIN`, `BLUE_RIBBON` | 해당 외부 수상 이력이 있는 가게만 |
-| `sort` | Query | String | X | `weightedScore`, `rawAvg`, `reviewCount`, `createdAt`  • `,asc` 또는 `,desc`. 기본 `weightedScore,desc` | 정렬. 같은 값이면 `storeId` 내림차순 |
+| `sort` | Query | String | X | `weightedScore`, `reviewCount`, `createdAt`  • `,asc` 또는 `,desc`. 기본 `weightedScore,desc` | 정렬. 같은 값이면 `storeId` 내림차순 |
 | `page` | Query | Number | X | 0 이상, 기본 0 | 페이지 번호 |
 | `size` | Query | Number | X | 1~50, 기본 20 | 페이지 크기 |
 
@@ -68,8 +68,7 @@ GET /api/stores?regionId=10&categoryId=3&specialtyId=21&ratingMin=4.0&sort=weigh
 | `regionName` | String | O | 구 이름 | `region.name` |
 | `roadAddress` | String | X | 도로명 주소 | `store.road_address` |
 | `thumbnailUrl` | String | X | 대표 사진(가장 최근 공개 리뷰의 첫 사진). 없으면 `null` | `review_photo.image_key` |
-| `weightedScore` | Number | X | 가중 평점, 소수 셋째 자리. 리뷰가 없으면 `null` | `store_score.weighted_score` |
-| `rawAvg` | Number | X | 단순 평균, 소수 셋째 자리. 리뷰가 없으면 `null` | `store_score.raw_avg` |
+| `weightedScore` | Number | X | 가중 평점, 소수 셋째 자리. 반영 리뷰 5건 미만이면 가중하지 않은 별점 평균 값. 리뷰가 없으면 `null` | `store_score.weighted_score` |
 | `reviewCount` | Number | O | 배치 기준 리뷰 수 | `store_score.review_count` |
 | `status` | String (Enum) | O | `OPEN`, `SUSPENDED`, `CLOSED`. 이 API는 `OPEN` 또는 `SUSPENDED`(휴업, 화면은 "휴업 중" 표시) | `store.status` |
 | `badges` | Object | O | 배지 묶음. 아래 표 | - |
@@ -101,7 +100,6 @@ GET /api/stores?regionId=10&categoryId=3&specialtyId=21&ratingMin=4.0&sort=weigh
         "roadAddress": "서울 마포구 와우산로 00",
         "thumbnailUrl": "https://cdn.bite.example/reviews/88/1.webp",
         "weightedScore": 4.312,
-        "rawAvg": 4.105,
         "reviewCount": 57,
         "status": "OPEN",
         "badges": {

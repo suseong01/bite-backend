@@ -90,7 +90,6 @@ GET /api/rankings/trend?regionId=15
           "roadAddress": "서울 마포구 와우산로 00",
           "thumbnailUrl": null,
           "weightedScore": 4.312,
-          "rawAvg": 4.105,
           "reviewCount": 57,
           "status": "OPEN",
           "badges": { "ranking": { "regionName": "마포구", "categoryName": "일식", "rank": 2 }, "bite100": [], "awards": [] }
@@ -110,7 +109,6 @@ GET /api/rankings/trend?regionId=15
           "roadAddress": "서울 마포구 동교로 00",
           "thumbnailUrl": "https://cdn.bite.example/reviews/2026/12/c9.webp",
           "weightedScore": 3.981,
-          "rawAvg": 4.020,
           "reviewCount": 9,
           "status": "OPEN",
           "badges": { "ranking": null, "bite100": [], "awards": [] }

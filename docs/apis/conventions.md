@@ -28,7 +28,7 @@
 | 시각 | ISO 8601 + 오프셋(한국 시간 `+09:00`), Java `OffsetDateTime` | `"2026-12-06T16:10:02+09:00"` |
 | 날짜 | `yyyy-MM-dd`, Java `LocalDate` | `"2026-12-06"` |
 | 별점(`rating`) | 숫자, 0.1 단위 | `4.5` |
-| 계산 점수(`weightedScore`, `rawAvg`) | 숫자, 소수 셋째 자리까지 보낸다. 화면에서 반올림해 표시한다 | `4.312` |
+| 계산 점수(`weightedScore`) | 숫자, 소수 셋째 자리까지 보낸다. 화면에서 반올림해 표시한다 | `4.312` |
 | 내 평균(`myAvg`) | 숫자, 소수 둘째 자리 | `3.54` |
 | 위도·경도 | 숫자(WGS84), 소수 7자리까지 | `37.5563000` |
 | 이미지 | 응답에는 전체 URL을 준다. DB에는 S3 파일 경로(키)만 저장하고 응답할 때 도메인을 붙인다 | `"https://.../reviews/880/1.webp"` |
@@ -68,8 +68,7 @@
 | `regionName` | String | O | 지역 이름. 서울은 가게가 속한 구, 그 외는 가게가 속한 시군구의 상위 시도(예: 해운대구 → 부산광역시, 수원시 → 경기도) | `region.name` (서울은 `store.region_id`의 행, 그 외는 그 행의 `parent_id`가 가리키는 시도 행) |
 | `roadAddress` | String | X | 도로명 주소 | `store.road_address` |
 | `thumbnailUrl` | String | X | 대표 사진. 가게의 공개(VISIBLE) 리뷰에 붙은 사진 중 가장 최근 것, 없으면 `null`. DB의 키에 도메인을 붙여 전체 URL로 준다 | `review_photo.image_key` |
-| `weightedScore` | Number | X | 가중 평점. 리뷰가 없거나 배치 전이면 `null` | `store_score.weighted_score` |
-| `rawAvg` | Number | X | 단순 평균. 없으면 `null` | `store_score.raw_avg` |
+| `weightedScore` | Number | X | 가중 평점. 반영 리뷰 5건 미만이면 가중하지 않은 별점 평균 값. 리뷰가 없거나 배치 전이면 `null` | `store_score.weighted_score` |
 | `reviewCount` | Number | O | 리뷰 수 | `store_score.review_count` |
 | `status` | String (Enum) | O | `OPEN`, `SUSPENDED`(휴업), `CLOSED` | `store.status` |
 | `badges` | Object | O | 랭킹·BITE 100·수상 뱃지. 아래 표 | `ranking`, `bite100_award`, `store_award` |

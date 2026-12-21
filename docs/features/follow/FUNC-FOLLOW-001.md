@@ -5,7 +5,7 @@
 | 도메인 | FOLLOW |
 | 기능 유형 | 사용자 실행 |
 | 실행 주체 | 회원 |
-| 기능 목적 | 회원이 관심 있는 리뷰어를 팔로우하거나 취소한다. 팔로우 관계는 `member_follow` 한 행으로 저장되며, 팔로워 수는 다음 날 배치에서 리뷰어 가중치(팔로워 보정 1.0~1.5)에 반영되어 가게 가중 평점에 영향을 준다. 팔로우 목록 화면과 닉네임 검색 결과의 버튼이 같은 API를 쓴다. |
+| 기능 목적 | 회원이 관심 있는 리뷰어를 팔로우하거나 취소한다. 팔로우 관계는 `member_follow` 한 행으로 저장되며, 팔로워 수는 다음 날 배치에서 리뷰어 가중치(팔로워 보정 1.0~1.2, 작성 리뷰가 1건 이상인 팔로워만 세고 리뷰가 적은 리뷰어는 거의 반영하지 않음)에 반영되어 가게 가중 평점에 영향을 준다. 팔로우 목록 화면과 닉네임 검색 결과의 버튼이 같은 API를 쓴다. |
 | 연결 API | [API-FOLLOW-001](../../apis/follow/API-FOLLOW-001.md), [API-FOLLOW-002](../../apis/follow/API-FOLLOW-002.md) |
 
 ## 실행 조건
@@ -42,7 +42,7 @@
 - 쓰기: `member_follow`(PK `follower_id, following_id`, `created_at`). CHECK `follower_id <> following_id`.
 - 갱신·수정 개념이 없다(행이 있거나 없거나).
 - 탈퇴 시 팔로우 행은 지우지 않고 남기며, 모든 조회·집계에서 `member.status=ACTIVE` 조건으로 뺀다([FUNC-AUTH-011](../auth/FUNC-AUTH-011.md)).
-- 팔로워 수는 저장하지 않고 배치가 `member_follow`에서 세어 `reviewer_stat.follower_count`·`follower_factor`로 저장한다.
+- 팔로워 수는 저장하지 않고 배치가 `member_follow`에서 세어 `reviewer_stat.follower_count`·`follower_factor`로 저장한다. 팔로워가 ACTIVE이고 작성 리뷰가 1건 이상인 경우만 센다(리뷰 없는 계정의 팔로우는 제외).
 
 ## 권한 및 UI 처리
 - 로그인 회원만 실행한다. 내 팔로우 관계만 바꿀 수 있다(요청 body로 follower를 받지 않음).
@@ -64,7 +64,7 @@
 - AC-FOLLOW-001-02: 본인 팔로우는 `SELF_FOLLOW`, 탈퇴·없는 회원은 `MEMBER_NOT_FOUND`다.
 - AC-FOLLOW-001-03: 같은 대상에 팔로우를 두 번(동시 포함) 보내도 행은 하나이고 두 요청 모두 성공한다.
 - AC-FOLLOW-001-04: 팔로우 중이 아닌 대상에 언팔로우를 보내도 성공한다.
-- AC-FOLLOW-001-05: 팔로우·언팔로우 결과는 다음 날 배치 후 대상의 팔로워 보정에 반영된다.
+- AC-FOLLOW-001-05: 팔로우·언팔로우 결과는 다음 날 배치 후 대상의 팔로워 보정에 반영된다. 작성 리뷰가 없는 회원의 팔로우는 팔로워 수에 세지 않는다.
 
 ## 제외 범위
 - 팔로우 알림

@@ -65,11 +65,9 @@
 
 | 필드 | 타입 | 설명 | ERD |
 | --- | --- | --- | --- |
-| `weightedScore` | Number | 가중 평점, 소수 셋째 자리. 리뷰가 없으면 `null` | `store_score.weighted_score` |
-| `rawAvg` | Number | 단순 평균, 소수 셋째 자리. 리뷰가 없으면 `null` | `store_score.raw_avg` |
+| `weightedScore` | Number | 가중 평점, 소수 셋째 자리. 반영 리뷰 5건 미만이면 가중하지 않은 별점 평균 값. 리뷰가 없으면 `null` | `store_score.weighted_score` |
 | `reviewCount` | Number | 리뷰 수 | `store_score.review_count` |
 | `reviewerCount` | Number | 리뷰어 수 | `store_score.reviewer_count` |
-| `ratingDist` | Object | 0.5점 단위 8구간별 리뷰 수. 키: `1.0-1.4`, `1.5-1.9`, `2.0-2.4`, `2.5-2.9`, `3.0-3.4`, `3.5-3.9`, `4.0-4.4`, `4.5-5.0` | `store_score.rating_dist` |
 | `calculatedAt` | String (DateTime) | 마지막 배치 계산 시각(+09:00). 배치 전이면 `null` | `store_score.calculated_at` |
 
 응답 `my`
@@ -106,10 +104,8 @@
     "photos": [ { "photoId": 301, "url": "https://cdn.bite.example/reviews/880/1.webp", "reviewId": 880 } ],
     "score": {
       "weightedScore": 4.312,
-      "rawAvg": 4.105,
       "reviewCount": 57,
       "reviewerCount": 57,
-      "ratingDist": { "1.0-1.4": 0, "1.5-1.9": 1, "2.0-2.4": 1, "2.5-2.9": 3, "3.0-3.4": 6, "3.5-3.9": 12, "4.0-4.4": 20, "4.5-5.0": 14 },
       "calculatedAt": "2026-12-10T04:12:00+09:00"
     },
     "badges": { "ranking": { "regionName": "마포구", "categoryName": "일식", "rank": 2 }, "bite100": [], "awards": [] },
@@ -142,10 +138,8 @@
     "photos": [],
     "score": {
       "weightedScore": null,
-      "rawAvg": null,
       "reviewCount": 0,
       "reviewerCount": 0,
-      "ratingDist": { "1.0-1.4": 0, "1.5-1.9": 0, "2.0-2.4": 0, "2.5-2.9": 0, "3.0-3.4": 0, "3.5-3.9": 0, "4.0-4.4": 0, "4.5-5.0": 0 },
       "calculatedAt": null
     },
     "badges": { "ranking": null, "bite100": [], "awards": [] },

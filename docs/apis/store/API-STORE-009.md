@@ -72,7 +72,6 @@
         "roadAddress": "서울 중구 충무로 00",
         "thumbnailUrl": "https://cdn.bite.example/reviews/120/1.webp",
         "weightedScore": 4.402,
-        "rawAvg": 4.351,
         "reviewCount": 88,
         "status": "OPEN",
         "badges": {
