@@ -65,6 +65,9 @@ public class SecurityConfig {
 				// 로그인 정보를 채워 keyword 첫 페이지 조회 시 최근 검색어를 저장한다
 				.requestMatchers(HttpMethod.GET, "/api/stores", "/api/stores/suggestions")
 				.permitAll()
+				// 가게 사진 더보기(API-STORE-006): 인증 불필요
+				.requestMatchers(HttpMethod.GET, "/api/stores/*/photos")
+				.permitAll()
 				// 가게별 리뷰 목록(API-REVIEW-003): 비회원도 조회. 토큰이 있으면 필터가 로그인 정보를 채워
 				// 북마크·내 리뷰를 표시한다. 같은 경로의 POST(리뷰 작성)는 열지 않으므로 GET 만 지정한다
 				.requestMatchers(HttpMethod.GET, "/api/stores/*/reviews")
