@@ -85,6 +85,30 @@ public class CategoryService {
 	}
 
 	/**
+	 * 기본 카테고리 ID 인지 확인한다. 가게 목록 필터의 categoryId 검증이 쓴다. FUNC-STORE-004
+	 * null, 없는 ID, 특화 카테고리 ID 는 false 다.
+	 */
+	public boolean isBaseCategory(Integer categoryId) {
+		if (categoryId == null) {
+			return false;
+		}
+		return getCategoryTree().items().stream().anyMatch(node -> categoryId.equals(node.categoryId()));
+	}
+
+	/**
+	 * 특화 카테고리 ID 인지 확인한다. 가게 목록 필터의 specialtyId 검증이 쓴다. FUNC-STORE-004
+	 * null, 없는 ID, 기본 카테고리 ID 는 false 다.
+	 */
+	public boolean isSpecialtyCategory(Integer categoryId) {
+		if (categoryId == null) {
+			return false;
+		}
+		return getCategoryTree().items().stream()
+			.flatMap(node -> node.children().stream())
+			.anyMatch(child -> categoryId.equals(child.categoryId()));
+	}
+
+	/**
 	 * 카테고리 캐시를 비운다. 다음 조회 때 DB에서 다시 읽는다 (가게 동기화 시작 시 호출)
 	 */
 	@CacheEvict(cacheNames = {"categoryTree", "baseCategories"}, allEntries = true)

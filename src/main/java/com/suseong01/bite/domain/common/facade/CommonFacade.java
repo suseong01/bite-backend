@@ -39,6 +39,21 @@ public class CommonFacade {
 		return categoryService.isSpecialtyOf(specialtyCategoryId, baseCategoryId);
 	}
 
+	/** 지역 ID(전국·시도·시군구)가 있는지. 가게 목록 필터 검증용. FUNC-STORE-004 */
+	public boolean existsRegion(Integer regionId) {
+		return regionService.existsRegion(regionId);
+	}
+
+	/** 기본 카테고리 ID 인지. 가게 목록 필터 검증용. FUNC-STORE-004 */
+	public boolean isBaseCategory(Integer categoryId) {
+		return categoryService.isBaseCategory(categoryId);
+	}
+
+	/** 특화 카테고리 ID 인지. 가게 목록 필터 검증용. FUNC-STORE-004 */
+	public boolean isSpecialtyCategory(Integer categoryId) {
+		return categoryService.isSpecialtyCategory(categoryId);
+	}
+
 	/**
 	 * 카테고리·지역 캐시를 비워 다음 조회 때 DB의 최신 시드를 읽게 한다.
 	 * 가게 동기화 배치가 시작할 때 호출한다(시드를 고친 뒤 다음 동기화에서 다시 연결, FUNC-COMMON-003).
