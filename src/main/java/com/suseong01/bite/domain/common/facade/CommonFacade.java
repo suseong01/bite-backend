@@ -61,6 +61,11 @@ public class CommonFacade {
 		return regionService.existsRegion(regionId);
 	}
 
+	/** 시도 또는 시군구 ID 인지(전국 제외). 내 리뷰 지도의 지역 필터 검증용. FUNC-MYP-006 */
+	public boolean isSubRegion(Integer regionId) {
+		return regionService.isSubRegion(regionId);
+	}
+
 	/** 기본 카테고리 ID 인지. 가게 목록 필터 검증용. FUNC-STORE-004 */
 	public boolean isBaseCategory(Integer categoryId) {
 		return categoryService.isBaseCategory(categoryId);

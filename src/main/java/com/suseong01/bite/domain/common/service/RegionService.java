@@ -89,6 +89,16 @@ public class RegionService {
 		return getRegionTree().items().stream().anyMatch(node -> contains(node, regionId));
 	}
 
+	/** 전국 아래의 지역(시도·시군구) ID 인지 */
+	public boolean isSubRegion(Integer regionId) {
+		if (regionId == null) {
+			return false;
+		}
+		return getRegionTree().items().stream()
+			.flatMap(country -> country.children().stream())
+			.anyMatch(node -> contains(node, regionId));
+	}
+
 	private boolean contains(CommonRegionNode node, int regionId) {
 		return node.regionId() == regionId || node.children().stream().anyMatch(child -> contains(child, regionId));
 	}

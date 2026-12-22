@@ -127,6 +127,18 @@ class CommonTreeServiceTest {
 	}
 
 	@Test
+	@DisplayName("시도·시군구만 하위 지역이고 전국·없는 ID·null 은 아니다. FUNC-MYP-006")
+	void subRegionChecks() {
+		RegionService service = new RegionService(CommonTestFixtures::regions);
+
+		assertThat(service.isSubRegion(10)).isTrue();
+		assertThat(service.isSubRegion(100)).isTrue();
+		assertThat(service.isSubRegion(1)).isFalse();
+		assertThat(service.isSubRegion(999)).isFalse();
+		assertThat(service.isSubRegion(null)).isFalse();
+	}
+
+	@Test
 	@DisplayName("지역 트리: 전국 1개 아래 시도, 그 아래 시군구가 이름 가나다순이다")
 	void regionTreeSortedByName() {
 		RegionService service = new RegionService(CommonTestFixtures::regions);
