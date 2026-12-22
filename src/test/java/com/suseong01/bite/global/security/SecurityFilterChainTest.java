@@ -114,6 +114,16 @@ class SecurityFilterChainTest {
 	}
 
 	@Test
+	void themeGetDoesNotRequireToken() throws Exception {
+		// FUNC-STORE-014: 비회원도 홈의 테마 목록과 테마별 가게 목록을 본다
+		for (String path : new String[] {"/api/themes", "/api/themes/1/stores"}) {
+			int status = mockMvc.perform(get(path)).andReturn().getResponse().getStatus();
+
+			assertThat(status).isNotIn(401, 403);
+		}
+	}
+
+	@Test
 	void storeListGetWithExpiredTokenReturns401TokenExpired() throws Exception {
 		// 열린 경로여도 토큰을 보냈다면 검증한다. 프론트가 재발급 후 다시 호출한다
 		String token = JwtTestTokens.expired(jwtProperties.secret(), 7L);
