@@ -53,6 +53,62 @@
           AND m.status = 'ACTIVE'
     </select>
 
+    <!-- reviewCard 의 본문 컬럼. 조인 별칭은 r(review), m(member), s(store) -->
+    <sql id="cardColumns">
+        r.id AS review_id,
+        r.rating,
+        r.content,
+        r.created_at,
+        m.id AS member_id,
+        m.nickname,
+        m.profile_image_key,
+        s.id AS store_id,
+        s.name AS store_name
+    </sql>
+
+    <!-- FUNC-REVIEW-006: 전체 공개 리뷰. 폐업 가게의 리뷰도 포함한다 -->
+    <select id="findFeed" resultType="ReviewListRow">
+        SELECT <include refid="cardColumns"/>
+        FROM review r
+        JOIN member m ON m.id = r.member_id
+        JOIN store s ON s.id = r.store_id
+        WHERE r.status = 'VISIBLE'
+          AND m.status = 'ACTIVE'
+        <if test="categoryId != null">
+            AND s.category_id = #{categoryId}
+        </if>
+        ORDER BY r.created_at DESC, r.id DESC
+        LIMIT #{size} OFFSET #{offset}
+    </select>
+
+    <!-- FUNC-REVIEW-006: findFeed 와 같은 조건 -->
+    <select id="countFeed" resultType="long">
+        SELECT COUNT(*)
+        FROM review r
+        JOIN member m ON m.id = r.member_id
+        JOIN store s ON s.id = r.store_id
+        WHERE r.status = 'VISIBLE'
+          AND m.status = 'ACTIVE'
+        <if test="categoryId != null">
+            AND s.category_id = #{categoryId}
+        </if>
+    </select>
+
+    <!-- FUNC-REVIEW-008: PK 범위 스캔 -->
+    <select id="findLive" resultType="ReviewListRow">
+        SELECT <include refid="cardColumns"/>
+        FROM review r
+        JOIN member m ON m.id = r.member_id
+        JOIN store s ON s.id = r.store_id
+        WHERE r.status = 'VISIBLE'
+          AND m.status = 'ACTIVE'
+        <if test="after != null">
+            AND r.id &gt; #{after}
+        </if>
+        ORDER BY r.id DESC
+        LIMIT #{limit}
+    </select>
+
     <!-- FUNC-REVIEW-005: N+1 방지. 페이지의 리뷰 ID 전체를 한 번에 -->
     <select id="findMenus" resultType="ReviewMenuRow">
         SELECT review_id, menu_name

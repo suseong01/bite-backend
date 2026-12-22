@@ -23,7 +23,7 @@ import com.suseong01.bite.domain.review.dto.ReviewListSortField;
 import com.suseong01.bite.domain.review.dto.ReviewMenuRow;
 
 /**
- * 가게별 리뷰 목록 매퍼 SQL 확인. FUNC-REVIEW-005, AC-REVIEW-005-01·02·04
+ * 리뷰 목록 매퍼 SQL 확인. FUNC-REVIEW-005, FUNC-REVIEW-006, FUNC-REVIEW-008
  * 실행 중인 MySQL이 필요하다. MyBatis 계층만 띄우며(@MybatisTest), 테스트에서 넣은 데이터는 롤백된다.
  */
 @MybatisTest
@@ -285,5 +285,44 @@ class ReviewListMapperTest {
 		assertThat(mapper.findBookmarkedReviewIds(me, List.of(r1, r2, r3))).containsExactlyInAnyOrder(r1, r3);
 		assertThat(mapper.findBookmarkedReviewIds(someoneElse, List.of(r1, r2, r3))).containsExactly(r2);
 		assertThat(mapper.findBookmarkedReviewIds(me, List.of(r2))).isEmpty();
+	}
+
+	private long maxReviewId() {
+		return jdbc.queryForObject("SELECT COALESCE(MAX(id), 0) FROM review", Long.class);
+	}
+
+	@Test
+	@DisplayName("전체 피드는 가게를 가리지 않고 최신순이며 숨김·탈퇴 회원 리뷰를 뺀다 (AC-006-01·02)")
+	void feed() {
+		long older = visibleReview(storeId, "4.0", 0);
+		long newer = visibleReview(otherStoreId, "4.0", 10);
+		insertReview(newMember(), storeId, "4.0", BASE_TIME, "HIDDEN");
+		long withdrawn = newMember();
+		insertReview(withdrawn, storeId, "4.0", BASE_TIME, "VISIBLE");
+		jdbc.update("UPDATE member SET status = 'WITHDRAWN' WHERE id = ?", withdrawn);
+
+		// 테스트 전용 분야로 걸러 DB 에 있는 다른 리뷰와 섞이지 않게 한다
+		assertThat(mapper.findFeed(baseCategoryId, 0, 20)).extracting(ReviewListRow::getReviewId)
+			.containsExactly(newer, older);
+		assertThat(mapper.findFeed(baseCategoryId, 1, 20)).extracting(ReviewListRow::getReviewId)
+			.containsExactly(older);
+		assertThat(mapper.countFeed(baseCategoryId)).isEqualTo(2);
+		assertThat(mapper.countFeed(null)).isGreaterThanOrEqualTo(2);
+	}
+
+	@Test
+	@DisplayName("실시간 띠는 after 보다 큰 ID 만 내림차순으로 limit 개까지 (AC-008-01·03)")
+	void live() {
+		long before = maxReviewId();
+		long first = visibleReview(storeId, "4.0", 0);
+		long second = visibleReview(storeId, "4.0", 1);
+		insertReview(newMember(), storeId, "4.0", BASE_TIME, "HIDDEN");
+
+		assertThat(mapper.findLive(before, 20)).extracting(ReviewListRow::getReviewId)
+			.containsExactly(second, first);
+		assertThat(mapper.findLive(first, 20)).extracting(ReviewListRow::getReviewId).containsExactly(second);
+		assertThat(mapper.findLive(before, 1)).extracting(ReviewListRow::getReviewId).containsExactly(second);
+		assertThat(mapper.findLive(second + 1000, 20)).isEmpty();
+		assertThat(mapper.findLive(null, 20)).isNotEmpty();
 	}
 }
