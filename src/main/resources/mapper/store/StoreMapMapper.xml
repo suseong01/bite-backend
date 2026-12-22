@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.suseong01.bite.domain.store.mapper.StoreMapMapper">
+
+    <!--
+      FUNC-STORE-006: 지도 범위 안 마커. (lat, lng) 인덱스로 사각형을 거른다.
+      store_score·ranking 은 읽기 전용. rank_badge 는 최신 REALTIME 랭킹일의 Top 100 에 든 적이 있는지다.
+    -->
+    <select id="findInBounds" resultType="StoreMapRow">
+        SELECT s.id AS store_id,
+               s.name,
+               s.lat,
+               s.lng,
+               s.category_id,
+               ss.weighted_score,
+               EXISTS (SELECT 1 FROM ranking rk
+                       WHERE rk.store_id = s.id
+                         AND rk.ranking_type = 'REALTIME'
+                         AND rk.ranking_date = (SELECT MAX(ranking_date) FROM ranking
+                                                WHERE ranking_type = 'REALTIME')) AS rank_badge
+        FROM store s
+        LEFT JOIN store_score ss ON ss.store_id = s.id
+        WHERE s.status IN ('OPEN', 'SUSPENDED')
+          AND s.geocode_status = 'OK'
+          AND s.lat BETWEEN #{condition.swLat} AND #{condition.neLat}
+          AND s.lng BETWEEN #{condition.swLng} AND #{condition.neLng}
+        <if test="condition.categoryId() != null">
+          AND s.category_id = #{condition.categoryId}
+        </if>
+        ORDER BY (ss.weighted_score IS NULL), ss.weighted_score DESC, s.id DESC
+        LIMIT #{condition.fetchSize}
+    </select>
+
+    <!--
+      FUNC-STORE-007: 반경을 감싸는 사각형으로 먼저 거른 뒤 Haversine 거리(m)를 계산한다.
+      지구 반지름 6371000 은 StoreNearbyCondition 의 값과 같다. LEAST 는 반올림 오차로 ASIN 범위를 벗어나는 것을 막는다.
+    -->
+    <sql id="nearbyStores">
+        SELECT s.id AS store_id,
+               2 * 6371000 * ASIN(LEAST(1, SQRT(
+                   POW(SIN(RADIANS(s.lat - #{condition.lat}) / 2), 2)
+                   + COS(RADIANS(#{condition.lat})) * COS(RADIANS(s.lat))
+                     * POW(SIN(RADIANS(s.lng - #{condition.lng}) / 2), 2)))) AS distance
+        FROM store s
+        WHERE s.status IN ('OPEN', 'SUSPENDED')
+          AND s.geocode_status = 'OK'
+          AND s.lat BETWEEN #{condition.minLat} AND #{condition.maxLat}
+          AND s.lng BETWEEN #{condition.minLng} AND #{condition.maxLng}
+        <if test="condition.categoryId() != null">
+          AND s.category_id = #{condition.categoryId}
+        </if>
+    </sql>
+
+    <select id="findNearby" resultType="StoreNearbyRow">
+        SELECT t.store_id, CAST(ROUND(t.distance) AS SIGNED) AS distance_m
+        FROM (<include refid="nearbyStores"/>) t
+        WHERE t.distance &lt;= #{condition.radius}
+        ORDER BY distance_m ASC, t.store_id DESC
+        LIMIT #{condition.size} OFFSET #{condition.offset}
+    </select>
+
+    <select id="countNearby" resultType="long">
+        SELECT COUNT(*)
+        FROM (<include refid="nearbyStores"/>) t
+        WHERE t.distance &lt;= #{condition.radius}
+    </select>
+
+</mapper>
