@@ -18,7 +18,9 @@ import org.junit.jupiter.api.Test;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
+import com.suseong01.bite.domain.ranking.dto.RankingAreaListResponse;
 import com.suseong01.bite.domain.ranking.dto.RankingListResponse;
+import com.suseong01.bite.domain.ranking.service.RankingAreaService;
 import com.suseong01.bite.domain.ranking.service.RankingListService;
 import com.suseong01.bite.domain.store.dto.StoreBadgesResponse;
 import com.suseong01.bite.domain.store.dto.StoreCardResponse;
@@ -33,12 +35,14 @@ import com.suseong01.bite.global.exception.GlobalExceptionHandler;
 class RankingControllerTest {
 
 	private RankingListService service;
+	private RankingAreaService areaService;
 	private MockMvc mockMvc;
 
 	@BeforeEach
 	void setUp() {
 		service = mock(RankingListService.class);
-		mockMvc = MockMvcBuilders.standaloneSetup(new RankingController(service))
+		areaService = mock(RankingAreaService.class);
+		mockMvc = MockMvcBuilders.standaloneSetup(new RankingController(service, areaService))
 			.setControllerAdvice(new GlobalExceptionHandler())
 			.build();
 	}
@@ -115,5 +119,28 @@ class RankingControllerTest {
 		mockMvc.perform(get("/api/rankings").param("regionId", "abc"))
 			.andExpect(status().isBadRequest())
 			.andExpect(jsonPath("$.code").value("INVALID_INPUT"));
+	}
+
+	@Test
+	@DisplayName("areaName 이 있으면 동네 랭킹을 조회한다")
+	void areaRanking() throws Exception {
+		when(service.listByArea(15, "홍대", null, null)).thenReturn(response());
+
+		mockMvc.perform(get("/api/rankings").param("regionId", "15").param("areaName", "홍대"))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.data.items[0].store.storeId").value(2210));
+	}
+
+	@Test
+	@DisplayName("API-RANKING-003: 동네 목록 응답 필드")
+	void areas() throws Exception {
+		when(areaService.findAreas(2, null))
+			.thenReturn(new RankingAreaListResponse(List.of(new RankingAreaListResponse.Item(15, "홍대", 3))));
+
+		mockMvc.perform(get("/api/rankings/areas").param("regionId", "2"))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.data.items[0].regionId").value(15))
+			.andExpect(jsonPath("$.data.items[0].areaName").value("홍대"))
+			.andExpect(jsonPath("$.data.items[0].storeCount").value(3));
 	}
 }

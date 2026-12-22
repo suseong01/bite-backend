@@ -146,6 +146,36 @@
         SELECT name FROM region WHERE id = #{regionId}
     </select>
 
+    <select id="findRegion" resultType="RankingRegionRow">
+        SELECT r.name,
+               r.level,
+               CASE WHEN r.level = 'SIDO' THEN r.name WHEN r.level = 'SIGUNGU' THEN p.name END AS sido_name
+        FROM region r
+        LEFT JOIN region p ON p.id = r.parent_id
+        WHERE r.id = #{regionId}
+    </select>
+
+    <!-- FUNC-RANKING-003 동네 조회: 배치 순위가 아니라 요청 시점의 후보를 읽는다. 조건은 findCandidates 와 같다 -->
+    <select id="findAreaCandidates" resultType="RankingAreaCandidateRow">
+        SELECT s.id AS store_id,
+               s.region_id,
+               s.jibun_address,
+               s.road_address
+        FROM region r
+        JOIN store s ON s.region_id = r.id
+        JOIN store_score ss ON ss.store_id = s.id
+        WHERE (r.id = #{regionId} OR r.parent_id = #{regionId})
+          AND r.level = 'SIGUNGU'
+          AND s.status IN ('OPEN', 'SUSPENDED')
+          AND ss.weighted_score IS NOT NULL
+          AND ss.review_count &gt;= #{minReviewCount}
+          AND ss.reviewer_count &gt;= #{minReviewerCount}
+        <if test="categoryId != 0">
+          AND (s.category_id = #{categoryId} OR s.specialty_category_id = #{categoryId})
+        </if>
+        ORDER BY ss.weighted_score DESC, ss.review_count DESC, s.id DESC
+    </select>
+
     <select id="findCategoryName" resultType="string">
         SELECT name FROM category WHERE id = #{categoryId}
     </select>

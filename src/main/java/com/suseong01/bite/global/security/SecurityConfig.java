@@ -80,8 +80,8 @@ public class SecurityConfig {
 				// 판단한다. 같은 경로의 PUT(수정)·DELETE(삭제)는 열지 않으므로 GET 만 지정한다
 				.requestMatchers(HttpMethod.GET, "/api/reviews/*")
 				.permitAll()
-				// 실시간 랭킹(API-RANKING-001)·트렌드(API-RANKING-002): 인증 불필요, 비회원도 조회
-				.requestMatchers(HttpMethod.GET, "/api/rankings", "/api/rankings/trend")
+				// 실시간 랭킹(API-RANKING-001)·트렌드(API-RANKING-002)·동네 목록(API-RANKING-003): 인증 불필요, 비회원도 조회
+				.requestMatchers(HttpMethod.GET, "/api/rankings", "/api/rankings/trend", "/api/rankings/areas")
 				.permitAll()
 				// 로그인, 토큰 재발급, 로그아웃: 인증 수단 자체라 열어둠
 				.requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/refresh", "/api/auth/logout")
