@@ -57,6 +57,8 @@ EMAIL_DOMAIN = "dummy.bite.test"
 EMAIL_PATTERN = f"seed%@{EMAIL_DOMAIN}"
 OUT_DIR = Path("data/dummy")  # 생성한 SQL(저장소에 올리지 않음)
 SNAPSHOT_DIR = Path("db/dummy")  # 계산 결과 스냅샷(저장소에 포함, 팀원이 함께 사용)
+BITE100_SQL = SNAPSHOT_DIR / "bite100_dummy.sql"  # 적재한 랭킹으로 BITE 100 선정 더미를 넣는다
+BITE100_YEAR = 2025  # BITE100_SQL 의 @year 와 같아야 한다
 INSERT_CHUNK = 2000
 DEFAULT_SEED = 20261221
 # 스냅샷 테이블(FK 순서): (테이블, 저장할 컬럼 또는 None=전체, 컬럼 → 상대 id 종류, 시드 범위 조건 종류).
@@ -848,6 +850,7 @@ def reset_sql() -> str:
     stmts.append("DELETE FROM trend_keyword WHERE trend_date IN (SELECT ranking_date FROM ranking "
                  f"WHERE store_id IN {seed_stores});")
     stmts.append(f"DELETE FROM ranking WHERE store_id IN {seed_stores};")
+    stmts.append(f"DELETE FROM bite100_award WHERE award_year = {BITE100_YEAR} AND store_id IN {seed_stores};")
     stmts.append(f"DELETE FROM store_score WHERE store_id IN {seed_stores};")
     for table, column in [
         ("reviewer_stat", "member_id"), ("reviewer_expertise", "member_id"), ("review_bookmark", "member_id"),
@@ -1122,6 +1125,13 @@ def load_snapshot(db: Db, path: Path) -> None:
     db.execute(f"SET @mb = {mbase}, @rb = {rbase};\n" + cleanup + path.read_text(encoding="utf-8"))
 
 
+def load_bite100(db: Db) -> None:
+    """방금 넣은 랭킹으로 BITE 100 선정 더미를 넣는다. 그 연도 선정이 이미 있으면 SQL 이 아무것도 넣지 않는다."""
+    db.execute_file(BITE100_SQL)
+    count = db.scalar(f"SELECT COUNT(*) FROM bite100_award WHERE award_year = {BITE100_YEAR}")
+    print(f"BITE 100 선정 더미: {BITE100_YEAR}년 {count}행")
+
+
 def cmd_seed(args: argparse.Namespace) -> None:
     db = Db(args.container)
     scale = SCALES[args.scale]
@@ -1144,6 +1154,7 @@ def cmd_seed(args: argparse.Namespace) -> None:
             loaded = seed_count(db)
             if loaded != header[0]:
                 sys.exit(f"[오류] 적재 뒤 시드 회원이 {loaded}명입니다(스냅샷 {header[0]}명). `reset` 후 다시 시도하세요.")
+            load_bite100(db)
             print("적재 완료.")
             print(f"확인: {run_hint('verify')}")
             return
@@ -1184,6 +1195,7 @@ def cmd_seed(args: argparse.Namespace) -> None:
         print("--dry-run 이라 DB 에는 넣지 않았습니다.")
         return
     db.execute_file(path)
+    load_bite100(db)
     print("적재 완료(점수·랭킹 포함, 배치 불필요). 팀원과 같은 값을 쓰려면 `snapshot` 으로 저장해 올리세요.")
     print(f"확인: {run_hint('verify')}")
 
