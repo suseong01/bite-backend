@@ -31,7 +31,7 @@ class StoreSyncServiceTest {
 		}
 	};
 	private final StoreSyncService service = new StoreSyncService(new StoreSyncRowService(mapper, commonFacade(),
-		new StoreGeocodeService(), new StoreClosureService()));
+		new StoreGeocodeService(), new StoreClosureService(), new StoreSpecialtyDecider(commonFacade())));
 
 	@Test
 	@DisplayName("AC-STORE-001-02: 한 건이 실패해도 나머지는 반영되고 건수가 집계된다")

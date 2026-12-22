@@ -25,5 +25,6 @@ public class StoreSyncCurrentRow {
 	private LocalDate closedAt;
 	/** 관리자가 좌표를 직접 고쳤으면 그 시각, 아니면 null */
 	private LocalDateTime locationFixedAt;
+	private Integer specialtyCategoryId;
 
 }

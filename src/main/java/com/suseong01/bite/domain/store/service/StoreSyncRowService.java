@@ -24,7 +24,8 @@ import lombok.RequiredArgsConstructor;
 /**
  * 공공데이터 가게 한 행을 {@code store}에 반영한다(관리번호 기준 upsert). FUNC-STORE-001
  * 한 행이 한 트랜잭션이라 실패하면 그 행만 롤백된다. 행 목록 처리와 건수 집계는 {@link StoreSyncService}가 한다.
- * 좌표 변환(FUNC-STORE-010), 기본 카테고리·지역 지정(FUNC-COMMON-001, 003), 폐업·재영업·휴업(FUNC-STORE-002)을 함께 처리한다.
+ * 좌표 변환(FUNC-STORE-010), 기본 카테고리·지역 지정(FUNC-COMMON-001, 003), 특화 카테고리 1차 지정(FUNC-COMMON-002),
+ * 폐업·재영업·휴업(FUNC-STORE-002)을 함께 처리한다.
  */
 @Service
 @RequiredArgsConstructor
@@ -44,6 +45,7 @@ public class StoreSyncRowService {
 	private final CommonFacade commonFacade;
 	private final StoreGeocodeService storeGeocodeService;
 	private final StoreClosureService storeClosureService;
+	private final StoreSpecialtyDecider storeSpecialtyDecider;
 
 	/**
 	 * FUNC-STORE-001 4~7단계: 한 행을 반영하고 결과를 돌려준다.
@@ -73,10 +75,17 @@ public class StoreSyncRowService {
 			return StoreSyncOutcome.FAILED;
 		}
 
+		String name = row.name().trim();
+		int categoryId = commonFacade.findBaseCategoryId(uptaeForCategory(row));
+		Integer currentSpecialtyId = found.map(StoreSyncCurrentRow::getSpecialtyCategoryId).orElse(null);
+		Integer specialtyId = storeSpecialtyDecider.decide(currentSpecialtyId, sourceKey, name, categoryId);
+
 		StoreSyncWriteRow.StoreSyncWriteRowBuilder write = StoreSyncWriteRow.builder()
 			.sourceKey(sourceKey)
-			.name(row.name().trim())
-			.categoryId(commonFacade.findBaseCategoryId(uptaeForCategory(row)))
+			.name(name)
+			.categoryId(categoryId)
+			.specialtyCategoryId(specialtyId)
+			.updateSpecialty(!Objects.equals(currentSpecialtyId, specialtyId))
 			.regionId(regionId.get())
 			.roadAddress(trimToNull(row.roadAddress()))
 			.jibunAddress(trimToNull(row.jibunAddress()))

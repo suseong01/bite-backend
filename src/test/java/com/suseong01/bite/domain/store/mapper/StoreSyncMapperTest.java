@@ -75,6 +75,22 @@ class StoreSyncMapperTest {
 	}
 
 	@Test
+	@DisplayName("특화 카테고리를 넣고 읽으며, updateSpecialty 가 아니면 덮어쓰지 않는다. FUNC-COMMON-002")
+	void specialtyColumn() {
+		int specialtyId = insertAndGetId(
+			"INSERT INTO category (name, kind, parent_id) VALUES ('동기화테스트특화', 'SPECIALTY', " + categoryId + ")");
+		mapper.insertStore(write().specialtyCategoryId(specialtyId).build());
+		StoreSyncCurrentRow found = mapper.findBySourceKey(SOURCE_KEY).orElseThrow();
+		assertThat(found.getSpecialtyCategoryId()).isEqualTo(specialtyId);
+
+		mapper.updateStore(write().id(found.getId()).build());
+		assertThat(storeRow().get("specialty_category_id")).isEqualTo(specialtyId);
+
+		mapper.updateStore(write().id(found.getId()).updateSpecialty(true).build());
+		assertThat(storeRow().get("specialty_category_id")).isNull();
+	}
+
+	@Test
 	@DisplayName("새 가게를 넣으면 관리번호로 찾을 수 있고 카카오 매칭 대기·좌표 상태가 저장된다")
 	void insertAndFind() {
 		mapper.insertStore(write().geocodeStatus(StoreGeocodeStatus.MISSING).lat(null).lng(null).build());

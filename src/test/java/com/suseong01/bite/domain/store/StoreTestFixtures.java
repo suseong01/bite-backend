@@ -1,6 +1,9 @@
 package com.suseong01.bite.domain.store;
 
+import java.util.List;
+
 import com.suseong01.bite.domain.common.CommonTestFixtures;
+import com.suseong01.bite.domain.common.dto.CommonCategoryRow;
 import com.suseong01.bite.domain.common.facade.CommonFacade;
 import com.suseong01.bite.domain.common.service.CategoryMappingService;
 import com.suseong01.bite.domain.common.service.CategoryService;
@@ -33,7 +36,12 @@ public final class StoreTestFixtures {
 
 	/** 시드 일부(CommonTestFixtures)를 읽는 실제 CommonFacade */
 	public static CommonFacade commonFacade() {
-		CategoryService categoryService = new CategoryService(CommonTestFixtures::baseCategories);
+		return commonFacade(CommonTestFixtures.baseCategories());
+	}
+
+	/** 카테고리 행을 정해 만드는 CommonFacade */
+	public static CommonFacade commonFacade(List<CommonCategoryRow> categories) {
+		CategoryService categoryService = new CategoryService(() -> categories);
 		RegionService regionService = new RegionService(CommonTestFixtures::regions);
 		return new CommonFacade(new CategoryMappingService(categoryService), new RegionMappingService(regionService),
 			categoryService, regionService, new SpecialtyClassificationService(categoryService));
