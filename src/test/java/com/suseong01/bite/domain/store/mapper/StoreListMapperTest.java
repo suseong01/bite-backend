@@ -232,6 +232,20 @@ class StoreListMapperTest {
 	}
 
 	@Test
+	@DisplayName("AC-004-07: 특화만 지정하면 모든 기본 카테고리의 가게가, 기본과 함께 지정하면 그 기본만 나온다")
+	void specialtyAcrossBaseCategories() {
+		long first = store("첫째분야특화");
+		long second = store("둘째분야특화");
+		jdbc.update("UPDATE store SET specialty_category_id = ? WHERE id IN (?, ?)", specialtyId, first, second);
+		jdbc.update("UPDATE store SET category_id = ? WHERE id = ?", otherCategoryId, second);
+
+		assertThat(ids(withFilters(null, specialtyId, null, null, null, null, null)))
+			.containsExactlyInAnyOrder(first, second);
+		assertThat(ids(withFilters(otherCategoryId, specialtyId, null, null, null, null, null)))
+			.containsExactly(second);
+	}
+
+	@Test
 	@DisplayName("ratingMin 4.0 이면 4.0 미만과 평점 없는 가게가 빠진다 (AC-004-03)")
 	void ratingMinFilter() {
 		long high = store("높은평점");

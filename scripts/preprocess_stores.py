@@ -78,7 +78,8 @@ BASE_REST_ALLOWED_UPTAE = {
 # ---------------------------------------------------------------------------
 # 2. 업태구분명 -> 기본 카테고리 이름 (FUNC-COMMON-001 확정 기준)
 #    외국음식전문점(인도,태국등), 뷔페식 등 매핑 표에 없는 업태는 '기타'로 처리한다.
-#    ※ 특화 카테고리(FUNC-COMMON-002)는 #32 제외 범위(별도 이슈)이므로 NULL로 저장한다.
+#    ※ 특화 카테고리(FUNC-COMMON-002)는 여기서 NULL로 저장하고, 적재 후 서버의 일괄 분류로 지정한다.
+#      (--bite-backend.specialty-backfill.mode=dry-run → 확인 → apply. 분류 규칙은 서버 코드 한 곳에만 둔다)
 # ---------------------------------------------------------------------------
 
 UPTAE_TO_BASE_CATEGORY: Dict[str, str] = {
@@ -507,7 +508,7 @@ def main() -> None:
                         stats["skip_sido_filter"] += 1
                         continue
 
-                    # 5) 기본 카테고리 매핑 (특화 카테고리는 #32 제외 범위이므로 NULL)
+                    # 5) 기본 카테고리 매핑 (특화 카테고리는 NULL, 적재 후 서버에서 일괄 분류)
                     if forced_base_cat is not None:
                         base_name = forced_base_cat
                     else:

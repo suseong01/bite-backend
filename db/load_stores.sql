@@ -10,6 +10,8 @@
 --   2) TSV 적재 (프로젝트 루트에서 실행. STORE_CSV_DIR 은 .env 의 ./data/store_csv):
 --      docker cp ./data/store_csv/store_load.tsv bite-mysql:/tmp/store_load.tsv
 --      docker exec -i bite-mysql mysql --local-infile=1 -uroot -p"$DB_ROOT_PASSWORD" bite < db/load_stores.sql
+--   3) 적재 후 특화 카테고리 일괄 분류 (FUNC-COMMON-002). dry-run 으로 확인한 뒤 apply:
+--      ./mvnw spring-boot:run -Dspring-boot.run.arguments="--bite-backend.specialty-backfill.mode=dry-run --bite-backend.batch.store-sync.cron=- --server.port=0"
 
 USE bite;
 

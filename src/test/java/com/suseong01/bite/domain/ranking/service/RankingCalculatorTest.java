@@ -83,6 +83,18 @@ class RankingCalculatorTest {
 	}
 
 	@Test
+	@DisplayName("FUNC-COMMON-002: 기본 카테고리가 달라도 같은 특화 카테고리는 한 랭킹으로 모인다")
+	void sameSpecialtyAcrossBaseCategories() {
+		List<RankingInsertRow> rows = calculator.realtime(List.of(
+			candidate(1, 3, 15, GANGNAM, SEOUL, "4.0", 20),
+			candidate(2, 4, 15, GANGNAM, SEOUL, "4.2", 20)));
+
+		assertThat(storeIds(scope(rows, SEOUL, 15))).containsExactly(2L, 1L);
+		assertThat(storeIds(scope(rows, SEOUL, 3))).containsExactly(1L);
+		assertThat(storeIds(scope(rows, SEOUL, 4))).containsExactly(2L);
+	}
+
+	@Test
 	@DisplayName("전체(0)·기본 카테고리·특화 카테고리 랭킹에 각각 들어간다")
 	void splitsByCategories() {
 		List<RankingInsertRow> rows = calculator.realtime(List.of(
