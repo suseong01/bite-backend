@@ -109,6 +109,63 @@
         LIMIT #{limit}
     </select>
 
+    <!-- FUNC-REVIEW-009: 본인 리뷰. 숨김 리뷰도 포함한다 -->
+    <sql id="mineFilter">
+        WHERE r.member_id = #{condition.memberId}
+        <if test="condition.createdFrom() != null">
+            AND r.created_at &gt;= #{condition.createdFrom} AND r.created_at &lt; #{condition.createdTo}
+        </if>
+        <if test="condition.categoryId() != null">
+            AND s.category_id = #{condition.categoryId}
+        </if>
+        <if test="condition.ratingMin() != null">
+            AND r.rating &gt;= #{condition.ratingMin}
+        </if>
+        <if test="condition.ratingMax() != null">
+            AND r.rating &lt;= #{condition.ratingMax}
+        </if>
+    </sql>
+
+    <!--
+      FUNC-REVIEW-009: member·store·category·region 은 읽기 전용 조인.
+      region_name: 서울은 가게가 속한 구, 그 외는 상위 시도 이름(StoreListMapper.regionNameColumn 과 같은 규칙).
+    -->
+    <select id="findMine" resultType="ReviewMyRow">
+        SELECT <include refid="cardColumns"/>,
+               r.status,
+               c.name AS category_name,
+               CASE WHEN p.id IS NULL OR p.name = '서울특별시' THEN g.name ELSE p.name END AS region_name,
+               s.status AS store_status,
+               s.lat,
+               s.lng
+        FROM review r
+        JOIN member m ON m.id = r.member_id
+        JOIN store s ON s.id = r.store_id
+        JOIN category c ON c.id = s.category_id
+        JOIN region g ON g.id = s.region_id
+        LEFT JOIN region p ON p.id = g.parent_id
+        <include refid="mineFilter"/>
+        ORDER BY
+        <choose>
+            <when test="condition.sortField().name() == 'RATING' and condition.sortDirection().name() == 'ASC'">
+                r.rating ASC
+            </when>
+            <when test="condition.sortField().name() == 'RATING'">r.rating DESC</when>
+            <when test="condition.sortDirection().name() == 'ASC'">r.created_at ASC</when>
+            <otherwise>r.created_at DESC</otherwise>
+        </choose>
+        , r.id DESC
+        LIMIT #{condition.size} OFFSET #{condition.offset}
+    </select>
+
+    <!-- FUNC-REVIEW-009: findMine 과 같은 조건 -->
+    <select id="countMine" resultType="long">
+        SELECT COUNT(*)
+        FROM review r
+        JOIN store s ON s.id = r.store_id
+        <include refid="mineFilter"/>
+    </select>
+
     <!-- FUNC-REVIEW-005: N+1 방지. 페이지의 리뷰 ID 전체를 한 번에 -->
     <select id="findMenus" resultType="ReviewMenuRow">
         SELECT review_id, menu_name

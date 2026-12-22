@@ -21,9 +21,13 @@ import com.suseong01.bite.domain.review.dto.ReviewListRow;
 import com.suseong01.bite.domain.review.dto.ReviewListSortDirection;
 import com.suseong01.bite.domain.review.dto.ReviewListSortField;
 import com.suseong01.bite.domain.review.dto.ReviewMenuRow;
+import com.suseong01.bite.domain.review.dto.ReviewMyListCondition;
+import com.suseong01.bite.domain.review.dto.ReviewMyRow;
+import com.suseong01.bite.domain.review.dto.ReviewStatus;
+import com.suseong01.bite.domain.store.dto.StoreStatus;
 
 /**
- * 리뷰 목록 매퍼 SQL 확인. FUNC-REVIEW-005, FUNC-REVIEW-006, FUNC-REVIEW-008
+ * 리뷰 목록 매퍼 SQL 확인. FUNC-REVIEW-005, FUNC-REVIEW-006, FUNC-REVIEW-008, FUNC-REVIEW-009
  * 실행 중인 MySQL이 필요하다. MyBatis 계층만 띄우며(@MybatisTest), 테스트에서 넣은 데이터는 롤백된다.
  */
 @MybatisTest
@@ -291,6 +295,14 @@ class ReviewListMapperTest {
 		return jdbc.queryForObject("SELECT COALESCE(MAX(id), 0) FROM review", Long.class);
 	}
 
+	private ReviewMyListCondition mine(long member, ReviewListSortField field, ReviewListSortDirection direction) {
+		return new ReviewMyListCondition(member, null, null, null, null, null, field, direction, 0, 20);
+	}
+
+	private List<Long> mineIds(ReviewMyListCondition condition) {
+		return mapper.findMine(condition).stream().map(ReviewMyRow::getReviewId).toList();
+	}
+
 	@Test
 	@DisplayName("전체 피드는 가게를 가리지 않고 최신순이며 숨김·탈퇴 회원 리뷰를 뺀다 (AC-006-01·02)")
 	void feed() {
@@ -324,5 +336,88 @@ class ReviewListMapperTest {
 		assertThat(mapper.findLive(before, 1)).extracting(ReviewListRow::getReviewId).containsExactly(second);
 		assertThat(mapper.findLive(second + 1000, 20)).isEmpty();
 		assertThat(mapper.findLive(null, 20)).isNotEmpty();
+	}
+
+	@Test
+	@DisplayName("내 리뷰는 본인 것만 나오고 숨김 리뷰도 상태와 함께 담긴다 (AC-009-01·05)")
+	void mineRows() {
+		long me = newMember();
+		long visible = insertReview(me, storeId, "4.0", BASE_TIME, "VISIBLE");
+		long hidden = insertReview(me, otherStoreId, "3.0", BASE_TIME.plusMinutes(1), "HIDDEN");
+		visibleReview(storeId, "4.0", 0);
+		ReviewMyListCondition condition = mine(me, ReviewListSortField.CREATED_AT, ReviewListSortDirection.DESC);
+
+		List<ReviewMyRow> rows = mapper.findMine(condition);
+
+		assertThat(rows).extracting(ReviewMyRow::getReviewId).containsExactly(hidden, visible);
+		assertThat(rows).extracting(ReviewMyRow::getStatus)
+			.containsExactly(ReviewStatus.HIDDEN, ReviewStatus.VISIBLE);
+		assertThat(rows.get(1).getCategoryName()).isEqualTo("리뷰목록테스트분야");
+		assertThat(rows.get(1).getRegionName()).isEqualTo("리뷰목록테스트지역");
+		assertThat(rows.get(1).getStoreStatus()).isEqualTo(StoreStatus.OPEN);
+		assertThat(rows.get(1).getStoreName()).isEqualTo("리뷰목록가게1");
+		assertThat(rows.get(1).getLat()).isNull();
+		assertThat(rows.get(1).getLng()).isNull();
+		assertThat(mapper.countMine(condition)).isEqualTo(2);
+	}
+
+	@Test
+	@DisplayName("지역 이름은 서울이면 구, 그 외는 상위 시도다")
+	void mineRegionName() {
+		long me = newMember();
+		insertReview(me, storeId, "4.0", BASE_TIME, "VISIBLE");
+		ReviewMyListCondition condition = mine(me, ReviewListSortField.CREATED_AT, ReviewListSortDirection.DESC);
+
+		long sido = insertAndGetId("INSERT INTO region (name, level) VALUES ('리뷰목록테스트도', 'SIDO')");
+		jdbc.update("UPDATE region SET parent_id = ? WHERE id = ?", sido, regionId);
+		assertThat(mapper.findMine(condition).get(0).getRegionName()).isEqualTo("리뷰목록테스트도");
+
+		long seoul = insertAndGetId("INSERT INTO region (name, level) VALUES ('서울특별시', 'SIDO')");
+		jdbc.update("UPDATE region SET parent_id = ? WHERE id = ?", seoul, regionId);
+		// JdbcTemplate 으로 바꾼 값은 MyBatis 1차 캐시가 모르므로 size 를 달리해 다시 읽게 한다
+		ReviewMyListCondition again = new ReviewMyListCondition(me, null, null, null, null, null,
+			ReviewListSortField.CREATED_AT, ReviewListSortDirection.DESC, 0, 19);
+		assertThat(mapper.findMine(again).get(0).getRegionName()).isEqualTo("리뷰목록테스트지역");
+	}
+
+	@Test
+	@DisplayName("내 리뷰 필터: 작성 연도, 별점 구간(양 끝 포함), 기본 카테고리 (AC-009-02·03)")
+	void mineFilters() {
+		long me = newMember();
+		long thirdStore = insertStore("RL-STORE-3", "리뷰목록가게3");
+		long lastYear = insertReview(me, storeId, "3.4", LocalDateTime.of(2025, 12, 31, 23, 59, 59), "VISIBLE");
+		long low = insertReview(me, otherStoreId, "3.5", LocalDateTime.of(2026, 1, 1, 0, 0), "VISIBLE");
+		long high = insertReview(me, thirdStore, "3.9", BASE_TIME, "VISIBLE");
+
+		ReviewMyListCondition thisYear = new ReviewMyListCondition(me, LocalDateTime.of(2026, 1, 1, 0, 0),
+			LocalDateTime.of(2027, 1, 1, 0, 0), null, null, null, ReviewListSortField.CREATED_AT,
+			ReviewListSortDirection.DESC, 0, 20);
+		ReviewMyListCondition range = new ReviewMyListCondition(me, null, null, baseCategoryId, new BigDecimal("3.5"),
+			new BigDecimal("3.9"), ReviewListSortField.CREATED_AT, ReviewListSortDirection.DESC, 0, 20);
+
+		assertThat(mineIds(thisYear)).containsExactly(high, low).doesNotContain(lastYear);
+		assertThat(mineIds(range)).containsExactly(high, low);
+		assertThat(mapper.countMine(range)).isEqualTo(2);
+		assertThat(mineIds(new ReviewMyListCondition(me, null, null, baseCategoryId + 100000, null, null,
+			ReviewListSortField.CREATED_AT, ReviewListSortDirection.DESC, 0, 20))).isEmpty();
+	}
+
+	@Test
+	@DisplayName("내 리뷰 정렬과 페이징: 별점이 같으면 reviewId 내림차순")
+	void mineSort() {
+		long me = newMember();
+		long thirdStore = insertStore("RL-STORE-3", "리뷰목록가게3");
+		long first = insertReview(me, storeId, "4.5", BASE_TIME, "VISIBLE");
+		long second = insertReview(me, otherStoreId, "4.5", BASE_TIME.plusMinutes(1), "VISIBLE");
+		long low = insertReview(me, thirdStore, "2.0", BASE_TIME.plusMinutes(2), "VISIBLE");
+
+		assertThat(mineIds(mine(me, ReviewListSortField.RATING, ReviewListSortDirection.DESC)))
+			.containsExactly(second, first, low);
+		assertThat(mineIds(mine(me, ReviewListSortField.RATING, ReviewListSortDirection.ASC)))
+			.containsExactly(low, second, first);
+		assertThat(mineIds(mine(me, ReviewListSortField.CREATED_AT, ReviewListSortDirection.ASC)))
+			.containsExactly(first, second, low);
+		assertThat(mineIds(new ReviewMyListCondition(me, null, null, null, null, null, ReviewListSortField.CREATED_AT,
+			ReviewListSortDirection.DESC, 1, 2))).containsExactly(first);
 	}
 }

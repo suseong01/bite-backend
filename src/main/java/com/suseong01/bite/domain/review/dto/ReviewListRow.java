@@ -5,9 +5,9 @@ import java.time.LocalDateTime;
 
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
-import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.experimental.SuperBuilder;
 
 /**
  * 가게별 리뷰 목록의 한 행(MyBatis 매핑, review ⨝ member ⨝ store ⟕ review_weight 읽기 전용 조인). FUNC-REVIEW-005
@@ -16,7 +16,7 @@ import lombok.NoArgsConstructor;
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @AllArgsConstructor
-@Builder
+@SuperBuilder
 public class ReviewListRow {
 
 	private Long reviewId;
