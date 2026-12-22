@@ -20,6 +20,7 @@ import com.suseong01.bite.domain.ranking.dto.RankingCandidateRow;
 import com.suseong01.bite.domain.ranking.dto.RankingInsertRow;
 import com.suseong01.bite.domain.ranking.dto.RankingKeywordCountRow;
 import com.suseong01.bite.domain.ranking.dto.RankingKeywordInsertRow;
+import com.suseong01.bite.domain.ranking.dto.RankingRankRow;
 import com.suseong01.bite.domain.ranking.dto.RankingTrendStoreRow;
 import com.suseong01.bite.domain.ranking.dto.RankingType;
 
@@ -248,6 +249,79 @@ class RankingMapperTest {
 
 		mapper.deleteTrendKeywordsByDate(DAY);
 		assertThat(countKeywords(DAY)).isZero();
+	}
+
+	/** 개발 DB 의 실제 랭킹일보다 항상 나중이라 이 테스트의 랭킹이 "최신"이 된다 */
+	private static final LocalDate LATEST = LocalDate.of(2099, 1, 1);
+
+	private void ranking(String type, LocalDate date, int regionId, int category, int rankNo, long storeId) {
+		jdbc.update("INSERT INTO ranking (ranking_type, ranking_date, region_id, category_id, rank_no, store_id, "
+			+ "weighted_score, review_count) VALUES (?, ?, ?, ?, ?, ?, 4.000, 10)", type, date, regionId, category,
+			rankNo, storeId);
+	}
+
+	@Test
+	@DisplayName("조회: 가장 최근 REALTIME 기준일과 그보다 앞선 직전 기준일을 구한다(TREND 행은 무시)")
+	void findLatestAndPreviousRankingDate() {
+		ranking("REALTIME", LATEST.minusDays(1), sigunguId, 0, 1, openStore);
+		ranking("REALTIME", LATEST, sigunguId, 0, 1, openStore);
+		ranking("TREND", LATEST.plusDays(1), sigunguId, 0, 1, openStore);
+
+		assertThat(mapper.findLatestRankingDate()).isEqualTo(LATEST);
+		assertThat(mapper.findPreviousRankingDate(LATEST)).isEqualTo(LATEST.minusDays(1));
+		// 이 테스트의 가장 이른 기준일 앞에는 (빈 DB 면) 직전 기준일이 없다
+		LocalDate beforeEarliest = mapper.findPreviousRankingDate(LATEST.minusDays(1));
+		assertThat(beforeEarliest == null || beforeEarliest.isBefore(LATEST.minusDays(1))).isTrue();
+	}
+
+	@Test
+	@DisplayName("조회: 기준일·지역·카테고리의 REALTIME 순위를 limit 위까지 순위 오름차순으로 읽는다")
+	void findRankings() {
+		ranking("REALTIME", LATEST, sigunguId, 0, 2, suspendedStore);
+		ranking("REALTIME", LATEST, sigunguId, 0, 1, openStore);
+		ranking("REALTIME", LATEST, sigunguId, 0, 11, closedStore);
+		ranking("REALTIME", LATEST, sigunguId, categoryId, 1, suspendedStore);
+		ranking("REALTIME", LATEST, sidoId, 0, 1, closedStore);
+		ranking("TREND", LATEST, sigunguId, 0, 1, closedStore);
+		ranking("REALTIME", LATEST.minusDays(1), sigunguId, 0, 1, closedStore);
+
+		List<RankingRankRow> top10 = mapper.findRankings(LATEST, sigunguId, 0, 10);
+		List<RankingRankRow> top100 = mapper.findRankings(LATEST, sigunguId, 0, 100);
+
+		assertThat(top10).extracting(RankingRankRow::getRankNo).containsExactly(1, 2);
+		assertThat(top10).extracting(RankingRankRow::getStoreId).containsExactly(openStore, suspendedStore);
+		assertThat(top100).extracting(RankingRankRow::getRankNo).containsExactly(1, 2, 11);
+		assertThat(mapper.findRankings(LATEST, sigunguId, categoryId, 10)).hasSize(1);
+		assertThat(mapper.findRankings(LATEST, sigunguId, 12345, 10)).isEmpty();
+	}
+
+	@Test
+	@DisplayName("조회: 지역·카테고리 이름을 찾고 없으면 null 이다")
+	void findNames() {
+		assertThat(mapper.findRegionName(sigunguId)).isEqualTo("랭킹매퍼구");
+		assertThat(mapper.findRegionName(-1)).isNull();
+		assertThat(mapper.findCategoryName(categoryId)).isEqualTo("랭킹매퍼테스트분야");
+		assertThat(mapper.findCategoryName(-1)).isNull();
+	}
+
+	@Test
+	@DisplayName("조회: 기준일에 시작한 RANKING 성공 이력의 가장 늦은 완료 시각을 구한다. 실패·다른 작업·다른 날은 뺀다")
+	void findRankingFinishedAt() {
+		LocalDateTime day = LATEST.atStartOfDay();
+		history("RANKING", "SUCCESS", day.plusHours(2), day.plusHours(2).plusMinutes(5));
+		history("RANKING", "SUCCESS", day.plusHours(5), day.plusHours(5).plusMinutes(1));
+		history("RANKING", "FAILED", day.plusHours(8), day.plusHours(8).plusMinutes(1));
+		history("STORE_SCORE", "SUCCESS", day.plusHours(9), day.plusHours(9).plusMinutes(1));
+		history("RANKING", "SUCCESS", day.minusDays(1).plusHours(2), day.minusDays(1).plusHours(3));
+		history("RANKING", "SUCCESS", day.plusDays(1).plusHours(2), day.plusDays(1).plusHours(3));
+
+		assertThat(mapper.findRankingFinishedAt(LATEST)).isEqualTo(day.plusHours(5).plusMinutes(1));
+		assertThat(mapper.findRankingFinishedAt(LATEST.plusDays(30))).isNull();
+	}
+
+	private void history(String jobName, String status, LocalDateTime startedAt, LocalDateTime finishedAt) {
+		jdbc.update("INSERT INTO batch_job_history (job_name, status, started_at, finished_at) VALUES (?, ?, ?, ?)",
+			jobName, status, startedAt, finishedAt);
 	}
 
 	private int countRankings(LocalDate date) {

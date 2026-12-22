@@ -373,6 +373,31 @@ class StoreListMapperTest {
 	}
 
 	@Test
+	@DisplayName("ID 목록 카드: 폐업 가게도 status 로 포함하고, 점수가 없으면 평점 null·리뷰 수 0이며, 없는 ID 는 빠진다")
+	void findCardsByIdsIncludesClosedStores() {
+		long open = store("카드열림");
+		long closed = insertStore("카드폐업", sigunguA, "CLOSED");
+		long noScore = store("카드점수없음");
+		setScore(open, "4.312", 57);
+		setScore(closed, "4.000", 12);
+
+		List<StoreCardRow> rows = mapper.findCardsByIds(List.of(open, closed, noScore, 999_999_999L));
+
+		assertThat(rows).extracting(StoreCardRow::getStoreId).containsExactlyInAnyOrder(open, closed, noScore);
+		StoreCardRow openRow = rows.stream().filter(r -> r.getStoreId() == open).findFirst().orElseThrow();
+		assertThat(openRow.getName()).isEqualTo("카드열림");
+		assertThat(openRow.getCategoryName()).isEqualTo("목록테스트분야");
+		assertThat(openRow.getRegionName()).isEqualTo("목록테스트시도");
+		assertThat(openRow.getWeightedScore()).isEqualByComparingTo("4.312");
+		assertThat(openRow.getReviewCount()).isEqualTo(57);
+		assertThat(rows.stream().filter(r -> r.getStoreId() == closed).findFirst().orElseThrow().getStatus())
+			.isEqualTo(StoreStatus.CLOSED);
+		StoreCardRow noScoreRow = rows.stream().filter(r -> r.getStoreId() == noScore).findFirst().orElseThrow();
+		assertThat(noScoreRow.getWeightedScore()).isNull();
+		assertThat(noScoreRow.getReviewCount()).isZero();
+	}
+
+	@Test
 	@DisplayName("랭킹 배지는 최신 랭킹일에서 가장 좋은 순위 하나이고, 동순위면 범위가 넓은 쪽이다")
 	void rankingBadge() {
 		long storeId = store("랭킹가게");
