@@ -12,14 +12,18 @@
 필요 패키지: 없음(Python 3.10+ 표준 라이브러리). docker 와 `bite-mysql` 컨테이너(schema.sql·seed_common.sql·가게 적재 완료)가 필요하다.
 항상 프로젝트 루트에서 실행한다.
 
-    python3 scripts/seed_dummy.py seed                    # (윈도우는 python3 대신 py -3) medium(기본): 회원 2천, 리뷰 약 6만
-    python3 scripts/seed_dummy.py seed --scale small      # 빠른 확인
-    python3 scripts/seed_dummy.py verify                  # 분포·랭킹 후보 수·배치 결과 요약
-    python3 scripts/seed_dummy.py snapshot                # 지금 DB 의 시드 데이터 전체를 파일로 저장
-    python3 scripts/seed_dummy.py reset                   # 시드 데이터만 삭제
+    python3 scripts/dummy_data.py seed                    # (윈도우는 python3 대신 py -3) medium(기본): 회원 2천, 리뷰 약 6만
+    python3 scripts/dummy_data.py seed --scale small      # 빠른 확인
+    python3 scripts/dummy_data.py verify                  # 분포·랭킹 후보 수·배치 결과 요약
+    python3 scripts/dummy_data.py snapshot                # 지금 DB 의 시드 데이터 전체를 파일로 저장
+    python3 scripts/dummy_data.py reset                   # 시드 데이터만 삭제
 
-`snapshot` 은 시드 데이터 전체(member·review·review_menu·member_follow, 점수 4개 테이블 reviewer_stat·reviewer_expertise·
-review_weight·store_score, 랭킹 2개 테이블 ranking·trend_keyword)를 `db/seed_dummy/` 에 한 파일로 저장한다
+리뷰 사진(review_photo, 이슈 #101): 리뷰의 97% 에 1~7장을 붙인다. 이미지는 `scripts/fetch_dummy_images.py` 로 받아 S3 의
+`dummy/<분야 id>/<NN>.jpg` 에 올려 두며(리뷰들이 같은 key 를 공유), DB 에는 key 만 넣는다. 사진 생성은 별도 난수열이라
+리뷰·점수 결과는 사진 유무와 상관없이 같다. 사진도 `seed`·`snapshot` 에 함께 들어간다.
+
+`snapshot` 은 시드 데이터 전체(member·review·review_menu·review_photo·member_follow, 점수 4개 테이블 reviewer_stat·reviewer_expertise·
+review_weight·store_score, 랭킹 2개 테이블 ranking·trend_keyword)를 `db/dummy/` 에 한 파일로 저장한다
 (저장소에 포함, 회원·리뷰 id 는 상대값).
 같은 `--scale`·`--seed` 의 스냅샷이 있으면 `seed` 는 데이터를 생성하지 않고 그 파일을 그대로 적재한다(점수·랭킹 배치 불필요).
 그래서 팀원 DB 의 가게 데이터가 조금 달라도 같은 리뷰와 같은 점수가 들어간다. 스냅샷에 든 가게가 DB 에 없으면 경고하고
@@ -51,8 +55,8 @@ from typing import Dict, Iterable, List, Optional, Sequence, Tuple
 
 EMAIL_DOMAIN = "dummy.bite.test"
 EMAIL_PATTERN = f"seed%@{EMAIL_DOMAIN}"
-OUT_DIR = Path("data/seed_dummy")  # 생성한 SQL(저장소에 올리지 않음)
-SNAPSHOT_DIR = Path("db/seed_dummy")  # 계산 결과 스냅샷(저장소에 포함, 팀원이 함께 사용)
+OUT_DIR = Path("data/dummy")  # 생성한 SQL(저장소에 올리지 않음)
+SNAPSHOT_DIR = Path("db/dummy")  # 계산 결과 스냅샷(저장소에 포함, 팀원이 함께 사용)
 INSERT_CHUNK = 2000
 DEFAULT_SEED = 20261221
 # 스냅샷 테이블(FK 순서): (테이블, 저장할 컬럼 또는 None=전체, 컬럼 → 상대 id 종류, 시드 범위 조건 종류).
@@ -61,6 +65,9 @@ SNAPSHOT_TABLES = [
     ("member", None, {"id": "m"}, "id"),
     ("review", None, {"id": "r", "member_id": "m"}, "member_id"),
     ("review_menu", ["review_id", "menu_name"], {"review_id": "r"}, "review_id"),
+    # review_photo.id 는 자동 증가라 저장하지 않는다. store_id 는 가게 id 그대로(시드 가게는 스냅샷이 고정한다)
+    ("review_photo", ["review_id", "member_id", "store_id", "image_key", "sort_order", "geo_verified", "taken_at",
+                      "created_at"], {"review_id": "r", "member_id": "m"}, "member_id"),
     ("member_follow", None, {"follower_id": "m", "following_id": "m"}, "follower_id"),
     ("reviewer_stat", None, {"member_id": "m"}, "member_id"),
     ("reviewer_expertise", None, {"member_id": "m"}, "member_id"),
@@ -71,10 +78,11 @@ SNAPSHOT_TABLES = [
 ]
 # 컬럼 앞 두 개만으로는 순서가 정해지지 않는 테이블은 기본키 순서로 정렬해 스냅샷이 매번 같은 바이트가 되게 한다
 SNAPSHOT_ORDER_BY = {
+    "review_photo": "review_id, sort_order",
     "ranking": "ranking_type, ranking_date, region_id, category_id, rank_no",
     "trend_keyword": "trend_date, region_id, rank_no",
 }
-SNAPSHOT_HEADER = "-- seed_dummy snapshot v4"
+SNAPSHOT_HEADER = "-- dummy_data snapshot v5"
 RANKING_DATES_PREFIX = "-- ranking_dates="  # 스냅샷이 넣는 랭킹 기준일 목록(적재 전에 같은 날짜의 기존 행을 지우는 데 쓴다)
 HOT_STORES_PREFIX = "-- hot_stores="  # 리뷰가 몰리는 가게 id 목록을 적는 주석 줄(생성 SQL 첫 줄, 스냅샷 둘째 줄)
 
@@ -125,6 +133,13 @@ HIDDEN_REVIEW_RATE = 0.01
 MENU_RATE = 0.6
 LOCAL_SHARE = 0.85  # 리뷰 중 자기 지역(시도) 가게에 쓰는 비율
 POPULARITY_EXPONENT = 0.8
+
+# 리뷰 사진(이슈 #101). key 규칙은 fetch_dummy_images.py 의 manifest 와 같다: dummy/<분야 id>/<NN>.jpg
+PHOTOS_PER_CATEGORY = 20  # fetch_dummy_images.py 의 PER_CATEGORY 와 같아야 한다
+PHOTO_REVIEW_RATE = 0.97  # 사진이 붙는 리뷰 비율(목표: 95% 이상)
+PHOTO_COUNT_WEIGHTS = [(1, 15), (2, 25), (3, 25), (4, 15), (5, 10), (6, 6), (7, 4)]  # (장수, 가중치) 1~7장
+PHOTO_SEED_SALT = 0x50484F54  # 사진용 난수열을 리뷰 생성 난수열과 분리하는 값
+PHOTO_FALLBACK_CATEGORY = 9  # 사진이 없는 분야(특화 카테고리 등)는 기타 사진을 쓴다
 
 SIDO_WEIGHT_BY_PREFIX = [
     ("서울", 0.30), ("경기", 0.15), ("부산", 0.08), ("인천", 0.05), ("대구", 0.05),
@@ -218,10 +233,22 @@ class Follow:
 
 
 @dataclass
+class Photo:
+    review_id: int
+    member_id: int
+    store_id: int
+    image_key: str
+    sort_order: int  # 1~7
+    taken_at: datetime
+    created_at: datetime
+
+
+@dataclass
 class Dataset:
     members: List[Member]
     reviews: List[Review]
     follows: List[Follow]
+    photos: List[Photo] = field(default_factory=list)
 
 
 # ---------------------------------------------------------------------------
@@ -463,6 +490,34 @@ def build_dataset(scale: Scale, stores: Sequence[Store], seed: int, anchor: date
             follows.append(Follow(m.id, target.id, _random_time(rng, lo, anchor)))
 
     return Dataset(members, reviews, follows)
+
+
+def photo_key(category_id: int, number: int) -> str:
+    """시드 사진의 S3 key. 분야에 사진이 없으면 기타(9) 사진을 쓴다."""
+    if category_id not in CATEGORY_MENUS:
+        category_id = PHOTO_FALLBACK_CATEGORY
+    return f"dummy/{category_id}/{number:02d}.jpg"
+
+
+def build_photos(data: Dataset, stores: Sequence[Store], seed: int) -> List[Photo]:
+    """리뷰마다 사진을 붙인다(FUNC-REVIEW-002 의 review_photo 흉내). 같은 입력이면 항상 같은 결과다.
+    리뷰·점수 생성(build_dataset)의 난수열과 분리해 사진을 넣어도 기존 리뷰 데이터가 바뀌지 않는다."""
+    rng = random.Random(seed ^ PHOTO_SEED_SALT)
+    category_of = {s.id: s.category_id for s in stores}
+    counts = [c for c, _ in PHOTO_COUNT_WEIGHTS]
+    weights = [w for _, w in PHOTO_COUNT_WEIGHTS]
+    photos: List[Photo] = []
+    for review in data.reviews:
+        if rng.random() >= PHOTO_REVIEW_RATE:
+            continue
+        n = rng.choices(counts, weights)[0]
+        category_id = category_of.get(review.store_id, PHOTO_FALLBACK_CATEGORY)
+        # 사진은 리뷰 직전에 찍어 올린다: 촬영 10~180분 전, 업로드는 리뷰 작성 몇 분 전
+        taken_at = review.created_at - timedelta(minutes=rng.randint(10, 180))
+        for order, number in enumerate(rng.sample(range(1, PHOTOS_PER_CATEGORY + 1), n), start=1):
+            photos.append(Photo(review.id, review.member_id, review.store_id, photo_key(category_id, number), order,
+                                taken_at, review.created_at))
+    return photos
 
 
 # ---------------------------------------------------------------------------
@@ -724,7 +779,7 @@ def _chunks(rows: List[str], size: int = INSERT_CHUNK) -> Iterable[List[str]]:
 
 def to_sql(data: Dataset, scores: Optional[Dict[str, List[str]]] = None,
            days: Optional[Iterable[date]] = None) -> str:
-    """한 트랜잭션으로 member → review → review_menu → member_follow → 점수·랭킹 테이블을 넣는 SQL.
+    """한 트랜잭션으로 member → review → review_menu → review_photo → member_follow → 점수·랭킹 테이블을 넣는 SQL.
     `days` 는 랭킹 기준일들이며, 주면 그날의 기존 랭킹 행을 먼저 지운다."""
     out: List[str] = ["SET NAMES utf8mb4;", "SET autocommit = 0;", "START TRANSACTION;"]
 
@@ -749,6 +804,12 @@ def to_sql(data: Dataset, scores: Optional[Dict[str, List[str]]] = None,
     rows = [f"({r.id}, {sql_str(menu)})" for r in data.reviews for menu in r.menus]
     for chunk in _chunks(rows):
         out.append("INSERT INTO review_menu (review_id, menu_name) VALUES\n" + ",\n".join(chunk) + ";")
+
+    rows = [f"({p.review_id}, {p.member_id}, {p.store_id}, {sql_str(p.image_key)}, {p.sort_order}, 1, "
+            f"{_dt(p.taken_at)}, {_dt(p.created_at)})" for p in data.photos]
+    for chunk in _chunks(rows):
+        out.append("INSERT INTO review_photo (review_id, member_id, store_id, image_key, sort_order, geo_verified, "
+                   "taken_at, created_at) VALUES\n" + ",\n".join(chunk) + ";")
 
     rows = [f"({f.follower_id}, {f.following_id}, {_dt(f.created_at)})" for f in data.follows]
     for chunk in _chunks(rows):
@@ -964,7 +1025,7 @@ def parse_anchor(value: Optional[str]) -> datetime:
 def run_hint(command: str) -> str:
     """안내용 실행 명령. 윈도우는 `py -3`, 그 밖(맥·리눅스)은 `python3`."""
     launcher = "py -3" if sys.platform == "win32" else "python3"
-    return f"{launcher} scripts/seed_dummy.py {command}"
+    return f"{launcher} scripts/dummy_data.py {command}"
 
 
 def snapshot_path(scale: str, seed: int) -> Path:
@@ -1031,6 +1092,8 @@ def cmd_snapshot(args: argparse.Namespace) -> None:
         counts[table] = len(rows)
         for chunk in _chunks(rows, 1000):
             body.append(f"INSERT INTO {table} ({', '.join(cols)}) VALUES\n" + ",\n".join(chunk) + ";")
+    if not counts["review_photo"]:
+        sys.exit("[중단] 저장할 리뷰 사진이 없습니다. `reset` 후 `seed` 로 더미를 다시 넣은 뒤 하세요.")
     body.append("COMMIT;")
     lines = [f"{SNAPSHOT_HEADER} members={counts['member']} reviews={counts['review']}", format_hot_stores_line(hot_ids),
              format_ranking_dates_line(days)]
@@ -1101,8 +1164,13 @@ def cmd_seed(args: argparse.Namespace) -> None:
     }
     anchor = parse_anchor(args.anchor_date)
     data = build_dataset(scale, stores, args.seed, anchor, id_base)
+    data.photos = build_photos(data, stores, args.seed)
+    with_photo = len({p.review_id for p in data.photos})
     print(f"생성: 회원 {len(data.members)}, 리뷰 {len(data.reviews)}, 메뉴 "
-          f"{sum(len(r.menus) for r in data.reviews)}, 팔로우 {len(data.follows)} (기준 시각 {anchor})")
+          f"{sum(len(r.menus) for r in data.reviews)}, 사진 {len(data.photos)}장(사진 있는 리뷰 {with_photo}건), "
+          f"팔로우 {len(data.follows)} (기준 시각 {anchor})")
+    if data.reviews and with_photo * 100 < len(data.reviews) * 95:
+        print(f"[경고] 사진 있는 리뷰가 {with_photo * 100 / len(data.reviews):.1f}% 로 목표(95%)보다 적습니다.")
 
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     path = OUT_DIR / f"seed_{args.scale}_{args.seed}.sql"
@@ -1141,6 +1209,16 @@ def cmd_verify(args: argparse.Namespace) -> None:
         f"(SELECT COUNT(*) FROM review r JOIN member m ON m.id = r.member_id WHERE {seed} AND r.status = 'HIDDEN') "
         f"AS hidden, (SELECT COUNT(*) FROM member_follow f JOIN member m ON m.id = f.follower_id WHERE {seed}) "
         "AS follows"))
+    print("== 리뷰 사진 (사진 있는 리뷰 비율 목표 95% 이상, 리뷰당 1~7장)")
+    print(db.table(
+        f"SELECT COUNT(DISTINCT r.id) AS reviews, COUNT(DISTINCT p.review_id) AS with_photo, "
+        f"ROUND(100 * COUNT(DISTINCT p.review_id) / COUNT(DISTINCT r.id), 1) AS pct, COUNT(p.id) AS photos "
+        f"FROM review r JOIN member m ON m.id = r.member_id LEFT JOIN review_photo p ON p.review_id = r.id "
+        f"WHERE {seed}"))
+    print(db.table(
+        "SELECT c.n AS photos_per_review, COUNT(*) AS reviews FROM (SELECT p.review_id, COUNT(*) AS n "
+        "FROM review_photo p JOIN review r ON r.id = p.review_id JOIN member m ON m.id = r.member_id "
+        f"WHERE {seed} GROUP BY p.review_id) c GROUP BY c.n ORDER BY c.n"))
     print("== 유형별 회원·리뷰·평균 별점")
     print(db.table(
         f"SELECT {tag} AS tag, COUNT(DISTINCT m.id) AS members, COUNT(r.id) AS reviews, "
