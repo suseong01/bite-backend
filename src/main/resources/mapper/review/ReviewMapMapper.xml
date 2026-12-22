@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.suseong01.bite.domain.review.mapper.ReviewMapMapper">
+
+    <!-- 지도 대상 조건. 별칭은 r(review), s(store). store·region 은 읽기 전용 조인 -->
+    <sql id="target">
+        r.member_id = #{filter.memberId}
+        AND r.status = 'VISIBLE'
+        AND s.geocode_status = 'OK'
+        <if test="filter.createdFrom() != null">
+            AND r.created_at &gt;= #{filter.createdFrom} AND r.created_at &lt; #{filter.createdTo}
+        </if>
+        <if test="filter.categoryId() != null">
+            AND s.category_id = #{filter.categoryId}
+        </if>
+    </sql>
+
+    <!-- FUNC-MYP-010: 서울(과 시도에 바로 연결된 가게)은 자기 지역, 그 외 시군구는 상위 시도로 묶는다 -->
+    <select id="findStores" resultType="ReviewMapStoreRow">
+        SELECT CASE WHEN g.level = 'SIGUNGU' AND p.name &lt;&gt; '서울특별시' THEN p.id ELSE g.id END AS region_id,
+               CASE WHEN g.level = 'SIGUNGU' AND p.name &lt;&gt; '서울특별시' THEN p.name ELSE g.name END AS region_name,
+               s.id AS store_id,
+               s.name,
+               s.lat,
+               s.lng,
+               r.rating
+        FROM review r
+        JOIN store s ON s.id = r.store_id
+        JOIN region g ON g.id = s.region_id
+        LEFT JOIN region p ON p.id = g.parent_id
+        WHERE <include refid="target"/>
+        ORDER BY r.rating DESC, s.id DESC
+    </select>
+
+    <!-- FUNC-MYP-006: 첫 사진은 sort_order 가 가장 작은 것 -->
+    <select id="findPins" resultType="ReviewMapPinRow">
+        SELECT s.id AS store_id,
+               r.id AS review_id,
+               s.name,
+               s.lat,
+               s.lng,
+               s.category_id,
+               s.status,
+               r.rating,
+               r.created_at,
+               (SELECT ph.image_key
+                FROM review_photo ph
+                WHERE ph.review_id = r.id
+                ORDER BY ph.sort_order, ph.id
+                LIMIT 1) AS image_key,
+               r.content
+        FROM review r
+        JOIN store s ON s.id = r.store_id
+        WHERE <include refid="target"/>
+        <if test="area.regionId() != null">
+            AND s.region_id IN (SELECT id FROM region WHERE id = #{area.regionId} OR parent_id = #{area.regionId})
+        </if>
+        <if test="area.regionId() == null">
+            AND s.lat BETWEEN #{area.swLat} AND #{area.neLat}
+            AND s.lng BETWEEN #{area.swLng} AND #{area.neLng}
+        </if>
+        ORDER BY r.created_at DESC, r.id DESC
+        LIMIT #{limit}
+    </select>
+
+    <!-- FUNC-MYP-008 -->
+    <select id="summarize" resultType="ReviewMapSummary">
+        SELECT ROUND(AVG(r.rating), 2) AS avg_rating,
+               COUNT(*) AS review_count
+        FROM review r
+        JOIN store s ON s.id = r.store_id
+        WHERE <include refid="target"/>
+        <if test="regionId != null">
+            AND s.region_id IN (SELECT id FROM region WHERE id = #{regionId} OR parent_id = #{regionId})
+        </if>
+    </select>
+
+</mapper>
