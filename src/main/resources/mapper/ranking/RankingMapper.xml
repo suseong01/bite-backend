@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.suseong01.bite.domain.ranking.mapper.RankingMapper">
+
+    <!-- FUNC-RANKING-001: store_score 는 반영 리뷰 기준이라 다시 세지 않는다. store·store_score·region 은 읽기 전용 조인 -->
+    <select id="findCandidates" resultType="RankingCandidateRow">
+        SELECT s.id AS store_id,
+               s.category_id,
+               s.specialty_category_id,
+               s.region_id,
+               CASE WHEN r.level = 'SIDO' THEN r.id ELSE r.parent_id END AS sido_id,
+               ss.weighted_score,
+               ss.review_count
+        FROM store s
+        JOIN store_score ss ON ss.store_id = s.id
+        JOIN region r ON r.id = s.region_id
+        WHERE s.status IN ('OPEN', 'SUSPENDED')
+          AND ss.weighted_score IS NOT NULL
+          AND ss.review_count &gt;= #{minReviewCount}
+          AND ss.reviewer_count &gt;= #{minReviewerCount}
+    </select>
+
+    <!-- FUNC-RANKING-002 3-3: 반영 리뷰 = VISIBLE + 작성자 ACTIVE, 가게는 영업 중(휴업 포함) -->
+    <select id="findTrendStoreCounts" resultType="RankingTrendStoreRow">
+        SELECT s.id AS store_id,
+               s.region_id,
+               CASE WHEN rg.level = 'SIDO' THEN rg.id ELSE rg.parent_id END AS sido_id,
+               COUNT(*) AS new_review_count,
+               ss.weighted_score
+        FROM review r
+        JOIN member m ON m.id = r.member_id AND m.status = 'ACTIVE'
+        JOIN store s ON s.id = r.store_id AND s.status IN ('OPEN', 'SUSPENDED')
+        JOIN region rg ON rg.id = s.region_id
+        LEFT JOIN store_score ss ON ss.store_id = s.id
+        WHERE r.status = 'VISIBLE'
+          AND r.created_at &gt;= #{from}
+          AND r.created_at &lt; #{to}
+        GROUP BY s.id, s.region_id, rg.level, rg.id, rg.parent_id, ss.weighted_score
+    </select>
+
+    <!-- FUNC-RANKING-002 3-4: 이름은 공백 제거·소문자로 묶고, 화면 문구용으로 원래 표기(대소문자 구분)별로 센다 -->
+    <select id="findMenuKeywordCounts" resultType="RankingKeywordCountRow">
+        SELECT s.region_id,
+               CASE WHEN rg.level = 'SIDO' THEN rg.id ELSE rg.parent_id END AS sido_id,
+               'MENU' AS keyword_type,
+               LOWER(REPLACE(rm.menu_name, ' ', '')) AS normalized,
+               rm.menu_name COLLATE utf8mb4_bin AS keyword,
+               NULL AS theme_id,
+               COUNT(DISTINCT r.id) AS review_count
+        FROM review r
+        JOIN member m ON m.id = r.member_id AND m.status = 'ACTIVE'
+        JOIN store s ON s.id = r.store_id AND s.status IN ('OPEN', 'SUSPENDED')
+        JOIN region rg ON rg.id = s.region_id
+        JOIN review_menu rm ON rm.review_id = r.id
+        WHERE r.status = 'VISIBLE'
+          AND r.created_at &gt;= #{from}
+          AND r.created_at &lt; #{to}
+        GROUP BY s.region_id, rg.level, rg.id, rg.parent_id, LOWER(REPLACE(rm.menu_name, ' ', '')),
+                 rm.menu_name COLLATE utf8mb4_bin
+    </select>
+
+    <!-- FUNC-RANKING-002 3-4: 활성 테마(theme.is_active=1)에 속한 가게의 리뷰 -->
+    <select id="findThemeKeywordCounts" resultType="RankingKeywordCountRow">
+        SELECT s.region_id,
+               CASE WHEN rg.level = 'SIDO' THEN rg.id ELSE rg.parent_id END AS sido_id,
+               'THEME' AS keyword_type,
+               t.name AS normalized,
+               t.name AS keyword,
+               t.id AS theme_id,
+               COUNT(DISTINCT r.id) AS review_count
+        FROM review r
+        JOIN member m ON m.id = r.member_id AND m.status = 'ACTIVE'
+        JOIN store s ON s.id = r.store_id AND s.status IN ('OPEN', 'SUSPENDED')
+        JOIN region rg ON rg.id = s.region_id
+        JOIN theme_store ts ON ts.store_id = s.id
+        JOIN theme t ON t.id = ts.theme_id AND t.is_active = 1
+        WHERE r.status = 'VISIBLE'
+          AND r.created_at &gt;= #{from}
+          AND r.created_at &lt; #{to}
+        GROUP BY s.region_id, rg.level, rg.id, rg.parent_id, t.id, t.name
+    </select>
+
+    <!-- FUNC-RANKING-002 3-1 -->
+    <delete id="deleteRankingsByDate">
+        DELETE FROM ranking WHERE ranking_date = #{date}
+    </delete>
+
+    <delete id="deleteTrendKeywordsByDate">
+        DELETE FROM trend_keyword WHERE trend_date = #{date}
+    </delete>
+
+    <!-- FUNC-RANKING-002 3-2, 3-3 -->
+    <insert id="insertRankings">
+        INSERT INTO ranking (ranking_type, ranking_date, region_id, category_id, rank_no, store_id, weighted_score,
+                             review_count)
+        VALUES
+        <foreach collection="rows" item="row" separator=",">
+            (#{row.rankingType}, #{date}, #{row.regionId}, #{row.categoryId}, #{row.rankNo}, #{row.storeId},
+             #{row.weightedScore}, #{row.reviewCount})
+        </foreach>
+    </insert>
+
+    <!-- FUNC-RANKING-002 3-4 -->
+    <insert id="insertTrendKeywords">
+        INSERT INTO trend_keyword (trend_date, region_id, rank_no, keyword_type, keyword, theme_id, review_count)
+        VALUES
+        <foreach collection="rows" item="row" separator=",">
+            (#{date}, #{row.regionId}, #{row.rankNo}, #{row.keywordType}, #{row.keyword}, #{row.themeId},
+             #{row.reviewCount})
+        </foreach>
+    </insert>
+
+    <!-- FUNC-RANKING-002 3-5 -->
+    <delete id="deleteRankingsBefore">
+        DELETE FROM ranking WHERE ranking_date &lt; #{date}
+    </delete>
+
+    <delete id="deleteTrendKeywordsBefore">
+        DELETE FROM trend_keyword WHERE trend_date &lt; #{date}
+    </delete>
+
+</mapper>

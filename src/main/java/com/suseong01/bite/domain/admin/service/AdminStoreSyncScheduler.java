@@ -11,8 +11,8 @@ import com.suseong01.bite.domain.admin.dto.AdminBatchTrigger;
 import lombok.RequiredArgsConstructor;
 
 /**
- * 매일 새벽 가게 동기화를 실행하고, 성공하면 이어서 리뷰어 가중치·가게 평점을 계산한다.
- * 시각은 bite-backend.batch.store-sync.cron(기본 02:00 KST). FUNC-STORE-001, FUNC-RANKING-006, FUNC-RANKING-007
+ * 매일 새벽 가게 동기화를 실행하고, 성공하면 이어서 리뷰어 가중치·가게 평점·랭킹을 계산한다.
+ * 시각은 bite-backend.batch.store-sync.cron(기본 02:00 KST). FUNC-STORE-001, FUNC-RANKING-002, FUNC-RANKING-006, FUNC-RANKING-007
  * 이미 RUNNING 이면 건너뛰고, 동기화가 실패하면 뒤 단계는 실행하지 않는다(어제 계산 결과가 그대로 남는다).
  */
 @Component
