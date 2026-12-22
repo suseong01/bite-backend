@@ -103,6 +103,14 @@ class SecurityFilterChainTest {
 	}
 
 	@Test
+	void bite100GetDoesNotRequireToken() throws Exception {
+		// FUNC-AWARD-002: 비회원도 BITE 100 연도·카드·명단을 본다
+		mockMvc.perform(get("/api/bite100/years")).andExpect(status().isOk());
+		mockMvc.perform(get("/api/bite100/groups").param("year", "2026")).andExpect(status().isOk());
+		mockMvc.perform(get("/api/bite100/selections").param("year", "2026")).andExpect(status().isOk());
+	}
+
+	@Test
 	void storeListGetWithExpiredTokenReturns401TokenExpired() throws Exception {
 		// 열린 경로여도 토큰을 보냈다면 검증한다. 프론트가 재발급 후 다시 호출한다
 		String token = JwtTestTokens.expired(jwtProperties.secret(), 7L);

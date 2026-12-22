@@ -90,6 +90,9 @@ public class SecurityConfig {
 				// 실시간 랭킹(API-RANKING-001)·트렌드(API-RANKING-002)·동네 목록(API-RANKING-003): 인증 불필요, 비회원도 조회
 				.requestMatchers(HttpMethod.GET, "/api/rankings", "/api/rankings/trend", "/api/rankings/areas")
 				.permitAll()
+				// BITE 100 연도·카드·명단(API-AWARD-001~003): 인증 불필요, 비회원도 조회
+				.requestMatchers(HttpMethod.GET, "/api/bite100/years", "/api/bite100/groups", "/api/bite100/selections")
+				.permitAll()
 				// 로그인, 토큰 재발급, 로그아웃: 인증 수단 자체라 열어둠
 				.requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/refresh", "/api/auth/logout")
 				.permitAll()
