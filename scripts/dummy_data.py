@@ -1173,7 +1173,7 @@ def cmd_seed(args: argparse.Namespace) -> None:
         print(f"[경고] 사진 있는 리뷰가 {with_photo * 100 / len(data.reviews):.1f}% 로 목표(95%)보다 적습니다.")
 
     OUT_DIR.mkdir(parents=True, exist_ok=True)
-    path = OUT_DIR / f"seed_{args.scale}_{args.seed}.sql"
+    path = OUT_DIR / f"dummy_{args.scale}_{args.seed}.sql"
     scores, store_stats = build_scores_with_stats(data, stores, anchor)
     scores.update(build_rankings(data, stores, store_stats, anchor))
     print(f"랭킹 {len(scores['ranking'])}행, 트렌드 키워드 {len(scores['trend_keyword'])}행 "
