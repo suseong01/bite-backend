@@ -23,6 +23,10 @@ public class ReviewMyRow extends ReviewListRow {
 	private String categoryName;
 	/** 서울은 구, 그 외는 상위 시도 */
 	private String regionName;
+	/** 동네 이름 계산용 지번 주소 */
+	private String jibunAddress;
+	/** 동네 이름 계산용 도로명 주소 */
+	private String roadAddress;
 	private StoreStatus storeStatus;
 	/** 좌표 없는 가게면 null */
 	private BigDecimal lat;

@@ -122,16 +122,18 @@ class ReviewMyListServiceTest {
 			.reviewId(880L).rating(new BigDecimal("3.8")).content("국물이 진하다")
 			.createdAt(LocalDateTime.of(2026, 12, 10, 14, 20))
 			.memberId(ME).nickname("라멘러버").storeId(1024L).storeName("멘야하나비 홍대점")
+			.jibunAddress("서울특별시 마포구 서교동 1").roadAddress("서울특별시 마포구 와우산로 1")
 			.status(ReviewStatus.HIDDEN).categoryName("일식").regionName("마포구").storeStatus(StoreStatus.OPEN)
 			.lat(new BigDecimal("37.5563120")).lng(new BigDecimal("126.9236410"))
 			.build()));
 		when(mapper.countMine(any())).thenReturn(1L);
+		when(commonFacade.findAreaName("서울특별시 마포구 서교동 1", "서울특별시 마포구 와우산로 1")).thenReturn("홍대");
 
 		ReviewMyItem item = service.list(ME, null, null, null, null, null, null, null).items().get(0);
 
 		assertThat(item.status()).isEqualTo(ReviewStatus.HIDDEN);
 		assertThat(item.createdAt().toString()).isEqualTo("2026-12-10T14:20+09:00");
 		assertThat(item.store()).isEqualTo(new ReviewMyItem.Store(1024L, "멘야하나비 홍대점", "일식", "마포구",
-			StoreStatus.OPEN, new BigDecimal("37.5563120"), new BigDecimal("126.9236410")));
+			"홍대", StoreStatus.OPEN, new BigDecimal("37.5563120"), new BigDecimal("126.9236410")));
 	}
 }

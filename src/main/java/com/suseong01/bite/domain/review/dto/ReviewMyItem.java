@@ -22,6 +22,7 @@ public record ReviewMyItem(
 
 	/**
 	 * @param regionName 서울은 구, 그 외는 상위 시도
+	 * @param areaName   동네 이름(FUNC-COMMON-004). 뽑지 못하면 null
 	 * @param lat        좌표 없는 가게면 null
 	 */
 	public record Store(
@@ -29,6 +30,7 @@ public record ReviewMyItem(
 		String name,
 		String categoryName,
 		String regionName,
+		String areaName,
 		StoreStatus status,
 		BigDecimal lat,
 		BigDecimal lng) {

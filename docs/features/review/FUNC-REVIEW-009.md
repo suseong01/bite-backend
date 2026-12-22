@@ -19,7 +19,7 @@
 2. review ⋈ store ⋈ category ⋈ region을 member_id = 로그인 회원으로 조회한다. 숨김 리뷰도 포함한다.
 3. 필터: year(KST 작성 연도), store.category_id, rating 구간(양 끝 포함).
 4. 정렬 후 같은 값은 reviewId 내림차순.
-5. 카드마다 메뉴·사진, status, store{storeId, name, categoryName, regionName, status, lat, lng}를 담는다.
+5. 카드마다 메뉴·사진, status, store{storeId, name, categoryName, regionName, areaName, status, lat, lng}를 담는다. areaName은 [FUNC-COMMON-004](../common/FUNC-COMMON-004.md) 규칙으로 주소에서 계산한다.
 
 ## 대체 및 예외 흐름
 | 상황 | 처리 | 에러 코드 |

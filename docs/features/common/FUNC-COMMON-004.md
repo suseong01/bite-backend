@@ -6,10 +6,10 @@
 | 기능 유형 | 조회 |
 | 실행 주체 | System |
 | 기능 목적 | "마포구", "부산광역시"처럼 넓은 지역 이름 대신 "합정", "홍대", "부산 전포"처럼 동네 이름을 보여 줘 가게 위치를 바로 알 수 있게 한다. 동네 이름은 저장하지 않고 응답을 만들 때 가게 주소에서 계산한다. |
-| 연결 API | [API-STORE-001](../../apis/store/API-STORE-001.md), [API-STORE-002](../../apis/store/API-STORE-002.md), [API-STORE-004](../../apis/store/API-STORE-004.md), [API-STORE-005](../../apis/store/API-STORE-005.md), [API-STORE-009](../../apis/store/API-STORE-009.md), [API-STORE-013](../../apis/store/API-STORE-013.md), [API-RANKING-001](../../apis/ranking/API-RANKING-001.md), [API-RANKING-002](../../apis/ranking/API-RANKING-002.md), [API-AWARD-003](../../apis/award/API-AWARD-003.md), [API-MYP-002](../../apis/myp/API-MYP-002.md), [API-MYP-015](../../apis/myp/API-MYP-015.md) |
+| 연결 API | [API-STORE-001](../../apis/store/API-STORE-001.md), [API-STORE-002](../../apis/store/API-STORE-002.md), [API-STORE-004](../../apis/store/API-STORE-004.md), [API-STORE-005](../../apis/store/API-STORE-005.md), [API-STORE-009](../../apis/store/API-STORE-009.md), [API-STORE-013](../../apis/store/API-STORE-013.md), [API-RANKING-001](../../apis/ranking/API-RANKING-001.md), [API-RANKING-002](../../apis/ranking/API-RANKING-002.md), [API-AWARD-003](../../apis/award/API-AWARD-003.md), [API-MYP-002](../../apis/myp/API-MYP-002.md), [API-MYP-015](../../apis/myp/API-MYP-015.md), [API-REVIEW-009](../../apis/review/API-REVIEW-009.md) |
 
 ## 실행 조건
-- 시작 조건: 가게 카드(`storeCard`), 검색어 미리보기, 가게 상세, 저장 목록 응답을 만들 때
+- 시작 조건: 가게 카드(`storeCard`), 검색어 미리보기, 가게 상세, 저장 목록, 내 리뷰 목록 응답을 만들 때
 - 업무 입력: 지번 주소, 도로명 주소
 - 선행 조건: 없음
 - 종료 조건: 응답의 `areaName`에 동네 이름 또는 `null`을 담는다.
@@ -63,7 +63,7 @@
 
 ## 연관 기능
 - 선행: [FUNC-STORE-001](../store/FUNC-STORE-001.md)
-- 결합 API: [API-STORE-001](../../apis/store/API-STORE-001.md), [API-STORE-002](../../apis/store/API-STORE-002.md), [API-STORE-004](../../apis/store/API-STORE-004.md), [API-STORE-005](../../apis/store/API-STORE-005.md), [API-STORE-009](../../apis/store/API-STORE-009.md), [API-STORE-013](../../apis/store/API-STORE-013.md), [API-RANKING-001](../../apis/ranking/API-RANKING-001.md), [API-RANKING-002](../../apis/ranking/API-RANKING-002.md), [API-AWARD-003](../../apis/award/API-AWARD-003.md), [API-MYP-002](../../apis/myp/API-MYP-002.md), [API-MYP-015](../../apis/myp/API-MYP-015.md)
+- 결합 API: [API-STORE-001](../../apis/store/API-STORE-001.md), [API-STORE-002](../../apis/store/API-STORE-002.md), [API-STORE-004](../../apis/store/API-STORE-004.md), [API-STORE-005](../../apis/store/API-STORE-005.md), [API-STORE-009](../../apis/store/API-STORE-009.md), [API-STORE-013](../../apis/store/API-STORE-013.md), [API-RANKING-001](../../apis/ranking/API-RANKING-001.md), [API-RANKING-002](../../apis/ranking/API-RANKING-002.md), [API-AWARD-003](../../apis/award/API-AWARD-003.md), [API-MYP-002](../../apis/myp/API-MYP-002.md), [API-MYP-015](../../apis/myp/API-MYP-015.md), [API-REVIEW-009](../../apis/review/API-REVIEW-009.md)
 - 다른 기능의 책임:
   - 지역 필터·랭킹 지역: [FUNC-COMMON-003](FUNC-COMMON-003.md)
 
@@ -80,7 +80,7 @@
 
 ## 제외 범위
 - 동네 단위 지역 필터(가게 목록)·BITE 100·배지. 동네 랭킹은 [FUNC-RANKING-003](../ranking/FUNC-RANKING-003.md)이 다룬다
-- 내 리뷰 지도의 지역 묶음, 리뷰·관리자 API의 `regionName`
+- 내 리뷰 지도의 지역 묶음, 내 리뷰 목록 외의 리뷰 API(피드·실시간·상세·작성)와 관리자 API의 동네 이름
 
 ## 비고
 - `regionName`은 그대로 두고 `areaName`을 따로 내려준다. 외부 지도 API는 쓰지 않는다.
