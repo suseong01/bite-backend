@@ -6,6 +6,7 @@ import com.suseong01.bite.domain.common.service.CategoryMappingService;
 import com.suseong01.bite.domain.common.service.CategoryService;
 import com.suseong01.bite.domain.common.service.RegionMappingService;
 import com.suseong01.bite.domain.common.service.RegionService;
+import com.suseong01.bite.domain.common.service.SpecialtyClassificationService;
 import com.suseong01.bite.domain.store.dto.StoreSyncRow;
 import com.suseong01.bite.domain.store.dto.StoreSyncServiceType;
 
@@ -35,7 +36,7 @@ public final class StoreTestFixtures {
 		CategoryService categoryService = new CategoryService(CommonTestFixtures::baseCategories);
 		RegionService regionService = new RegionService(CommonTestFixtures::regions);
 		return new CommonFacade(new CategoryMappingService(categoryService), new RegionMappingService(regionService),
-			categoryService, regionService);
+			categoryService, regionService, new SpecialtyClassificationService(categoryService));
 	}
 
 	/** 일반음식점 한식, 영업 중, 강남 주소·좌표가 있는 행 */

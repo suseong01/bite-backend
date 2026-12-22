@@ -8,12 +8,13 @@ import com.suseong01.bite.domain.common.service.CategoryMappingService;
 import com.suseong01.bite.domain.common.service.CategoryService;
 import com.suseong01.bite.domain.common.service.RegionMappingService;
 import com.suseong01.bite.domain.common.service.RegionService;
+import com.suseong01.bite.domain.common.service.SpecialtyClassificationService;
 
 import lombok.RequiredArgsConstructor;
 
 /**
  * 다른 도메인(store 동기화)이 쓰는 common 도메인의 공개 진입점.
- * 업무 규칙은 Service 에 있고 여기서는 전달만 한다. FUNC-COMMON-001, FUNC-COMMON-003
+ * 업무 규칙은 Service 에 있고 여기서는 전달만 한다. FUNC-COMMON-001, FUNC-COMMON-002, FUNC-COMMON-003
  */
 @Component
 @RequiredArgsConstructor
@@ -23,6 +24,7 @@ public class CommonFacade {
 	private final RegionMappingService regionMappingService;
 	private final CategoryService categoryService;
 	private final RegionService regionService;
+	private final SpecialtyClassificationService specialtyClassificationService;
 
 	/** 업태구분명 → 기본 카테고리 ID. 항상 기본 카테고리이며 모르는 업태는 "기타"다 */
 	public int findBaseCategoryId(String uptaeName) {
@@ -34,7 +36,14 @@ public class CommonFacade {
 		return regionMappingService.findRegionId(roadAddress, jibunAddress);
 	}
 
-	/** 특화 카테고리가 이 기본 카테고리 아래에 있는지. 리뷰 작성 검증용. FUNC-REVIEW-001 */
+	/**
+	 * 상호명으로 정한 특화 카테고리 ID. 근거가 없으면 빈 값. 가게 동기화와 일괄 분류용. FUNC-COMMON-002
+	 */
+	public Optional<Integer> classifySpecialty(String sourceKey, String storeName, Integer baseCategoryId) {
+		return specialtyClassificationService.classify(sourceKey, storeName, baseCategoryId);
+	}
+
+	/** 특화 카테고리가 이 기본 카테고리에서 허용되는지. 리뷰 작성 검증용. FUNC-REVIEW-001 */
 	public boolean isSpecialtyOf(Integer specialtyCategoryId, Integer baseCategoryId) {
 		return categoryService.isSpecialtyOf(specialtyCategoryId, baseCategoryId);
 	}

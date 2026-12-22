@@ -26,6 +26,7 @@ import com.suseong01.bite.domain.common.service.CategoryMappingService;
 import com.suseong01.bite.domain.common.service.CategoryService;
 import com.suseong01.bite.domain.common.service.RegionMappingService;
 import com.suseong01.bite.domain.common.service.RegionService;
+import com.suseong01.bite.domain.common.service.SpecialtyClassificationService;
 import com.suseong01.bite.global.config.CacheConfig;
 
 /**
@@ -37,7 +38,8 @@ class CommonFacadeCacheTest {
 
 	@Configuration
 	@Import({CacheConfig.class, CategoryService.class, RegionService.class,
-		CategoryMappingService.class, RegionMappingService.class, CommonFacade.class})
+		CategoryMappingService.class, RegionMappingService.class, SpecialtyClassificationService.class,
+		CommonFacade.class})
 	static class TestConfig {
 
 		/** 실제 앱은 Spring Boot 자동 설정이 같은 인메모리 캐시 매니저를 만든다 */
@@ -152,6 +154,22 @@ class CommonFacadeCacheTest {
 			commonFacade.isSpecialtyCategory(11);
 		}
 
+		assertThat(categoryMapper.calls).hasValue(1);
+	}
+
+	@Test
+	@DisplayName("상호명 분류는 허용되는 특화의 ID 를 돌려주고, 반복해도 DB 조회는 1번이다")
+	void classifiesByStoreName() {
+		List<CommonCategoryRow> rows = new ArrayList<>(CommonTestFixtures.baseCategories());
+		rows.add(CommonTestFixtures.category(21, "라멘", "SPECIALTY", 3, 1));
+		categoryMapper.rows = rows;
+
+		for (int i = 0; i < 100; i++) {
+			// 1 한식(추가 허용), 2 중식(비허용)
+			assertThat(commonFacade.classifySpecialty("KEY", "홍대라멘", 1)).contains(21);
+			assertThat(commonFacade.classifySpecialty("KEY", "홍대라멘", 2)).isEmpty();
+		}
+		assertThat(commonFacade.classifySpecialty("KEY", "홍대라멘", null)).isEmpty();
 		assertThat(categoryMapper.calls).hasValue(1);
 	}
 
