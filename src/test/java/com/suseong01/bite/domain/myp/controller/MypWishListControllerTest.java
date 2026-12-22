@@ -175,7 +175,7 @@ class MypWishListControllerTest {
 	@Test
 	@DisplayName("GET 상세는 쿼리 파라미터를 서비스로 넘기고 가게 항목의 좌표·평점·썸네일을 내려준다")
 	void detail() throws Exception {
-		MypWishListStoreResponse store = new MypWishListStoreResponse(1024L, "멘야하나비", "일식", "마포구", "서울 마포구",
+		MypWishListStoreResponse store = new MypWishListStoreResponse(1024L, "멘야하나비", "일식", "마포구", "홍대", "서울 마포구",
 			new BigDecimal("37.5563000"), new BigDecimal("126.9236000"), new BigDecimal("4.312"),
 			"https://cdn.test/1.webp", MypStoreStatus.OPEN, 55L, null, TIME);
 		when(storeService.detail(ME, 7L, 3, "라멘", 1, 10)).thenReturn(new MypWishListDetailResponse(7L, "주말 브런치",
@@ -187,6 +187,7 @@ class MypWishListControllerTest {
 			.andExpect(jsonPath("$.data.stores.totalCount").value(11))
 			.andExpect(jsonPath("$.data.stores.page").value(1))
 			.andExpect(jsonPath("$.data.stores.hasNext").value(false))
+			.andExpect(jsonPath("$.data.stores.items[0].areaName").value("홍대"))
 			.andExpect(jsonPath("$.data.stores.items[0].lat").value(37.5563))
 			.andExpect(jsonPath("$.data.stores.items[0].weightedScore").value(4.312))
 			.andExpect(jsonPath("$.data.stores.items[0].thumbnailUrl").value("https://cdn.test/1.webp"))

@@ -53,7 +53,7 @@ class RankingListServiceTest {
 	}
 
 	private static StoreCardResponse card(long id, StoreStatus status) {
-		return new StoreCardResponse(id, "가게" + id, "일식", null, "마포구", null, null, new BigDecimal("4.300"), 20,
+		return new StoreCardResponse(id, "가게" + id, "일식", null, "마포구", null, null, null, new BigDecimal("4.300"), 20,
 			status, new StoreBadgesResponse(null, List.of(), List.of()));
 	}
 

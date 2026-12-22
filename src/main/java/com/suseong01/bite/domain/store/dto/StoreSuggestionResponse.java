@@ -7,7 +7,8 @@ import java.util.List;
  */
 public record StoreSuggestionResponse(List<Item> items) {
 
-	/** 미리보기 한 건 {@code {storeId, name, categoryName, regionName}} */
-	public record Item(Long storeId, String name, String categoryName, String regionName) {
+	/** 미리보기 한 건 {@code {storeId, name, categoryName, regionName, areaName}} */
+	public record Item(Long storeId, String name, String categoryName, String regionName,
+		String areaName) {
 	}
 }

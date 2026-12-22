@@ -7,6 +7,7 @@ import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
 
+import com.suseong01.bite.domain.common.facade.CommonFacade;
 import com.suseong01.bite.domain.common.facade.CommonStorageFacade;
 import com.suseong01.bite.domain.store.dto.StoreBadgesResponse;
 import com.suseong01.bite.domain.store.dto.StoreCardResponse;
@@ -27,6 +28,7 @@ public class StoreCardService {
 	private final StoreListMapper storeListMapper;
 	private final StoreBadgeService badgeService;
 	private final CommonStorageFacade storageFacade;
+	private final CommonFacade commonFacade;
 
 	/** 읽어 둔 카드 행에 썸네일·배지를 붙인다. 입력 순서를 그대로 지킨다. 행이 없으면 쿼리 없이 빈 목록 */
 	public List<StoreCardResponse> toCards(List<StoreCardRow> rows) {
@@ -65,6 +67,7 @@ public class StoreCardService {
 			row.getCategoryName(),
 			row.getSpecialtyName(),
 			row.getRegionName(),
+			commonFacade.findAreaName(row.getJibunAddress(), row.getRoadAddress()),
 			row.getRoadAddress(),
 			thumbnailKey == null ? null : storageFacade.toUrl(thumbnailKey),
 			row.getWeightedScore(),

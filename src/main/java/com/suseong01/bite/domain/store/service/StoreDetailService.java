@@ -5,6 +5,7 @@ import java.util.List;
 
 import org.springframework.stereotype.Service;
 
+import com.suseong01.bite.domain.common.facade.CommonFacade;
 import com.suseong01.bite.domain.common.facade.CommonStorageFacade;
 import com.suseong01.bite.domain.store.dto.StoreBadgesResponse;
 import com.suseong01.bite.domain.store.dto.StoreDetailResponse;
@@ -42,6 +43,7 @@ public class StoreDetailService {
 	private final StoreBadgeService badgeService;
 	private final StoreRecentViewWriter recentViewWriter;
 	private final CommonStorageFacade storageFacade;
+	private final CommonFacade commonFacade;
 
 	/**
 	 * @param memberId 로그인 회원 ID. 비회원이면 null
@@ -71,6 +73,7 @@ public class StoreDetailService {
 			row.getCategoryName(),
 			row.getSpecialtyName(),
 			row.getRegionName(),
+			commonFacade.findAreaName(row.getJibunAddress(), row.getRoadAddress()),
 			row.getRoadAddress(),
 			row.getJibunAddress(),
 			row.getPhone(),

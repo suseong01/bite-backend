@@ -251,7 +251,8 @@ class MypWishListMapperTest {
 		long seoulStore = insertStore("서울가게", categoryId, seoulGuId);
 		long busanStore = insertStore("부산가게", categoryId, busanGuId);
 		long noCoords = insertStore("좌표없는가게", categoryId, seoulGuId);
-		jdbc.update("UPDATE store SET lat = 37.5563000, lng = 126.9236000, road_address = '서울 어딘가' WHERE id = ?",
+		jdbc.update("UPDATE store SET lat = 37.5563000, lng = 126.9236000, road_address = '서울 어딘가', "
+			+ "jibun_address = '서울 어딘가동 1' WHERE id = ?",
 			seoulStore);
 		jdbc.update("UPDATE store SET status = 'CLOSED' WHERE id = ?", busanStore);
 		jdbc.update("INSERT INTO store_score (store_id, weighted_score, review_count, calculated_at) "
@@ -272,6 +273,7 @@ class MypWishListMapperTest {
 		assertThat(seoul.getCategoryName()).isEqualTo("저장목록테스트분야");
 		assertThat(seoul.getRegionName()).isEqualTo("테스트구");
 		assertThat(seoul.getRoadAddress()).isEqualTo("서울 어딘가");
+		assertThat(seoul.getJibunAddress()).isEqualTo("서울 어딘가동 1");
 		assertThat(seoul.getLat()).isEqualByComparingTo("37.5563");
 		assertThat(seoul.getLng()).isEqualByComparingTo("126.9236");
 		assertThat(seoul.getWeightedScore()).isEqualByComparingTo("4.312");

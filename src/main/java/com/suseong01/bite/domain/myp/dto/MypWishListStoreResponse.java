@@ -10,6 +10,7 @@ import java.time.OffsetDateTime;
  * @param name          가게 이름
  * @param categoryName  기본 카테고리 이름
  * @param regionName    지역 이름(서울은 구, 그 외는 시도)
+ * @param areaName      동네 이름(FUNC-COMMON-004). 뽑지 못하면 null
  * @param roadAddress   도로명 주소. 없으면 null
  * @param lat           위도. 좌표가 없으면 null(지도 핀 제외)
  * @param lng           경도. 좌표가 없으면 null
@@ -25,6 +26,7 @@ public record MypWishListStoreResponse(
 	String name,
 	String categoryName,
 	String regionName,
+	String areaName,
 	String roadAddress,
 	BigDecimal lat,
 	BigDecimal lng,

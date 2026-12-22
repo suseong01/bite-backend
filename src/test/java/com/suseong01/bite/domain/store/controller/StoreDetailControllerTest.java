@@ -63,7 +63,7 @@ class StoreDetailControllerTest {
 	}
 
 	private StoreDetailResponse openStore(StoreDetailResponse.My my) {
-		return new StoreDetailResponse(1024L, "멘야하나비 홍대점", "일식", "라멘", "마포구", "서울 마포구 와우산로 00",
+		return new StoreDetailResponse(1024L, "멘야하나비 홍대점", "일식", "라멘", "마포구", "홍대", "서울 마포구 와우산로 00",
 			"서울 마포구 서교동 000", "02-000-0000", "https://place.map.kakao.com/00000000", StoreStatus.OPEN, null,
 			new BigDecimal("37.5563120"), new BigDecimal("126.9236410"),
 			List.of(new StoreDetailResponse.Photo(301L, "https://cdn.bite.example/reviews/880/1.webp", 880L)),
@@ -85,6 +85,7 @@ class StoreDetailControllerTest {
 			.andExpect(jsonPath("$.data.categoryName").value("일식"))
 			.andExpect(jsonPath("$.data.specialtyName").value("라멘"))
 			.andExpect(jsonPath("$.data.regionName").value("마포구"))
+			.andExpect(jsonPath("$.data.areaName").value("홍대"))
 			.andExpect(jsonPath("$.data.roadAddress").value("서울 마포구 와우산로 00"))
 			.andExpect(jsonPath("$.data.jibunAddress").value("서울 마포구 서교동 000"))
 			.andExpect(jsonPath("$.data.phone").value("02-000-0000"))
@@ -126,7 +127,7 @@ class StoreDetailControllerTest {
 	@Test
 	@DisplayName("폐업 가게: status=CLOSED, closedAt 은 yyyy-MM-dd 이고 평점·좌표 null 도 그대로 나온다")
 	void closedStore() throws Exception {
-		StoreDetailResponse closed = new StoreDetailResponse(3001L, "옛날분식", "분식", null, "종로구",
+		StoreDetailResponse closed = new StoreDetailResponse(3001L, "옛날분식", "분식", null, "종로구", null,
 			"서울 종로구 종로 00", null, null, null, StoreStatus.CLOSED, LocalDate.of(2026, 11, 30), null, null,
 			List.of(), new StoreDetailResponse.Score(null, 0, 0, null),
 			new StoreBadgesResponse(null, List.of(), List.of()), null);
