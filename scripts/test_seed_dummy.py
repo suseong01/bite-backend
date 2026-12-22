@@ -223,6 +223,46 @@ class SqlTest(unittest.TestCase):
         self.assertLess(sql.index("DELETE FROM store_score"), sql.index("DELETE FROM review WHERE"))
 
 
+class ScoresTest(unittest.TestCase):
+    def setUp(self):
+        self.stores = fake_stores(100)
+        self.data = sd.build_dataset(sd.SCALES["small"], self.stores, 1, ANCHOR, ID_BASE)
+        self.scores = sd.build_scores(self.data, self.stores, ANCHOR)
+
+    def test_all_four_tables_are_filled(self):
+        for table in ("reviewer_stat", "reviewer_expertise", "review_weight", "store_score"):
+            self.assertTrue(self.scores[table], table)
+
+    def test_only_visible_reviews_of_active_members_get_weight(self):
+        members = {m.id: m for m in self.data.members}
+        counted = [r for r in self.data.reviews if r.status == "VISIBLE" and members[r.member_id].status == "ACTIVE"]
+        self.assertEqual(len(counted), len(self.scores["review_weight"]))
+
+    def test_one_store_score_row_per_reviewed_store(self):
+        members = {m.id: m for m in self.data.members}
+        stores = {r.store_id for r in self.data.reviews if r.status == "VISIBLE" and members[r.member_id].status == "ACTIVE"}
+        self.assertEqual(len(stores), len(self.scores["store_score"]))
+
+    def test_scores_are_deterministic(self):
+        again = sd.build_scores(self.data, self.stores, ANCHOR)
+        self.assertEqual(self.scores, again)
+
+    def test_to_sql_inserts_scores_after_reviews(self):
+        sql = sd.to_sql(self.data, self.scores)
+        self.assertLess(sql.index("INSERT INTO review "), sql.index("INSERT INTO review_weight"))
+        self.assertLess(sql.index("INSERT INTO review_weight"), sql.index("INSERT INTO store_score"))
+        self.assertNotIn("INSERT INTO store_score", sd.to_sql(self.data))
+
+
+class RunHintTest(unittest.TestCase):
+    def test_windows_uses_py_launcher_and_others_use_python3(self):
+        from unittest import mock
+        with mock.patch.object(sd.sys, "platform", "win32"):
+            self.assertEqual("py -3 scripts/seed_dummy.py verify", sd.run_hint("verify"))
+        with mock.patch.object(sd.sys, "platform", "darwin"):
+            self.assertEqual("python3 scripts/seed_dummy.py verify", sd.run_hint("verify"))
+
+
 class SnapshotTest(unittest.TestCase):
     def test_ids_are_written_relative_to_base_and_others_are_quoted(self):
         sql = sd.snapshot_select("review_weight", ["review_id", "weight", "calculated_at"], {"review_id": "r"},
@@ -236,10 +276,30 @@ class SnapshotTest(unittest.TestCase):
         sql = sd.snapshot_select("reviewer_stat", ["member_id"], {"member_id": "m"}, {"m": 10, "r": 500}, "1", "member_id")
         self.assertIn("CONCAT('@mb+', member_id - 10)", sql)
 
-    def test_every_score_table_has_a_scope_and_known_id_kinds(self):
-        for table, kinds in sd.SCORE_TABLES:
-            self.assertIn(table, sd.SCORE_SCOPE)
-            self.assertTrue(set(kinds.values()) <= {"m", "r"})
+    def test_every_snapshot_table_has_a_scope_and_known_id_kinds(self):
+        scopes = sd._seed_scope(None)
+        for table, columns, kinds, scope_kind in sd.SNAPSHOT_TABLES:
+            self.assertIn(scope_kind, scopes, table)
+            self.assertTrue(set(kinds.values()) <= {"m", "r"}, table)
+
+    def test_snapshot_covers_data_and_scores_in_fk_order(self):
+        names = [t[0] for t in sd.SNAPSHOT_TABLES]
+        self.assertEqual(["member", "review", "review_menu", "member_follow", "reviewer_stat", "reviewer_expertise",
+                          "review_weight", "store_score"], names)
+
+    def test_review_menu_snapshot_skips_auto_increment_id(self):
+        columns = {t[0]: t[1] for t in sd.SNAPSHOT_TABLES}["review_menu"]
+        self.assertEqual(["review_id", "menu_name"], columns)
+
+    def test_read_snapshot_header_accepts_only_current_format(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            new = Path(tmp) / "new.sql"
+            new.write_text(sd.SNAPSHOT_HEADER + " members=425 reviews=7143\nSET NAMES utf8mb4;\n", encoding="utf-8")
+            self.assertEqual((425, 7143), sd.read_snapshot_header(new))
+            old = Path(tmp) / "old.sql"
+            old.write_text("-- seed_dummy scores v2 members=1 reviews=2 fp=3\n", encoding="utf-8")
+            self.assertIsNone(sd.read_snapshot_header(old))
+            self.assertIsNone(sd.read_snapshot_header(Path(tmp) / "none.sql"))
 
     def test_snapshot_path_depends_on_scale_and_seed(self):
         self.assertNotEqual(sd.snapshot_path("small", 1), sd.snapshot_path("small", 2))
@@ -270,8 +330,8 @@ class HotStoresTest(unittest.TestCase):
             old.write_text("-- seed_dummy scores v1 members=1 reviews=2 fp=3\nSET NAMES utf8mb4;\n", encoding="utf-8")
             self.assertIsNone(sd.read_hot_stores(old))
 
-    def test_snapshot_header_is_v2_so_old_snapshots_do_not_match(self):
-        self.assertTrue(sd.SNAPSHOT_HEADER.endswith("v2"))
+    def test_snapshot_header_is_v3_so_old_snapshots_do_not_match(self):
+        self.assertTrue(sd.SNAPSHOT_HEADER.endswith("v3"))
 
     def test_same_hot_stores_give_same_dataset_even_if_other_stores_change(self):
         hot = fake_stores(100)
