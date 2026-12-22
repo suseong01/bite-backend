@@ -4,11 +4,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.suseong01.bite.domain.common.CommonTestFixtures;
+import com.suseong01.bite.domain.common.dto.CommonCategoryChild;
 import com.suseong01.bite.domain.common.dto.CommonCategoryListResponse;
 import com.suseong01.bite.domain.common.dto.CommonCategoryNode;
 import com.suseong01.bite.domain.common.dto.CommonRegionListResponse;
@@ -34,7 +37,7 @@ class CommonTreeServiceTest {
 	}
 
 	@Test
-	@DisplayName("카테고리 트리: 특화 카테고리는 부모 기본 카테고리 아래 붙는다")
+	@DisplayName("카테고리 트리: 특화 카테고리는 대표 기본과 추가 허용 기본 아래에 붙는다")
 	void categoryTreeWithSpecialty() {
 		List<CommonCategoryRow> rows = new ArrayList<>(CommonTestFixtures.baseCategories());
 		rows.add(CommonTestFixtures.category(11, "국밥", "SPECIALTY", 1, 1));
@@ -45,10 +48,53 @@ class CommonTreeServiceTest {
 		CommonCategoryListResponse response = service.getCategoryTree();
 
 		assertThat(response.items()).hasSize(9);
-		CommonCategoryNode hansik = response.items().get(0);
-		assertThat(hansik.children()).extracting("name").containsExactly("국밥", "냉면");
-		assertThat(response.items().get(2).children()).extracting("name").containsExactly("라멘");
-		assertThat(response.items().get(8).children()).isEmpty();
+		assertThat(childNames(response, "한식")).containsExactly("국밥", "냉면", "라멘");
+		assertThat(childNames(response, "일식")).containsExactly("라멘");
+		assertThat(childNames(response, "분식")).containsExactly("국밥", "냉면", "라멘");
+		assertThat(childNames(response, "기타")).containsExactly("국밥", "냉면", "라멘");
+		assertThat(childNames(response, "중식")).isEmpty();
+		assertThat(childNames(response, "주점")).isEmpty();
+	}
+
+	@Test
+	@DisplayName("허용표: 특화 7종 × 기본 9종의 조합이 판정과 트리에서 같다")
+	void specialtyAllowTable() {
+		List<CommonCategoryRow> rows = new ArrayList<>(CommonTestFixtures.baseCategories());
+		rows.add(CommonTestFixtures.category(11, "냉면", "SPECIALTY", 1, 1));
+		rows.add(CommonTestFixtures.category(12, "국밥", "SPECIALTY", 1, 2));
+		rows.add(CommonTestFixtures.category(13, "라멘", "SPECIALTY", 3, 3));
+		rows.add(CommonTestFixtures.category(14, "오마카세", "SPECIALTY", 3, 4));
+		rows.add(CommonTestFixtures.category(15, "돈카츠", "SPECIALTY", 3, 5));
+		rows.add(CommonTestFixtures.category(16, "스페셜티 커피", "SPECIALTY", 6, 6));
+		rows.add(CommonTestFixtures.category(17, "수제버거", "SPECIALTY", 7, 7));
+		CategoryService service = new CategoryService(() -> rows);
+		Map<Integer, Set<String>> expected = Map.of(
+			11, Set.of("한식", "분식", "기타"),
+			12, Set.of("한식", "분식", "기타"),
+			13, Set.of("일식", "한식", "분식", "기타"),
+			14, Set.of("일식", "한식", "양식", "기타"),
+			15, Set.of("일식", "양식", "한식", "분식", "기타"),
+			16, Set.of("카페", "기타"),
+			17, Set.of("패스트푸드", "양식", "기타"));
+
+		CommonCategoryListResponse response = service.getCategoryTree();
+
+		expected.forEach((specialtyId, baseNames) -> response.items().forEach(base -> {
+			boolean allowed = baseNames.contains(base.name());
+			assertThat(service.isSpecialtyOf(specialtyId, base.categoryId()))
+				.as("%s - %s", base.name(), specialtyId)
+				.isEqualTo(allowed);
+			assertThat(base.children().stream().filter(child -> child.categoryId() == specialtyId))
+				.hasSize(allowed ? 1 : 0);
+		}));
+	}
+
+	private static List<String> childNames(CommonCategoryListResponse response, String baseName) {
+		return response.items().stream()
+			.filter(node -> node.name().equals(baseName))
+			.flatMap(node -> node.children().stream())
+			.map(CommonCategoryChild::name)
+			.toList();
 	}
 
 	@Test

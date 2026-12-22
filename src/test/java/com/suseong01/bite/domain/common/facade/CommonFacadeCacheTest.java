@@ -144,6 +144,18 @@ class CommonFacadeCacheTest {
 	}
 
 	@Test
+	@DisplayName("특화 판정을 반복해도 트리를 캐시에서 읽어 DB 조회는 1번이다")
+	void specialtyChecksUseCache() {
+		for (int i = 0; i < 100; i++) {
+			commonFacade.isSpecialtyOf(11, 1);
+			commonFacade.isBaseCategory(1);
+			commonFacade.isSpecialtyCategory(11);
+		}
+
+		assertThat(categoryMapper.calls).hasValue(1);
+	}
+
+	@Test
 	@DisplayName("refreshMasterData 는 카테고리 캐시도 비운다")
 	void refreshClearsCategoryCache() {
 		assertThat(categoryService.getCategoryTree().items().get(0).children()).isEmpty();

@@ -1,6 +1,6 @@
 -- BITE 공통 마스터 시드 데이터 (category 기본 9종, region)
--- 기준 이슈: #32 (특화 카테고리 FUNC-COMMON-002는 별도 이슈이므로 이 시드에서 제외)
--- 기준 문서: docs/features/common/FUNC-COMMON-001.md, FUNC-COMMON-003.md
+-- 기준 이슈: #32 (기본 카테고리·지역), #102 (특화 카테고리)
+-- 기준 문서: docs/features/common/FUNC-COMMON-001.md, FUNC-COMMON-002.md, FUNC-COMMON-003.md
 --           docs/apis/common/API-COMMON-001.md, API-COMMON-002.md
 -- 실행 순서: db/schema.sql 적용 후 실행 (중복 실행 가능하도록 ON DUPLICATE KEY UPDATE 사용)
 -- 컨테이너의 mysql 클라이언트 기본 문자셋이 latin1이라 한글이 깨지지 않도록 접속 문자셋을 고정한다
@@ -11,7 +11,6 @@ USE bite;
 
 -- ============================================================================
 -- 1. category: 기본 카테고리 9종 (BASE)
---    ※ 특화 카테고리(SPECIALTY)는 #32 제외 범위(별도 이슈)로 시드하지 않음
 -- ============================================================================
 
 INSERT INTO category (id, name, kind, parent_id, sort_order) VALUES
@@ -29,6 +28,29 @@ ON DUPLICATE KEY UPDATE
   kind = VALUES(kind),
   parent_id = VALUES(parent_id),
   sort_order = VALUES(sort_order);
+
+-- ============================================================================
+-- 1-2. category: 특화 카테고리 7종 (SPECIALTY) - FUNC-COMMON-002
+--    - 특화 하나당 한 행. parent_id 는 대표 기본이고, 추가 허용 기본은 서버 코드(CategorySpecialtyPolicy)가 정한다
+--    - ID 는 AUTO_INCREMENT 에 맡기고 대표 기본은 이름으로 찾는다 (name 이 UNIQUE 라 다시 실행해도 늘지 않는다)
+-- ============================================================================
+
+INSERT INTO category (name, kind, parent_id, sort_order)
+SELECT seed.name, 'SPECIALTY', base.id, seed.sort_order
+FROM (
+  SELECT '냉면' AS name, '한식' AS base_name, 1 AS sort_order
+  UNION ALL SELECT '국밥', '한식', 2
+  UNION ALL SELECT '라멘', '일식', 3
+  UNION ALL SELECT '오마카세', '일식', 4
+  UNION ALL SELECT '돈카츠', '일식', 5
+  UNION ALL SELECT '스페셜티 커피', '카페', 6
+  UNION ALL SELECT '수제버거', '패스트푸드', 7
+) AS seed
+JOIN category AS base ON base.name = seed.base_name AND base.kind = 'BASE'
+ON DUPLICATE KEY UPDATE
+  kind = 'SPECIALTY',
+  parent_id = base.id,
+  sort_order = seed.sort_order;
 
 -- ============================================================================
 -- 2. region: 전국(1) > 17개 시도(SIDO) > 230개 시군구(SIGUNGU, 시 단위)

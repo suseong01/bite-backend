@@ -1,12 +1,13 @@
 package com.suseong01.bite.domain.common.service;
 
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 
 import com.suseong01.bite.domain.common.dto.CommonCategoryChild;
@@ -30,27 +31,41 @@ public class CategoryService {
 	private final CategoryMapper categoryMapper;
 
 	/**
-	 * 기본 카테고리와 그 아래 특화 카테고리를 트리로 돌려준다. 특화가 없으면 children 은 []
+	 * {@code @Cacheable} 은 프록시를 거쳐야 적용되므로 판정 메서드는 self 로 트리를 읽는다.
+	 * 스프링 없이 만든 객체는 자기 자신을 쓴다.
+	 */
+	private CategoryService self = this;
+
+	@Autowired
+	void setSelf(@Lazy CategoryService self) {
+		this.self = self;
+	}
+
+	/**
+	 * 기본 카테고리와 그 기본에서 허용되는 특화 카테고리를 트리로 돌려준다. 특화가 없으면 children 은 []
+	 * 대표 기본(parent_id)과 추가 허용 기본에 모두 붙으므로 같은 특화가 여러 기본에 나올 수 있다. FUNC-COMMON-002
 	 */
 	@Cacheable("categoryTree")
 	public CommonCategoryListResponse getCategoryTree() {
 		// selectAll 이 sort_order, id 순으로 돌려주므로 순서를 그대로 유지한다
 		List<CommonCategoryRow> rows = categoryMapper.selectAll();
 
-		Map<Integer, List<CommonCategoryChild>> childrenByParent = new HashMap<>();
-		for (CommonCategoryRow row : rows) {
-			if (KIND_SPECIALTY.equals(row.getKind()) && row.getParentId() != null) {
-				childrenByParent.computeIfAbsent(row.getParentId(), k -> new ArrayList<>())
-					.add(CommonCategoryChild.builder().categoryId(row.getId()).name(row.getName()).build());
-			}
-		}
+		List<CommonCategoryRow> specialties = rows.stream()
+			.filter(row -> KIND_SPECIALTY.equals(row.getKind()) && row.getParentId() != null)
+			.toList();
 
 		List<CommonCategoryNode> items = rows.stream()
 			.filter(row -> KIND_BASE.equals(row.getKind()))
-			.map(row -> CommonCategoryNode.builder()
-				.categoryId(row.getId())
-				.name(row.getName())
-				.children(List.copyOf(childrenByParent.getOrDefault(row.getId(), List.of())))
+			.map(base -> CommonCategoryNode.builder()
+				.categoryId(base.getId())
+				.name(base.getName())
+				.children(specialties.stream()
+					.filter(specialty -> isAllowed(specialty, base))
+					.map(specialty -> CommonCategoryChild.builder()
+						.categoryId(specialty.getId())
+						.name(specialty.getName())
+						.build())
+					.toList())
 				.build())
 			.toList();
 		return CommonCategoryListResponse.builder().items(items).build();
@@ -70,15 +85,20 @@ public class CategoryService {
 		return Map.copyOf(idsByName);
 	}
 
+	private static boolean isAllowed(CommonCategoryRow specialty, CommonCategoryRow base) {
+		return base.getId().equals(specialty.getParentId())
+			|| CategorySpecialtyPolicy.allowsExtra(specialty.getName(), base.getName());
+	}
+
 	/**
-	 * 특화 카테고리가 주어진 기본 카테고리에 속하는지 확인한다. 리뷰 작성의 특화 카테고리 검증이 쓴다. FUNC-REVIEW-001
-	 * 없는 ID, 기본 카테고리 ID, 다른 기본 카테고리 아래의 특화 카테고리는 모두 false 다.
+	 * 특화 카테고리가 주어진 기본 카테고리에서 허용되는지 확인한다. 리뷰 작성의 특화 카테고리 검증이 쓴다. FUNC-REVIEW-001
+	 * 없는 ID, 기본 카테고리 ID, 허용표에 없는 조합은 모두 false 다.
 	 */
 	public boolean isSpecialtyOf(Integer specialtyCategoryId, Integer baseCategoryId) {
 		if (specialtyCategoryId == null || baseCategoryId == null) {
 			return false;
 		}
-		return getCategoryTree().items().stream()
+		return self.getCategoryTree().items().stream()
 			.filter(node -> baseCategoryId.equals(node.categoryId()))
 			.flatMap(node -> node.children().stream())
 			.anyMatch(child -> specialtyCategoryId.equals(child.categoryId()));
@@ -92,7 +112,7 @@ public class CategoryService {
 		if (categoryId == null) {
 			return false;
 		}
-		return getCategoryTree().items().stream().anyMatch(node -> categoryId.equals(node.categoryId()));
+		return self.getCategoryTree().items().stream().anyMatch(node -> categoryId.equals(node.categoryId()));
 	}
 
 	/**
@@ -103,7 +123,7 @@ public class CategoryService {
 		if (categoryId == null) {
 			return false;
 		}
-		return getCategoryTree().items().stream()
+		return self.getCategoryTree().items().stream()
 			.flatMap(node -> node.children().stream())
 			.anyMatch(child -> categoryId.equals(child.categoryId()));
 	}
