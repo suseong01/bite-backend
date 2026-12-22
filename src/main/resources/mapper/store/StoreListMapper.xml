@@ -174,7 +174,8 @@
         WHERE t.rn = 1
     </select>
 
-    <!-- FUNC-STORE-004: 가게별 가장 최근 선정 연도의 BITE 100 선정만, 범위가 넓은 순(전국 > 시도 > 구, 전체 > 분야) -->
+    <!-- FUNC-STORE-004, FUNC-AWARD-003: 전체에서 가장 최근 선정 연도의 BITE 100 선정만,
+         범위가 넓은 순(전국 > 시도 > 구, 전체 > 분야). 지난 연도에만 선정된 가게는 행이 없다. -->
     <select id="findBite100Badges" resultType="StoreBite100BadgeRow">
         SELECT b.store_id,
                b.award_year,
@@ -184,7 +185,7 @@
         FROM bite100_award b
         JOIN region rg ON rg.id = b.region_id
         LEFT JOIN category c ON c.id = b.category_id
-        WHERE b.award_year = (SELECT MAX(b2.award_year) FROM bite100_award b2 WHERE b2.store_id = b.store_id)
+        WHERE b.award_year = (SELECT MAX(award_year) FROM bite100_award)
           AND b.store_id IN
         <foreach collection="storeIds" item="storeId" open="(" separator="," close=")">
             #{storeId}

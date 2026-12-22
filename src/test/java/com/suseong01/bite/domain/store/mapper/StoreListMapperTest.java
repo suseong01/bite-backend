@@ -453,6 +453,20 @@ class StoreListMapperTest {
 	}
 
 	@Test
+	@DisplayName("지난 연도에만 선정된 가게는 BITE 100 배지가 없다") // FUNC-AWARD-003
+	void bite100BadgesExcludePastYearOnly() {
+		long pastOnly = store("지난선정가게");
+		long current = store("올해선정가게");
+		insertBite100(pastOnly, 2025, sidoId, 0, 1);
+		insertBite100(current, 2026, sigunguA, baseCategoryId, 1);
+
+		assertThat(mapper.findBite100Badges(List.of(pastOnly))).isEmpty();
+		assertThat(mapper.findBite100Badges(List.of(pastOnly, current)))
+			.extracting(StoreBite100BadgeRow::getStoreId)
+			.containsExactly(current);
+	}
+
+	@Test
 	@DisplayName("외부 수상은 가게별로 최근 연도 순으로 돌려준다")
 	void awards() {
 		long storeId = store("수상가게");

@@ -78,7 +78,7 @@ GET /api/stores?regionId=10&categoryId=3&specialtyId=21&ratingMin=4.0&sort=weigh
 | 필드 | 타입 | 설명 | ERD |
 | --- | --- | --- | --- |
 | `ranking` | Object \| null | 최신 `REALTIME` 랭킹에서 이 가게의 가장 좋은 순위 1개 `{regionName, categoryName, rank}`. Top 100 밖이면 `null` | `ranking` |
-| `bite100` | Array | BITE 100 선정 이력 `{year, regionName, categoryName, consecutiveYears}`. 최신 연도순 | `bite100_award` |
+| `bite100` | Array | 가장 최근 선정 연도의 BITE 100 선정 `{year, regionName, categoryName, consecutiveYears}`. 범위가 넓은 순, 그 연도에 선정되지 않았으면 `[]` | `bite100_award` |
 | `awards` | Array | 외부 수상 `{awardType, grade, awardYear}`. `awardType`: `MICHELIN`, `BLUE_RIBBON` | `store_award` |
 
 ### 예시
