@@ -2,7 +2,6 @@ package com.suseong01.bite.domain.store.mapper;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import java.sql.Timestamp;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -73,7 +72,7 @@ class StoreRecentViewMapperTest {
 
 	private void view(long member, long storeId, LocalDateTime viewedAt) {
 		jdbc.update("INSERT INTO recent_view (member_id, store_id, viewed_at) VALUES (?, ?, ?)", member, storeId,
-			Timestamp.valueOf(viewedAt));
+			viewedAt);
 	}
 
 	private LocalDateTime viewedAt(long member, long storeId) {
