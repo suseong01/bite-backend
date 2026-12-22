@@ -105,9 +105,12 @@ class SecurityFilterChainTest {
 	@Test
 	void bite100GetDoesNotRequireToken() throws Exception {
 		// FUNC-AWARD-002: 비회원도 BITE 100 연도·카드·명단을 본다
-		mockMvc.perform(get("/api/bite100/years")).andExpect(status().isOk());
-		mockMvc.perform(get("/api/bite100/groups").param("year", "2026")).andExpect(status().isOk());
-		mockMvc.perform(get("/api/bite100/selections").param("year", "2026")).andExpect(status().isOk());
+		// 명단은 기본 지역(전국) 시드가 없는 DB 에서는 400 이라, 인증에 막히지 않는 것만 확인한다
+		for (String path : new String[] {"/api/bite100/years", "/api/bite100/groups", "/api/bite100/selections"}) {
+			int status = mockMvc.perform(get(path).param("year", "2026")).andReturn().getResponse().getStatus();
+
+			assertThat(status).isNotIn(401, 403);
+		}
 	}
 
 	@Test

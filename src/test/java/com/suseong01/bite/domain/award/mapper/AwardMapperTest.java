@@ -126,12 +126,14 @@ class AwardMapperTest {
 		award(YEAR - 1, storeId, 1);
 		award(YEAR, storeId, 2);
 		insertAward(YEAR, regionId, 0, storeId, 1);
-		insertAward(YEAR, 1, categoryId, storeId, 1);
+		// CI 의 DB 에는 지역 시드가 없어 전국 행을 직접 만든다
+		int countryId = (int) insertAndGetId("INSERT INTO region (name, level) VALUES ('선정테스트전국', 'COUNTRY')");
+		insertAward(YEAR, countryId, categoryId, storeId, 1);
 
 		assertThat(mapper.findYears()).containsSubsequence(YEAR, YEAR - 1);
 		assertThat(mapper.findGroups(YEAR, null, null))
 			.extracting(AwardGroupRow::getRegionId, AwardGroupRow::getCategoryId)
-			.containsExactly(org.assertj.core.groups.Tuple.tuple(1, categoryId),
+			.containsExactly(org.assertj.core.groups.Tuple.tuple(countryId, categoryId),
 				org.assertj.core.groups.Tuple.tuple(regionId, 0),
 				org.assertj.core.groups.Tuple.tuple(regionId, categoryId));
 		assertThat(mapper.findGroups(YEAR, null, 0)).extracting(AwardGroupRow::getCategoryName)
