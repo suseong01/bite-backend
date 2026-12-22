@@ -5,6 +5,7 @@ import java.util.List;
 import com.suseong01.bite.domain.common.CommonTestFixtures;
 import com.suseong01.bite.domain.common.dto.CommonCategoryRow;
 import com.suseong01.bite.domain.common.facade.CommonFacade;
+import com.suseong01.bite.domain.common.service.AreaNameService;
 import com.suseong01.bite.domain.common.service.CategoryMappingService;
 import com.suseong01.bite.domain.common.service.CategoryService;
 import com.suseong01.bite.domain.common.service.RegionMappingService;
@@ -44,7 +45,7 @@ public final class StoreTestFixtures {
 		CategoryService categoryService = new CategoryService(() -> categories);
 		RegionService regionService = new RegionService(CommonTestFixtures::regions);
 		return new CommonFacade(new CategoryMappingService(categoryService), new RegionMappingService(regionService),
-			categoryService, regionService, new SpecialtyClassificationService(categoryService));
+			categoryService, regionService, new SpecialtyClassificationService(categoryService), new AreaNameService());
 	}
 
 	/** 일반음식점 한식, 영업 중, 강남 주소·좌표가 있는 행 */

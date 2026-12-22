@@ -22,6 +22,7 @@ import com.suseong01.bite.domain.common.dto.CommonCategoryRow;
 import com.suseong01.bite.domain.common.dto.CommonRegionRow;
 import com.suseong01.bite.domain.common.mapper.CategoryMapper;
 import com.suseong01.bite.domain.common.mapper.RegionMapper;
+import com.suseong01.bite.domain.common.service.AreaNameService;
 import com.suseong01.bite.domain.common.service.CategoryMappingService;
 import com.suseong01.bite.domain.common.service.CategoryService;
 import com.suseong01.bite.domain.common.service.RegionMappingService;
@@ -39,7 +40,7 @@ class CommonFacadeCacheTest {
 	@Configuration
 	@Import({CacheConfig.class, CategoryService.class, RegionService.class,
 		CategoryMappingService.class, RegionMappingService.class, SpecialtyClassificationService.class,
-		CommonFacade.class})
+		AreaNameService.class, CommonFacade.class})
 	static class TestConfig {
 
 		/** 실제 앱은 Spring Boot 자동 설정이 같은 인메모리 캐시 매니저를 만든다 */
