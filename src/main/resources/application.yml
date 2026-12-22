@@ -60,6 +60,11 @@ bite-backend:
     store-sync:
       cron: "0 0 2 * * *"
 
+# 랭킹 후보 기준(FUNC-RANKING-001). 바꾸면 다음 배치부터 적용된다
+  ranking:
+    min-review-count: 10
+    min-reviewer-count: 8
+
   auth:
     frontend-base-url: ${FRONTEND_BASE_URL:http://localhost:5173}
 
