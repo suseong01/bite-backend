@@ -16,6 +16,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import com.suseong01.bite.domain.common.facade.CommonFacade;
 import com.suseong01.bite.domain.common.facade.CommonStorageFacade;
 import com.suseong01.bite.domain.store.dto.StoreCardResponse;
 import com.suseong01.bite.domain.store.dto.StoreCardRow;
@@ -37,11 +38,14 @@ class StoreCardServiceTest {
 		mapper = mock(StoreListMapper.class);
 		storageFacade = mock(CommonStorageFacade.class);
 		when(storageFacade.toUrl("reviews/a.webp")).thenReturn("https://cdn.test/reviews/a.webp");
-		service = new StoreCardService(mapper, new StoreBadgeService(mapper), storageFacade);
+		CommonFacade commonFacade = mock(CommonFacade.class);
+		when(commonFacade.findAreaName("서울 마포구 합정동 1", "서울 마포구 양화로 1")).thenReturn("합정");
+		service = new StoreCardService(mapper, new StoreBadgeService(mapper), storageFacade, commonFacade);
 	}
 
 	private static StoreCardRow row(long id, StoreStatus status) {
 		return StoreCardRow.builder().storeId(id).name("가게" + id).categoryName("일식").regionName("마포구")
+			.jibunAddress("서울 마포구 합정동 1").roadAddress("서울 마포구 양화로 1")
 			.weightedScore(new BigDecimal("4.312")).reviewCount(57).status(status).build();
 	}
 
@@ -57,6 +61,7 @@ class StoreCardServiceTest {
 		assertThat(cards).containsOnlyKeys(1L, 2L);
 		assertThat(cards.get(1L).thumbnailUrl()).isEqualTo("https://cdn.test/reviews/a.webp");
 		assertThat(cards.get(2L).thumbnailUrl()).isNull();
+		assertThat(cards.get(1L).areaName()).isEqualTo("합정");
 		assertThat(cards.get(2L).status()).isEqualTo(StoreStatus.CLOSED);
 		assertThat(cards.get(1L).badges()).isNotNull();
 		assertThat(cards.get(1L).badges().ranking()).isNull();

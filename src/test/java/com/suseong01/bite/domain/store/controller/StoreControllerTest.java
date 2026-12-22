@@ -64,7 +64,7 @@ class StoreControllerTest {
 	}
 
 	private PageResponse<StoreCardResponse> onePage() {
-		StoreCardResponse card = new StoreCardResponse(1024L, "멘야하나비 홍대점", "일식", "라멘", "마포구",
+		StoreCardResponse card = new StoreCardResponse(1024L, "멘야하나비 홍대점", "일식", "라멘", "마포구", "홍대",
 			"서울 마포구 와우산로 00", "https://cdn.bite.example/reviews/88/1.webp", new BigDecimal("4.312"),
 			57, StoreStatus.OPEN,
 			new StoreBadgesResponse(new StoreBadgesResponse.Ranking("마포구", "일식", 2),
@@ -116,6 +116,7 @@ class StoreControllerTest {
 			.andExpect(jsonPath("$.data.hasNext").value(true))
 			.andExpect(jsonPath("$.data.items[0].storeId").value(1024))
 			.andExpect(jsonPath("$.data.items[0].specialtyName").value("라멘"))
+			.andExpect(jsonPath("$.data.items[0].areaName").value("홍대"))
 			.andExpect(jsonPath("$.data.items[0].thumbnailUrl").value("https://cdn.bite.example/reviews/88/1.webp"))
 			.andExpect(jsonPath("$.data.items[0].weightedScore").value(4.312))
 			.andExpect(jsonPath("$.data.items[0].status").value("OPEN"))
@@ -161,14 +162,15 @@ class StoreControllerTest {
 	@DisplayName("미리보기: keyword·limit 을 서비스에 넘기고 items 를 내려준다")
 	void suggestions() throws Exception {
 		when(suggestionService.suggest("멘야", 5)).thenReturn(new StoreSuggestionResponse(List.of(
-			new StoreSuggestionResponse.Item(1024L, "멘야하나비 홍대점", "일식", "마포구"))));
+			new StoreSuggestionResponse.Item(1024L, "멘야하나비 홍대점", "일식", "마포구", null))));
 
 		mockMvc.perform(get("/api/stores/suggestions").param("keyword", "멘야").param("limit", "5"))
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.data.items[0].storeId").value(1024))
 			.andExpect(jsonPath("$.data.items[0].name").value("멘야하나비 홍대점"))
 			.andExpect(jsonPath("$.data.items[0].categoryName").value("일식"))
-			.andExpect(jsonPath("$.data.items[0].regionName").value("마포구"));
+			.andExpect(jsonPath("$.data.items[0].regionName").value("마포구"))
+			.andExpect(jsonPath("$.data.items[0].areaName").value((Object) null));
 	}
 
 	@Test

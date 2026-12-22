@@ -5,6 +5,7 @@ import java.util.Optional;
 import org.springframework.stereotype.Component;
 
 import com.suseong01.bite.domain.common.dto.CommonSpecialtyClassification;
+import com.suseong01.bite.domain.common.service.AreaNameService;
 import com.suseong01.bite.domain.common.service.CategoryMappingService;
 import com.suseong01.bite.domain.common.service.CategoryService;
 import com.suseong01.bite.domain.common.service.RegionMappingService;
@@ -14,8 +15,8 @@ import com.suseong01.bite.domain.common.service.SpecialtyClassificationService;
 import lombok.RequiredArgsConstructor;
 
 /**
- * 다른 도메인(store 동기화)이 쓰는 common 도메인의 공개 진입점.
- * 업무 규칙은 Service 에 있고 여기서는 전달만 한다. FUNC-COMMON-001, FUNC-COMMON-002, FUNC-COMMON-003
+ * 다른 도메인(store·myp)이 쓰는 common 도메인의 공개 진입점.
+ * 업무 규칙은 Service 에 있고 여기서는 전달만 한다. FUNC-COMMON-001, FUNC-COMMON-002, FUNC-COMMON-003, FUNC-COMMON-004
  */
 @Component
 @RequiredArgsConstructor
@@ -26,6 +27,12 @@ public class CommonFacade {
 	private final CategoryService categoryService;
 	private final RegionService regionService;
 	private final SpecialtyClassificationService specialtyClassificationService;
+	private final AreaNameService areaNameService;
+
+	/** 지번·도로명 주소 → 화면에 보여 줄 동네 이름. 뽑지 못하면 null. FUNC-COMMON-004 */
+	public String findAreaName(String jibunAddress, String roadAddress) {
+		return areaNameService.findAreaName(jibunAddress, roadAddress);
+	}
 
 	/** 업태구분명 → 기본 카테고리 ID. 항상 기본 카테고리이며 모르는 업태는 "기타"다 */
 	public int findBaseCategoryId(String uptaeName) {

@@ -23,6 +23,7 @@ public class StoreCardRow {
 	private String specialtyName;
 	private String regionName;
 	private String roadAddress;
+	private String jibunAddress;
 	private BigDecimal weightedScore;
 	private int reviewCount;
 	private StoreStatus status;

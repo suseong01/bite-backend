@@ -13,6 +13,7 @@ import java.util.List;
  * @param categoryName  기본 카테고리
  * @param specialtyName 특화 카테고리. 없으면 null
  * @param regionName    서울은 가게가 속한 구, 그 외는 상위 시도 이름
+ * @param areaName      동네 이름(FUNC-COMMON-004). 뽑지 못하면 null
  * @param roadAddress   도로명 주소
  * @param jibunAddress  지번 주소
  * @param phone         전화번호. 없으면 null
@@ -32,6 +33,7 @@ public record StoreDetailResponse(
 	String categoryName,
 	String specialtyName,
 	String regionName,
+	String areaName,
 	String roadAddress,
 	String jibunAddress,
 	String phone,

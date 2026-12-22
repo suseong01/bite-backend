@@ -186,7 +186,8 @@ class StoreListMapperTest {
 	@DisplayName("한 행에 이름·분야·특화·지역(시도 이름)·주소·점수·상태가 담긴다")
 	void rowContents() {
 		long id = store("행내용가게");
-		jdbc.update("UPDATE store SET specialty_category_id = ?, road_address = '테스트로 1' WHERE id = ?",
+		jdbc.update("UPDATE store SET specialty_category_id = ?, road_address = '테스트로 1', "
+			+ "jibun_address = '테스트동 1' WHERE id = ?",
 			specialtyId, id);
 		setScore(id, "4.312", 57);
 
@@ -199,6 +200,8 @@ class StoreListMapperTest {
 		// 서울이 아니면 시군구가 아니라 상위 시도 이름
 		assertThat(row.getRegionName()).isEqualTo("목록테스트시도");
 		assertThat(row.getRoadAddress()).isEqualTo("테스트로 1");
+		assertThat(row.getJibunAddress()).isEqualTo("테스트동 1");
+		assertThat(mapper.findCardsByIds(List.of(id)).get(0).getJibunAddress()).isEqualTo("테스트동 1");
 		assertThat(row.getWeightedScore()).isEqualByComparingTo("4.312");
 		assertThat(row.getReviewCount()).isEqualTo(57);
 		assertThat(row.getStatus()).isEqualTo(StoreStatus.OPEN);
@@ -504,6 +507,8 @@ class StoreListMapperTest {
 		long open = store("미리보기qz열림");
 		long suspended = insertStore("미리보기qz휴업", sigunguB, "SUSPENDED");
 		insertStore("미리보기qz폐업", sigunguA, "CLOSED");
+		jdbc.update("UPDATE store SET road_address = '테스트로 2', jibun_address = '테스트동 2' WHERE id IN (?, ?)",
+			open, suspended);
 
 		List<StoreSuggestionRow> rows = mapper.suggest("미리보기qz", 10);
 
@@ -511,6 +516,8 @@ class StoreListMapperTest {
 		assertThat(rows).allSatisfy(row -> {
 			assertThat(row.getCategoryName()).isEqualTo("목록테스트분야");
 			assertThat(row.getRegionName()).isEqualTo("목록테스트시도");
+			assertThat(row.getRoadAddress()).isEqualTo("테스트로 2");
+			assertThat(row.getJibunAddress()).isEqualTo("테스트동 2");
 		});
 	}
 

@@ -23,6 +23,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.dao.DataAccessResourceFailureException;
 
+import com.suseong01.bite.domain.common.facade.CommonFacade;
 import com.suseong01.bite.domain.common.facade.CommonStorageFacade;
 import com.suseong01.bite.domain.store.dto.StoreBadgesResponse;
 import com.suseong01.bite.domain.store.dto.StoreDetailResponse;
@@ -59,7 +60,10 @@ class StoreDetailServiceTest {
 		badgeService = mock(StoreBadgeService.class);
 		recentViewWriter = mock(StoreRecentViewWriter.class);
 		storageFacade = mock(CommonStorageFacade.class);
-		service = new StoreDetailService(detailMapper, photoMapper, badgeService, recentViewWriter, storageFacade);
+		CommonFacade commonFacade = mock(CommonFacade.class);
+		when(commonFacade.findAreaName("서울 마포구 서교동 000", "서울 마포구 와우산로 00")).thenReturn("홍대");
+		service = new StoreDetailService(detailMapper, photoMapper, badgeService, recentViewWriter, storageFacade,
+			commonFacade);
 
 		when(photoMapper.findPhotos(any())).thenReturn(List.of());
 		when(badgeService.findBadges(anyList())).thenReturn(Map.of(STORE_ID, noBadges()));
@@ -107,6 +111,7 @@ class StoreDetailServiceTest {
 		assertThat(response.categoryName()).isEqualTo("일식");
 		assertThat(response.specialtyName()).isEqualTo("라멘");
 		assertThat(response.regionName()).isEqualTo("마포구");
+		assertThat(response.areaName()).isEqualTo("홍대");
 		assertThat(response.roadAddress()).isEqualTo("서울 마포구 와우산로 00");
 		assertThat(response.jibunAddress()).isEqualTo("서울 마포구 서교동 000");
 		assertThat(response.phone()).isEqualTo("02-000-0000");

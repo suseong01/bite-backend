@@ -5,6 +5,7 @@ import java.util.List;
 
 import org.springframework.stereotype.Service;
 
+import com.suseong01.bite.domain.common.facade.CommonFacade;
 import com.suseong01.bite.domain.common.facade.CommonStorageFacade;
 import com.suseong01.bite.domain.myp.dto.MypWishListDetailResponse;
 import com.suseong01.bite.domain.myp.dto.MypWishListRow;
@@ -41,6 +42,7 @@ public class MypWishListStoreService {
 	private final MypWishListMapper wishListMapper;
 	private final MypWishListStoreMapper storeMapper;
 	private final CommonStorageFacade storageFacade;
+	private final CommonFacade commonFacade;
 
 	/**
 	 * 목록 상세. 목록 확인 → 입력 검증 → 가게 한 페이지와 개수 조회. 쿼리 수는 가게 수와 관계없이 고정이다.
@@ -123,8 +125,9 @@ public class MypWishListStoreService {
 	private MypWishListStoreResponse toResponse(MypWishListStoreRow row) {
 		String thumbnailUrl = row.getThumbnailKey() == null ? null : storageFacade.toUrl(row.getThumbnailKey());
 		return new MypWishListStoreResponse(row.getStoreId(), row.getName(), row.getCategoryName(),
-			row.getRegionName(), row.getRoadAddress(), row.getLat(), row.getLng(), row.getWeightedScore(),
-			thumbnailUrl, row.getStatus(), row.getWishId(), row.getReason(),
+			row.getRegionName(), commonFacade.findAreaName(row.getJibunAddress(), row.getRoadAddress()),
+			row.getRoadAddress(), row.getLat(), row.getLng(), row.getWeightedScore(), thumbnailUrl,
+			row.getStatus(), row.getWishId(), row.getReason(),
 			row.getAddedAt().atZone(KST).toOffsetDateTime());
 	}
 

@@ -21,6 +21,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import com.suseong01.bite.domain.common.facade.CommonFacade;
 import com.suseong01.bite.domain.common.facade.CommonStorageFacade;
 import com.suseong01.bite.domain.myp.dto.MypStoreStatus;
 import com.suseong01.bite.domain.myp.dto.MypWishListDetailResponse;
@@ -58,7 +59,9 @@ class MypWishListStoreServiceTest {
 		storeMapper = mock(MypWishListStoreMapper.class);
 		CommonStorageFacade storageFacade = mock(CommonStorageFacade.class);
 		when(storageFacade.toUrl(any())).thenAnswer(call -> "https://cdn.test/" + call.getArgument(0));
-		service = new MypWishListStoreService(sanctionChecker, listMapper, storeMapper, storageFacade);
+		CommonFacade commonFacade = mock(CommonFacade.class);
+		when(commonFacade.findAreaName("서울 마포구 서교동 1", "서울 마포구")).thenReturn("홍대");
+		service = new MypWishListStoreService(sanctionChecker, listMapper, storeMapper, storageFacade, commonFacade);
 	}
 
 	private void ownList() {
@@ -138,10 +141,10 @@ class MypWishListStoreServiceTest {
 	@DisplayName("상세는 기본 page 0·size 20 으로 조회하고 가게 항목에 좌표·평점·썸네일을 채운다 (AC-MYP-012-09)")
 	void detailAssembles() {
 		ownList();
-		MypWishListStoreRow store = new MypWishListStoreRow(STORE_ID, "멘야하나비", "일식", "마포구", "서울 마포구",
+		MypWishListStoreRow store = new MypWishListStoreRow(STORE_ID, "멘야하나비", "일식", "마포구", "서울 마포구", "서울 마포구 서교동 1",
 			new BigDecimal("37.5563000"), new BigDecimal("126.9236000"), new BigDecimal("4.312"), "reviews/1.webp",
 			MypStoreStatus.OPEN, WISH_ID, "친구 추천", ADDED);
-		MypWishListStoreRow noExtras = new MypWishListStoreRow(2L, "폐업집", "한식", "종로구", null, null, null, null,
+		MypWishListStoreRow noExtras = new MypWishListStoreRow(2L, "폐업집", "한식", "종로구", null, null, null, null, null,
 			null, MypStoreStatus.CLOSED, 56L, null, ADDED);
 		when(storeMapper.findPage(LIST_ID, null, null, 0L, 20)).thenReturn(List.of(store, noExtras));
 		when(storeMapper.countFiltered(LIST_ID, null, null)).thenReturn(2L);
@@ -156,6 +159,8 @@ class MypWishListStoreServiceTest {
 		assertThat(response.stores().items().get(0).thumbnailUrl()).isEqualTo("https://cdn.test/reviews/1.webp");
 		assertThat(response.stores().items().get(0).lat()).isEqualByComparingTo("37.5563");
 		assertThat(response.stores().items().get(0).addedAt().getOffset().getTotalSeconds()).isEqualTo(9 * 3600);
+		assertThat(response.stores().items().get(0).areaName()).isEqualTo("홍대");
+		assertThat(response.stores().items().get(1).areaName()).isNull();
 		assertThat(response.stores().items().get(1).lat()).isNull();
 		assertThat(response.stores().items().get(1).thumbnailUrl()).isNull();
 		assertThat(response.stores().items().get(1).status()).isEqualTo(MypStoreStatus.CLOSED);

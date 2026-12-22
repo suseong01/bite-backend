@@ -55,6 +55,7 @@
                sc.name AS specialty_name,
                <include refid="regionNameColumn"/> AS region_name,
                s.road_address,
+               s.jibun_address,
                ss.weighted_score,
                COALESCE(ss.review_count, 0) AS review_count,
                s.status
@@ -97,6 +98,7 @@
                sc.name AS specialty_name,
                <include refid="regionNameColumn"/> AS region_name,
                s.road_address,
+               s.jibun_address,
                ss.weighted_score,
                COALESCE(ss.review_count, 0) AS review_count,
                s.status
@@ -216,7 +218,9 @@
         SELECT s.id AS store_id,
                s.name,
                c.name AS category_name,
-               <include refid="regionNameColumn"/> AS region_name
+               <include refid="regionNameColumn"/> AS region_name,
+               s.road_address,
+               s.jibun_address
         FROM store s
         JOIN category c ON c.id = s.category_id
         JOIN region r ON r.id = s.region_id

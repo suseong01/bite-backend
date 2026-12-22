@@ -24,6 +24,7 @@ public class MypWishListStoreRow {
 	private String categoryName;
 	private String regionName;
 	private String roadAddress;
+	private String jibunAddress;
 	/** 위도. 좌표가 없는 가게는 null */
 	private BigDecimal lat;
 	private BigDecimal lng;

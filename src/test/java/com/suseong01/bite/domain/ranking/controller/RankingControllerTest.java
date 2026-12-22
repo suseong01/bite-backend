@@ -44,7 +44,7 @@ class RankingControllerTest {
 	}
 
 	private RankingListResponse response() {
-		StoreCardResponse card = new StoreCardResponse(2210L, "스시하루", "일식", "스시", "마포구", null, null,
+		StoreCardResponse card = new StoreCardResponse(2210L, "스시하루", "일식", "스시", "마포구", "합정", null, null,
 			new BigDecimal("4.402"), 88, StoreStatus.OPEN,
 			new StoreBadgesResponse(new StoreBadgesResponse.Ranking("마포구", "일식", 1), List.of(), List.of()));
 		return new RankingListResponse(LocalDate.of(2026, 12, 10), OffsetDateTime.parse("2026-12-10T04:31:12+09:00"),
@@ -69,6 +69,7 @@ class RankingControllerTest {
 			.andExpect(jsonPath("$.data.items[0].rankChange").value(2))
 			.andExpect(jsonPath("$.data.items[0].isNew").value(false))
 			.andExpect(jsonPath("$.data.items[0].store.storeId").value(2210))
+			.andExpect(jsonPath("$.data.items[0].store.areaName").value("합정"))
 			.andExpect(jsonPath("$.data.items[0].store.badges.ranking.rank").value(1))
 			.andExpect(jsonPath("$.data.items[1].rankChange").doesNotExist())
 			.andExpect(jsonPath("$.data.items[1].isNew").value(true));

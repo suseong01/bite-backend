@@ -19,5 +19,7 @@ public class StoreSuggestionRow {
 	private String name;
 	private String categoryName;
 	private String regionName;
+	private String roadAddress;
+	private String jibunAddress;
 
 }

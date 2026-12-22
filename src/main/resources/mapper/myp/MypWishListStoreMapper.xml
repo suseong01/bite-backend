@@ -29,6 +29,7 @@
                c.name AS category_name,
                CASE WHEN r.level = 'SIGUNGU' AND pr.name &lt;&gt; '서울특별시' THEN pr.name ELSE r.name END AS region_name,
                s.road_address,
+               s.jibun_address,
                s.lat,
                s.lng,
                sc.weighted_score,
