@@ -26,6 +26,8 @@ import lombok.RequiredArgsConstructor;
 public class ReviewFeedService {
 
 	static final int MAX_LIVE_LIMIT = 20;
+	/** 팔로우한 회원의 리뷰만 보는 scope 값. FUNC-FOLLOW-004 */
+	static final String SCOPE_FOLLOWING = "FOLLOWING";
 
 	private final CommonFacade commonFacade;
 	private final ReviewListValidator validator;
@@ -36,23 +38,35 @@ public class ReviewFeedService {
 	 * 최신순 전체 피드. FUNC-REVIEW-006
 	 *
 	 * @param memberId   로그인 회원 ID. 비회원이면 null
+	 * @param scope      {@code FOLLOWING} 이면 내가 팔로우한 회원의 리뷰만. 없으면 전체. FUNC-FOLLOW-004
 	 * @param categoryId 가게 기본 카테고리. 없으면 전체
-	 * @throws BusinessException 기본 카테고리가 아닌 categoryId, page·size 범위 오류는 {@code INVALID_INPUT}
+	 * @throws BusinessException 기본 카테고리가 아닌 categoryId, page·size 범위 오류, 알 수 없는 scope 는 {@code INVALID_INPUT},
+	 *                           비회원의 FOLLOWING 은 {@code UNAUTHORIZED}
 	 */
-	public PageResponse<ReviewFeedItem> feed(Long memberId, Integer categoryId, Integer page, Integer size) {
+	public PageResponse<ReviewFeedItem> feed(Long memberId, String scope, Integer categoryId, Integer page,
+		Integer size) {
 		ReviewListValidator.ParsedPage request = validator.parsePage(page, size);
 		if (categoryId != null && !commonFacade.isBaseCategory(categoryId)) {
 			throw new BusinessException(GlobalErrorCode.INVALID_INPUT);
 		}
 
+		if (scope != null && !SCOPE_FOLLOWING.equals(scope)) {
+			throw new BusinessException(GlobalErrorCode.INVALID_INPUT);
+		}
+		if (scope != null && memberId == null) {
+			throw new BusinessException(GlobalErrorCode.UNAUTHORIZED);
+		}
+		Long followerId = scope == null ? null : memberId;
+
 		long offset = (long) request.page() * request.size();
-		List<ReviewListRow> rows = reviewListMapper.findFeed(categoryId, offset, request.size());
-		long totalCount = reviewListMapper.countFeed(categoryId);
+		List<ReviewListRow> rows = reviewListMapper.findFeed(categoryId, followerId, offset, request.size());
+		long totalCount = reviewListMapper.countFeed(categoryId, followerId);
 		Map<Long, ReviewCard> cards = cardAssembler.assemble(rows);
 		Set<Long> bookmarked = cardAssembler.findBookmarked(memberId, rows);
 
 		List<ReviewFeedItem> items = rows.stream()
-			.map(row -> toItem(cards.get(row.getReviewId()), memberId, row, bookmarked))
+			.map(row -> ReviewFeedItem.of(cards.get(row.getReviewId()), bookmarked.contains(row.getReviewId()),
+				memberId != null && memberId.equals(row.getMemberId())))
 			.toList();
 		return PageResponse.of(items, request.page(), request.size(), totalCount);
 	}
@@ -75,19 +89,5 @@ public class ReviewFeedService {
 		// id 내림차순이라 첫 행이 가장 큰 ID 다
 		Long lastId = rows.isEmpty() ? after : rows.get(0).getReviewId();
 		return new ReviewLiveResponse(items, lastId);
-	}
-
-	private ReviewFeedItem toItem(ReviewCard card, Long memberId, ReviewListRow row, Set<Long> bookmarked) {
-		return new ReviewFeedItem(
-			card.reviewId(),
-			card.rating(),
-			card.content(),
-			card.menus(),
-			card.photos(),
-			card.createdAt(),
-			card.reviewer(),
-			card.store(),
-			bookmarked.contains(row.getReviewId()),
-			memberId != null && memberId.equals(row.getMemberId()));
 	}
 }

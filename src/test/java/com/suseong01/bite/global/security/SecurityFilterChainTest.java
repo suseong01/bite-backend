@@ -194,6 +194,28 @@ class SecurityFilterChainTest {
 	}
 
 	@Test
+	void reviewerProfileGetDoesNotRequireToken() throws Exception {
+		// FUNC-FOLLOW-003: 비회원도 리뷰어 프로필과 리뷰 목록을 본다
+		for (String path : new String[] {"/api/members/1024", "/api/members/1024/reviews"}) {
+			int status = mockMvc.perform(get(path)).andReturn().getResponse().getStatus();
+
+			assertThat(status).isNotIn(401, 403);
+		}
+	}
+
+	@Test
+	void followListsAndSearchRequireToken() throws Exception {
+		// FUNC-FOLLOW-002, FUNC-FOLLOW-005
+		for (String path : new String[] {"/api/members/1024/followers", "/api/members/1024/followings",
+			"/api/members"}) {
+			mockMvc.perform(get(path))
+				.andExpect(status().isUnauthorized());
+		}
+		mockMvc.perform(put("/api/me/followings/1024"))
+			.andExpect(status().isUnauthorized());
+	}
+
+	@Test
 	void storeReviewListGetDoesNotRequireToken() throws Exception {
 		// FUNC-REVIEW-005: 비회원도 가게 리뷰 목록을 본다. 보안에서 막지 않으면 401·403 이 아니다
 		int status = mockMvc.perform(get("/api/stores/1024/reviews")).andReturn().getResponse().getStatus();

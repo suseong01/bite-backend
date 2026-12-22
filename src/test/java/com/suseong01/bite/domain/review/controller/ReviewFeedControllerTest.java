@@ -42,7 +42,7 @@ class ReviewFeedControllerTest {
 	@Test
 	@DisplayName("피드는 쿼리 파라미터를 서비스에 넘기고 페이지 응답으로 감싼다")
 	void feed() throws Exception {
-		when(service.feed(null, 3, 1, 10)).thenReturn(PageResponse.of(List.of(), 1, 10, 0));
+		when(service.feed(null, null, 3, 1, 10)).thenReturn(PageResponse.of(List.of(), 1, 10, 0));
 
 		mockMvc.perform(get("/api/reviews").param("categoryId", "3").param("page", "1").param("size", "10"))
 			.andExpect(status().isOk())

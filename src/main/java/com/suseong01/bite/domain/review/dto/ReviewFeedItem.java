@@ -21,4 +21,9 @@ public record ReviewFeedItem(
 	ReviewCreateResponse.Store store,
 	boolean bookmarked,
 	boolean mine) {
+
+	public static ReviewFeedItem of(ReviewCard card, boolean bookmarked, boolean mine) {
+		return new ReviewFeedItem(card.reviewId(), card.rating(), card.content(), card.menus(), card.photos(),
+			card.createdAt(), card.reviewer(), card.store(), bookmarked, mine);
+	}
 }

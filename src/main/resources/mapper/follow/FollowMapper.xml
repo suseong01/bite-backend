@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.suseong01.bite.domain.follow.mapper.FollowMapper">
+
+    <!-- FUNC-FOLLOW-001: PK (follower_id, following_id) 가 중복을 막는다 -->
+    <insert id="insertIgnore">
+        INSERT IGNORE INTO member_follow (follower_id, following_id)
+        VALUES (#{followerId}, #{followingId})
+    </insert>
+
+    <delete id="delete">
+        DELETE FROM member_follow
+        WHERE follower_id = #{followerId}
+          AND following_id = #{followingId}
+    </delete>
+
+    <!-- 회원 요약 컬럼. 조인 별칭은 m(member). 리뷰 수는 공개 리뷰의 실시간 개수 -->
+    <sql id="memberColumns">
+        m.id AS member_id,
+        m.nickname,
+        m.profile_image_key,
+        (SELECT COUNT(*) FROM review r WHERE r.member_id = m.id AND r.status = 'VISIBLE') AS review_count,
+        EXISTS (SELECT 1 FROM member_follow v
+                WHERE v.follower_id = #{viewerId} AND v.following_id = m.id) AS followed_by_me
+    </sql>
+
+    <!-- FUNC-FOLLOW-002 -->
+    <select id="findFollowers" resultType="FollowMemberRow">
+        SELECT <include refid="memberColumns"/>
+        FROM member_follow f
+        JOIN member m ON m.id = f.follower_id
+        WHERE f.following_id = #{memberId}
+          AND m.status = 'ACTIVE'
+        ORDER BY f.created_at DESC, m.id DESC
+        LIMIT #{size} OFFSET #{offset}
+    </select>
+
+    <select id="countFollowers" resultType="long">
+        SELECT COUNT(*)
+        FROM member_follow f
+        JOIN member m ON m.id = f.follower_id
+        WHERE f.following_id = #{memberId}
+          AND m.status = 'ACTIVE'
+    </select>
+
+    <!-- FUNC-FOLLOW-002 -->
+    <select id="findFollowings" resultType="FollowMemberRow">
+        SELECT <include refid="memberColumns"/>
+        FROM member_follow f
+        JOIN member m ON m.id = f.following_id
+        WHERE f.follower_id = #{memberId}
+          AND m.status = 'ACTIVE'
+        ORDER BY f.created_at DESC, m.id DESC
+        LIMIT #{size} OFFSET #{offset}
+    </select>
+
+    <select id="countFollowings" resultType="long">
+        SELECT COUNT(*)
+        FROM member_follow f
+        JOIN member m ON m.id = f.following_id
+        WHERE f.follower_id = #{memberId}
+          AND m.status = 'ACTIVE'
+    </select>
+
+    <sql id="nicknameFilter">
+        WHERE m.status = 'ACTIVE'
+          AND m.id &lt;&gt; #{viewerId}
+          AND m.nickname LIKE CONCAT('%', #{pattern}, '%') ESCAPE '!'
+    </sql>
+
+    <!-- FUNC-FOLLOW-005 -->
+    <select id="searchByNickname" resultType="FollowMemberRow">
+        SELECT <include refid="memberColumns"/>
+        FROM member m
+        <include refid="nicknameFilter"/>
+        ORDER BY
+            CASE
+                WHEN m.nickname = #{keyword} THEN 0
+                WHEN m.nickname LIKE CONCAT(#{pattern}, '%') ESCAPE '!' THEN 1
+                ELSE 2
+            END,
+            m.nickname ASC,
+            m.id DESC
+        LIMIT #{size} OFFSET #{offset}
+    </select>
+
+    <select id="countByNickname" resultType="long">
+        SELECT COUNT(*)
+        FROM member m
+        <include refid="nicknameFilter"/>
+    </select>
+
+    <!-- FUNC-FOLLOW-003 -->
+    <select id="findProfile" resultType="FollowProfileRow">
+        SELECT <include refid="memberColumns"/>,
+               (SELECT COUNT(*) FROM member_follow f
+                JOIN member o ON o.id = f.follower_id AND o.status = 'ACTIVE'
+                WHERE f.following_id = m.id) AS follower_count,
+               (SELECT COUNT(*) FROM member_follow f
+                JOIN member o ON o.id = f.following_id AND o.status = 'ACTIVE'
+                WHERE f.follower_id = m.id) AS following_count
+        FROM member m
+        WHERE m.id = #{memberId}
+          AND m.status = 'ACTIVE'
+    </select>
+
+    <select id="findCategoryCounts" resultType="FollowCategoryCount">
+        SELECT c.id AS category_id, c.name AS category_name, COUNT(*) AS review_count
+        FROM review r
+        JOIN store s ON s.id = r.store_id
+        JOIN category c ON c.id = s.category_id
+        WHERE r.member_id = #{memberId}
+          AND r.status = 'VISIBLE'
+        GROUP BY c.id, c.name, c.sort_order
+        ORDER BY review_count DESC, c.sort_order, c.id
+    </select>
+
+    <select id="findExpertCategories" resultType="string">
+        SELECT c.name
+        FROM reviewer_expertise e
+        JOIN category c ON c.id = e.category_id
+        WHERE e.member_id = #{memberId}
+        ORDER BY e.review_count DESC, c.sort_order, c.id
+    </select>
+
+</mapper>

@@ -24,6 +24,8 @@ public enum ReviewErrorCode implements ErrorCode {
 	// FUNC-REVIEW-011
 	LOCATION_NOT_VERIFIED(HttpStatus.FORBIDDEN,
 		"가게 근처에서만 리뷰를 쓸 수 있어요. 현재 위치를 확인하거나 이 가게에서 찍은 사진을 첨부해 주세요."),
+	// FUNC-FOLLOW-003
+	MEMBER_NOT_FOUND(HttpStatus.NOT_FOUND, "회원을 찾을 수 없습니다."),
 	// FUNC-REVIEW-003
 	REVIEW_NOT_FOUND(HttpStatus.NOT_FOUND, "리뷰를 찾을 수 없습니다.");
 

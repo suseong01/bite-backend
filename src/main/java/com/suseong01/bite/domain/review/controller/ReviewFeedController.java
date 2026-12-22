@@ -34,6 +34,8 @@ public class ReviewFeedController {
 	@GetMapping("/api/reviews")
 	public ApiResponse<PageResponse<ReviewFeedItem>> feed(
 		@AuthenticationPrincipal LoginMember loginMember,
+		@Parameter(description = "FOLLOWING 이면 팔로우한 회원의 리뷰만. 로그인 필요")
+		@RequestParam(required = false) String scope,
 		@Parameter(description = "가게 기본 카테고리 ID")
 		@RequestParam(required = false) Integer categoryId,
 		@Parameter(description = "0부터. 기본 0")
@@ -41,7 +43,7 @@ public class ReviewFeedController {
 		@Parameter(description = "1~50. 기본 20")
 		@RequestParam(required = false) Integer size) {
 		Long memberId = loginMember == null ? null : loginMember.memberId();
-		return ApiResponse.ok(reviewFeedService.feed(memberId, categoryId, page, size));
+		return ApiResponse.ok(reviewFeedService.feed(memberId, scope, categoryId, page, size));
 	}
 
 	/** API-REVIEW-008 */

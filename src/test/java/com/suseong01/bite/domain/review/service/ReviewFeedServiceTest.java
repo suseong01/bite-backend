@@ -64,15 +64,34 @@ class ReviewFeedServiceTest {
 	}
 
 	@Test
+	@DisplayName("FOLLOWING 은 내 ID 를 팔로워 조건으로 넘긴다")
+	void followingScope() {
+		when(mapper.findFeed(null, ME, 0, 20)).thenReturn(List.of());
+
+		assertThat(service.feed(ME, "FOLLOWING", null, null, null).items()).isEmpty();
+		verify(mapper).countFeed(null, ME);
+	}
+
+	@Test
+	@DisplayName("비회원의 FOLLOWING 은 UNAUTHORIZED (AC-FOLLOW-004-01), 모르는 scope 는 INVALID_INPUT")
+	void invalidScope() {
+		assertThatThrownBy(() -> service.feed(null, "FOLLOWING", null, null, null))
+			.isInstanceOfSatisfying(BusinessException.class,
+				e -> assertThat(e.getErrorCode()).isEqualTo(GlobalErrorCode.UNAUTHORIZED));
+		assertInvalidInput(() -> service.feed(ME, "ALL", null, null, null));
+		verifyNoInteractions(mapper);
+	}
+
+	@Test
 	@DisplayName("회원이면 bookmarked·mine 을 채우고 메뉴를 리뷰별로 붙인다")
 	void feedForMember() {
-		when(mapper.findFeed(null, 0, 20)).thenReturn(List.of(row(2, ME), row(1, 12)));
-		when(mapper.countFeed(null)).thenReturn(2L);
+		when(mapper.findFeed(null, null, 0, 20)).thenReturn(List.of(row(2, ME), row(1, 12)));
+		when(mapper.countFeed(null, null)).thenReturn(2L);
 		when(mapper.findMenus(anyList())).thenReturn(List.of(ReviewMenuRow.builder().reviewId(1L).menuName("교자")
 			.build()));
 		when(mapper.findBookmarkedReviewIds(ME, List.of(2L, 1L))).thenReturn(List.of(1L));
 
-		PageResponse<ReviewFeedItem> result = service.feed(ME, null, null, null);
+		PageResponse<ReviewFeedItem> result = service.feed(ME, null, null, null, null);
 
 		assertThat(result.items()).extracting(ReviewFeedItem::reviewId).containsExactly(2L, 1L);
 		assertThat(result.items()).extracting(ReviewFeedItem::mine).containsExactly(true, false);
@@ -84,9 +103,9 @@ class ReviewFeedServiceTest {
 	@Test
 	@DisplayName("비회원은 북마크를 조회하지 않고 모두 false 다 (AC-006-03)")
 	void feedForGuest() {
-		when(mapper.findFeed(null, 0, 20)).thenReturn(List.of(row(1, 12)));
+		when(mapper.findFeed(null, null, 0, 20)).thenReturn(List.of(row(1, 12)));
 
-		ReviewFeedItem item = service.feed(null, null, null, null).items().get(0);
+		ReviewFeedItem item = service.feed(null, null, null, null, null).items().get(0);
 
 		assertThat(item.bookmarked()).isFalse();
 		assertThat(item.mine()).isFalse();
@@ -98,9 +117,9 @@ class ReviewFeedServiceTest {
 	void feedInvalidInput() {
 		when(commonFacade.isBaseCategory(99)).thenReturn(false);
 
-		assertInvalidInput(() -> service.feed(null, 99, null, null));
-		assertInvalidInput(() -> service.feed(null, null, -1, null));
-		assertInvalidInput(() -> service.feed(null, null, null, 51));
+		assertInvalidInput(() -> service.feed(null, null, 99, null, null));
+		assertInvalidInput(() -> service.feed(null, null, null, -1, null));
+		assertInvalidInput(() -> service.feed(null, null, null, null, 51));
 		verifyNoInteractions(mapper);
 	}
 
