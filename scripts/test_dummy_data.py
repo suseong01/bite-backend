@@ -294,6 +294,16 @@ class SqlTest(unittest.TestCase):
         self.assertLess(sql.index("DELETE FROM store_score"), sql.index("DELETE FROM review WHERE"))
 
 
+class Bite100Test(unittest.TestCase):
+    def test_sql_file_uses_the_same_year_as_the_script(self):
+        path = Path(__file__).resolve().parent.parent / sd.BITE100_SQL
+        self.assertIn(f"SET @year := {sd.BITE100_YEAR};", path.read_text(encoding="utf-8"))
+
+    def test_reset_clears_seed_awards_before_reviews_are_deleted(self):
+        sql = sd.reset_sql()
+        self.assertLess(sql.index("DELETE FROM bite100_award"), sql.index("DELETE FROM review WHERE"))
+
+
 class ScoresTest(unittest.TestCase):
     def setUp(self):
         self.stores = fake_stores(100)
