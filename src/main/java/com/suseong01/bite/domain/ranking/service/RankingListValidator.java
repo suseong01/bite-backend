@@ -5,6 +5,7 @@ import java.util.Set;
 import org.springframework.stereotype.Component;
 
 import com.suseong01.bite.domain.ranking.dto.RankingListCondition;
+import com.suseong01.bite.domain.ranking.dto.RankingListResponse;
 import com.suseong01.bite.domain.ranking.dto.RankingRegionRow;
 import com.suseong01.bite.domain.ranking.mapper.RankingMapper;
 import com.suseong01.bite.global.exception.BusinessException;
@@ -31,6 +32,16 @@ public class RankingListValidator {
 	private static final Set<String> AREA_SIDOS = Set.of("서울특별시", "부산광역시", "대구광역시", "대전광역시");
 
 	private final RankingMapper mapper;
+
+	/** 트렌드 조회의 지역. 안 주면 전국이고 없는 지역이면 {@code INVALID_INPUT} */
+	public RankingListResponse.Region validateRegion(Integer regionId) {
+		int region = regionId == null ? DEFAULT_REGION_ID : regionId;
+		String name = mapper.findRegionName(region);
+		if (name == null) {
+			throw invalid();
+		}
+		return new RankingListResponse.Region(region, name);
+	}
 
 	public RankingListCondition validate(Integer regionId, Integer categoryId, Integer limit) {
 		int region = regionId == null ? DEFAULT_REGION_ID : regionId;

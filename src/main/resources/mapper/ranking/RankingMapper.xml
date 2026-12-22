@@ -190,4 +190,33 @@
           AND started_at &lt; DATE_ADD(#{date}, INTERVAL 1 DAY)
     </select>
 
+    <!-- FUNC-RANKING-010: 배치가 저장한 TREND 행을 읽기만 한다. 트렌드는 category_id = 0 만 있다 -->
+    <select id="findLatestTrendDate" resultType="java.time.LocalDate">
+        SELECT MAX(ranking_date) FROM ranking WHERE ranking_type = 'TREND'
+    </select>
+
+    <select id="findPreviousTrendDate" resultType="java.time.LocalDate">
+        SELECT MAX(ranking_date) FROM ranking WHERE ranking_type = 'TREND' AND ranking_date &lt; #{date}
+    </select>
+
+    <select id="findTrendRankings" resultType="RankingTrendRankRow">
+        SELECT rank_no, store_id, review_count AS new_review_count
+        FROM ranking
+        WHERE ranking_type = 'TREND'
+          AND ranking_date = #{date}
+          AND region_id = #{regionId}
+          AND category_id = 0
+          AND rank_no &lt;= 10
+        ORDER BY rank_no
+    </select>
+
+    <select id="findTrendKeywords" resultType="RankingTrendKeywordRow">
+        SELECT rank_no, keyword_type, keyword, theme_id, review_count
+        FROM trend_keyword
+        WHERE trend_date = #{date}
+          AND region_id = #{regionId}
+          AND rank_no &lt;= 10
+        ORDER BY rank_no
+    </select>
+
 </mapper>

@@ -1,6 +1,7 @@
 package com.suseong01.bite.domain.ranking.mapper;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -22,6 +23,8 @@ import com.suseong01.bite.domain.ranking.dto.RankingInsertRow;
 import com.suseong01.bite.domain.ranking.dto.RankingKeywordCountRow;
 import com.suseong01.bite.domain.ranking.dto.RankingKeywordInsertRow;
 import com.suseong01.bite.domain.ranking.dto.RankingRankRow;
+import com.suseong01.bite.domain.ranking.dto.RankingTrendKeywordRow;
+import com.suseong01.bite.domain.ranking.dto.RankingTrendRankRow;
 import com.suseong01.bite.domain.ranking.dto.RankingTrendStoreRow;
 import com.suseong01.bite.domain.ranking.dto.RankingType;
 
@@ -350,5 +353,25 @@ class RankingMapperTest {
 		assertThat(mapper.findAreaCandidates(sidoId, categoryId + 100000, 10, 8)).isEmpty();
 		assertThat(mapper.findRegion(sigunguId).getSidoName()).isEqualTo("랭킹매퍼시도");
 		assertThat(mapper.findRegion(sidoId).getSidoName()).isEqualTo("랭킹매퍼시도");
+	}
+
+	@Test
+	@DisplayName("FUNC-RANKING-010: TREND 순위와 키워드를 기준일·지역으로 순위 순으로 읽는다")
+	void findTrend() {
+		LocalDate day = LocalDate.of(2099, 1, 2);
+		mapper.insertRankings(day.minusDays(1), List.of(new RankingInsertRow(RankingType.TREND, sigunguId, 0, 1,
+			openStore, new BigDecimal("4.100"), 3)));
+		mapper.insertRankings(day, List.of(
+			new RankingInsertRow(RankingType.TREND, sigunguId, 0, 2, suspendedStore, null, 5),
+			new RankingInsertRow(RankingType.TREND, sigunguId, 0, 1, openStore, new BigDecimal("4.200"), 7)));
+		mapper.insertTrendKeywords(day,
+			List.of(new RankingKeywordInsertRow(sigunguId, 1, "MENU", "하이볼", null, 12)));
+
+		assertThat(mapper.findLatestTrendDate()).isEqualTo(day);
+		assertThat(mapper.findPreviousTrendDate(day)).isEqualTo(day.minusDays(1));
+		assertThat(mapper.findTrendRankings(day, sigunguId)).extracting(RankingTrendRankRow::getStoreId,
+			RankingTrendRankRow::getNewReviewCount).containsExactly(tuple(openStore, 7), tuple(suspendedStore, 5));
+		assertThat(mapper.findTrendKeywords(day, sigunguId)).extracting(RankingTrendKeywordRow::getKeyword)
+			.containsExactly("하이볼");
 	}
 }

@@ -6,8 +6,10 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.suseong01.bite.domain.ranking.dto.RankingAreaListResponse;
 import com.suseong01.bite.domain.ranking.dto.RankingListResponse;
+import com.suseong01.bite.domain.ranking.dto.RankingTrendResponse;
 import com.suseong01.bite.domain.ranking.service.RankingAreaService;
 import com.suseong01.bite.domain.ranking.service.RankingListService;
+import com.suseong01.bite.domain.ranking.service.RankingTrendService;
 import com.suseong01.bite.global.response.ApiResponse;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -16,7 +18,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 
 /**
- * 랭킹 조회 API. FUNC-RANKING-003, API-RANKING-001, API-RANKING-003
+ * 랭킹 조회 API. FUNC-RANKING-003, API-RANKING-001, API-RANKING-003, FUNC-RANKING-010, API-RANKING-002
  */
 @Tag(name = "Ranking")
 @RestController
@@ -25,6 +27,7 @@ public class RankingController {
 
 	private final RankingListService rankingListService;
 	private final RankingAreaService rankingAreaService;
+	private final RankingTrendService rankingTrendService;
 
 	/** API-RANKING-001. 인증이 필요 없고, 로그인 여부로 응답이 달라지지 않는다 */
 	@Operation(summary = "실시간 랭킹 조회",
@@ -58,5 +61,15 @@ public class RankingController {
 		@Parameter(description = "0(전체) 또는 존재하는 category.id(기본·특화). 기본 0")
 		@RequestParam(required = false) Integer categoryId) {
 		return ApiResponse.ok(rankingAreaService.findAreas(regionId, categoryId));
+	}
+
+	/** API-RANKING-002. 인증이 필요 없다 */
+	@Operation(summary = "현재 트렌드 조회",
+		description = "최근 7일 새 리뷰가 많은 가게 Top10과 인기 키워드를 배치가 저장한 가장 최근 기준일 값으로 돌려준다.")
+	@GetMapping("/api/rankings/trend")
+	public ApiResponse<RankingTrendResponse> trend(
+		@Parameter(description = "존재하는 region.id. 기본 1(전국)")
+		@RequestParam(required = false) Integer regionId) {
+		return ApiResponse.ok(rankingTrendService.trend(regionId));
 	}
 }

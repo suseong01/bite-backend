@@ -14,6 +14,8 @@ import com.suseong01.bite.domain.ranking.dto.RankingKeywordCountRow;
 import com.suseong01.bite.domain.ranking.dto.RankingKeywordInsertRow;
 import com.suseong01.bite.domain.ranking.dto.RankingRankRow;
 import com.suseong01.bite.domain.ranking.dto.RankingRegionRow;
+import com.suseong01.bite.domain.ranking.dto.RankingTrendKeywordRow;
+import com.suseong01.bite.domain.ranking.dto.RankingTrendRankRow;
 import com.suseong01.bite.domain.ranking.dto.RankingTrendStoreRow;
 
 /**
@@ -85,4 +87,17 @@ public interface RankingMapper {
 	/** 기준일에 시작한 RANKING 배치 중 성공한 것의 가장 늦은 완료 시각. 없으면 null */
 	LocalDateTime findRankingFinishedAt(@Param("date") LocalDate date);
 
+	// ---------- 트렌드 조회(FUNC-RANKING-010) ----------
+
+	/** TREND 랭킹의 가장 최근 기준일. 없으면 null */
+	LocalDate findLatestTrendDate();
+
+	/** 기준일보다 앞선 가장 최근 TREND 기준일. 없으면 null */
+	LocalDate findPreviousTrendDate(@Param("date") LocalDate date);
+
+	/** 기준일·지역의 TREND 순위(최대 10개)를 순위 오름차순으로 */
+	List<RankingTrendRankRow> findTrendRankings(@Param("date") LocalDate date, @Param("regionId") int regionId);
+
+	/** 기준일·지역의 인기 키워드를 순위 오름차순으로 */
+	List<RankingTrendKeywordRow> findTrendKeywords(@Param("date") LocalDate date, @Param("regionId") int regionId);
 }

@@ -20,9 +20,11 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import com.suseong01.bite.domain.ranking.dto.RankingAreaListResponse;
 import com.suseong01.bite.domain.ranking.dto.RankingListResponse;
+import com.suseong01.bite.domain.ranking.dto.RankingTrendResponse;
 import com.suseong01.bite.domain.ranking.service.RankingAreaService;
 import com.suseong01.bite.domain.ranking.service.RankingListService;
 import com.suseong01.bite.domain.ranking.dto.RankingStoreResponse;
+import com.suseong01.bite.domain.ranking.service.RankingTrendService;
 import com.suseong01.bite.domain.store.dto.StoreBadgesResponse;
 import com.suseong01.bite.domain.store.dto.StoreCardResponse;
 import com.suseong01.bite.domain.store.dto.StoreStatus;
@@ -37,13 +39,15 @@ class RankingControllerTest {
 
 	private RankingListService service;
 	private RankingAreaService areaService;
+	private RankingTrendService trendService;
 	private MockMvc mockMvc;
 
 	@BeforeEach
 	void setUp() {
 		service = mock(RankingListService.class);
 		areaService = mock(RankingAreaService.class);
-		mockMvc = MockMvcBuilders.standaloneSetup(new RankingController(service, areaService))
+		trendService = mock(RankingTrendService.class);
+		mockMvc = MockMvcBuilders.standaloneSetup(new RankingController(service, areaService, trendService))
 			.setControllerAdvice(new GlobalExceptionHandler())
 			.build();
 	}
@@ -146,5 +150,23 @@ class RankingControllerTest {
 			.andExpect(jsonPath("$.data.items[0].regionId").value(15))
 			.andExpect(jsonPath("$.data.items[0].areaName").value("홍대"))
 			.andExpect(jsonPath("$.data.items[0].storeCount").value(3));
+	}
+
+	@Test
+	@DisplayName("API-RANKING-002: 트렌드 응답 필드")
+	void trend() throws Exception {
+		when(trendService.trend(15)).thenReturn(new RankingTrendResponse(LocalDate.of(2026, 12, 10),
+			new RankingListResponse.Region(15, "마포구"),
+			List.of(new RankingTrendResponse.Item(1, null, true, 14, response().items().get(0).store())),
+			List.of(new RankingTrendResponse.Keyword(1, "MENU", "하이볼", null, 12))));
+
+		mockMvc.perform(get("/api/rankings/trend").param("regionId", "15"))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.data.rankingDate").value("2026-12-10"))
+			.andExpect(jsonPath("$.data.items[0].isNew").value(true))
+			.andExpect(jsonPath("$.data.items[0].newReviewCount").value(14))
+			.andExpect(jsonPath("$.data.items[0].store.areaName").value("합정"))
+			.andExpect(jsonPath("$.data.keywords[0].type").value("MENU"))
+			.andExpect(jsonPath("$.data.keywords[0].themeId").value((Object) null));
 	}
 }

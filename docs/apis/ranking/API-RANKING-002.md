@@ -125,7 +125,7 @@ GET /api/rankings/trend?regionId=15
 }
 ```
 
-배치 전 또는 최근 7일 리뷰가 없는 지역
+배치 전
 
 ```json
 {
@@ -135,6 +135,22 @@ GET /api/rankings/trend?regionId=15
   "data": {
     "rankingDate": null,
     "region": { "regionId": 1, "name": "전국" },
+    "items": [],
+    "keywords": []
+  }
+}
+```
+
+최근 7일 리뷰가 없는 지역(기준일은 그대로 준다)
+
+```json
+{
+  "success": true,
+  "code": null,
+  "message": null,
+  "data": {
+    "rankingDate": "2026-12-10",
+    "region": { "regionId": 30, "name": "도봉구" },
     "items": [],
     "keywords": []
   }
