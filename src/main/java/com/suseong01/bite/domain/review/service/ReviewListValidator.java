@@ -30,17 +30,24 @@ public class ReviewListValidator {
 		if (storeId == null || storeId <= 0) {
 			throw new BusinessException(GlobalErrorCode.INVALID_INPUT);
 		}
+		ParsedPage pageRequest = parsePage(page, size);
+		ParsedSort parsed = parseSort(sort);
+		return new ReviewListCondition(storeId, memberId, parsed.field(), parsed.direction(), pageRequest.page(),
+			pageRequest.size());
+	}
+
+	/** page·size 의 기본값과 범위를 적용한다. 다른 리뷰 목록(FUNC-REVIEW-006, 009)도 같이 쓴다 */
+	ParsedPage parsePage(Integer page, Integer size) {
 		int pageNumber = page == null ? DEFAULT_PAGE : page;
 		int pageSize = size == null ? DEFAULT_SIZE : size;
 		if (pageNumber < 0 || pageSize < 1 || pageSize > MAX_SIZE) {
 			throw new BusinessException(GlobalErrorCode.INVALID_INPUT);
 		}
-		ParsedSort parsed = parseSort(sort);
-		return new ReviewListCondition(storeId, memberId, parsed.field(), parsed.direction(), pageNumber, pageSize);
+		return new ParsedPage(pageNumber, pageSize);
 	}
 
 	/** {@code 필드,방향} 을 해석한다. 필드는 정확히 일치해야 하고 방향은 대소문자를 가리지 않는다 */
-	private ParsedSort parseSort(String sort) {
+	ParsedSort parseSort(String sort) {
 		if (sort == null || sort.isBlank()) {
 			return new ParsedSort(ReviewListSortField.CREATED_AT, ReviewListSortDirection.DESC);
 		}
@@ -63,6 +70,9 @@ public class ReviewListValidator {
 		};
 	}
 
-	private record ParsedSort(ReviewListSortField field, ReviewListSortDirection direction) {
+	record ParsedPage(int page, int size) {
+	}
+
+	record ParsedSort(ReviewListSortField field, ReviewListSortDirection direction) {
 	}
 }

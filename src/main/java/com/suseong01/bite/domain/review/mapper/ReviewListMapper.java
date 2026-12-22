@@ -11,9 +11,11 @@ import com.suseong01.bite.domain.review.dto.ReviewListRow;
 import com.suseong01.bite.domain.review.dto.ReviewListSortDirection;
 import com.suseong01.bite.domain.review.dto.ReviewListSortField;
 import com.suseong01.bite.domain.review.dto.ReviewMenuRow;
+import com.suseong01.bite.domain.review.dto.ReviewMyListCondition;
+import com.suseong01.bite.domain.review.dto.ReviewMyRow;
 
 /**
- * 가게별 리뷰 목록 조회. FUNC-REVIEW-005
+ * 리뷰 목록(가게별·전체 피드·실시간 띠·내 리뷰) 조회. FUNC-REVIEW-005, FUNC-REVIEW-006, FUNC-REVIEW-008, FUNC-REVIEW-009
  * 목록 본문은 한 쿼리로 읽고, 메뉴·사진·전문 분야·북마크는 페이지에 담긴 ID 목록으로 쿼리 하나씩만 읽는다(N+1 방지).
  * 이 쿼리들의 {@code reviewIds}·{@code memberIds} 는 비어 있으면 안 된다(빈 {@code IN ()} 은 SQL 오류).
  * 호출하는 쪽이 빈 목록이면 부르지 않는다.
@@ -28,6 +30,30 @@ public interface ReviewListMapper {
 	List<ReviewListRow> findPage(@Param("storeId") Long storeId, @Param("sortField") ReviewListSortField sortField,
 		@Param("sortDirection") ReviewListSortDirection sortDirection, @Param("offset") long offset,
 		@Param("size") int size);
+
+	/**
+	 * 전체 가게의 공개 리뷰 한 페이지(최신순, 같으면 reviewId 내림차순). weight 는 채우지 않는다. FUNC-REVIEW-006
+	 *
+	 * @param categoryId 가게 기본 카테고리. null 이면 전체
+	 */
+	List<ReviewListRow> findFeed(@Param("categoryId") Integer categoryId, @Param("offset") long offset,
+		@Param("size") int size);
+
+	/** {@link #findFeed} 와 같은 조건의 전체 리뷰 수 */
+	long countFeed(@Param("categoryId") Integer categoryId);
+
+	/**
+	 * reviewId 내림차순 공개 리뷰. weight 는 채우지 않는다. FUNC-REVIEW-008
+	 *
+	 * @param after 이 ID 보다 큰 리뷰만. null 이면 전체에서
+	 */
+	List<ReviewListRow> findLive(@Param("after") Long after, @Param("limit") int limit);
+
+	/** 회원 본인의 리뷰 한 페이지(숨김 포함). 정렬 값이 같으면 reviewId 내림차순. FUNC-REVIEW-009 */
+	List<ReviewMyRow> findMine(@Param("condition") ReviewMyListCondition condition);
+
+	/** {@link #findMine} 과 같은 조건의 전체 리뷰 수 */
+	long countMine(@Param("condition") ReviewMyListCondition condition);
 
 	/** {@link #findPage} 와 같은 조건의 전체 리뷰 수 */
 	long countByStore(@Param("storeId") Long storeId);

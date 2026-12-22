@@ -61,7 +61,8 @@ class ReviewListServiceTest {
 		CommonStorageFacade storageFacade = mock(CommonStorageFacade.class);
 		when(storageFacade.toUrl(any())).thenAnswer(inv -> "https://cdn.bite.example/" + inv.getArgument(0));
 		storeIs(StoreStatus.OPEN);
-		service = new ReviewListService(storeFacade, new ReviewListValidator(), mapper, storageFacade);
+		service = new ReviewListService(storeFacade, new ReviewListValidator(), mapper,
+			new ReviewCardAssembler(mapper, storageFacade));
 	}
 
 	private void storeIs(StoreStatus status) {

@@ -1,22 +1,15 @@
 package com.suseong01.bite.domain.review.service;
 
-import java.time.ZoneId;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
 
-import com.suseong01.bite.domain.common.facade.CommonStorageFacade;
-import com.suseong01.bite.domain.review.dto.ReviewCreateResponse;
-import com.suseong01.bite.domain.review.dto.ReviewExpertRow;
+import com.suseong01.bite.domain.review.dto.ReviewCard;
 import com.suseong01.bite.domain.review.dto.ReviewListCondition;
 import com.suseong01.bite.domain.review.dto.ReviewListItem;
-import com.suseong01.bite.domain.review.dto.ReviewListPhotoRow;
 import com.suseong01.bite.domain.review.dto.ReviewListRow;
-import com.suseong01.bite.domain.review.dto.ReviewMenuRow;
 import com.suseong01.bite.domain.review.exception.ReviewErrorCode;
 import com.suseong01.bite.domain.review.mapper.ReviewListMapper;
 import com.suseong01.bite.domain.store.facade.StoreFacade;
@@ -33,13 +26,10 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class ReviewListService {
 
-	/** 한국 표준시. DB 벽시계 시각에 +09:00 을 붙일 때 쓴다 */
-	private static final ZoneId KST = ZoneId.of("Asia/Seoul");
-
 	private final StoreFacade storeFacade;
 	private final ReviewListValidator validator;
 	private final ReviewListMapper reviewListMapper;
-	private final CommonStorageFacade storageFacade;
+	private final ReviewCardAssembler cardAssembler;
 
 	/**
 	 * @param memberId 로그인 회원 ID. 비회원이면 null
@@ -57,55 +47,27 @@ public class ReviewListService {
 		List<ReviewListRow> rows = reviewListMapper.findPage(condition.storeId(), condition.sortField(),
 			condition.sortDirection(), condition.offset(), condition.size());
 		long totalCount = reviewListMapper.countByStore(condition.storeId());
-		if (rows.isEmpty()) {
-			// 빈 IN () 은 SQL 오류라 부가 정보 쿼리를 부르지 않는다
-			return PageResponse.of(List.of(), condition.page(), condition.size(), totalCount);
-		}
-
-		List<Long> reviewIds = rows.stream().map(ReviewListRow::getReviewId).toList();
-		List<Long> memberIds = rows.stream().map(ReviewListRow::getMemberId).distinct().toList();
-		Map<Long, List<String>> menus = reviewListMapper.findMenus(reviewIds).stream()
-			.collect(Collectors.groupingBy(ReviewMenuRow::getReviewId,
-				Collectors.mapping(ReviewMenuRow::getMenuName, Collectors.toList())));
-		Map<Long, List<ReviewCreateResponse.Photo>> photos = reviewListMapper.findPhotos(reviewIds).stream()
-			.collect(Collectors.groupingBy(ReviewListPhotoRow::getReviewId,
-				Collectors.mapping(this::toPhoto, Collectors.toList())));
-		Map<Long, List<String>> experts = reviewListMapper.findExperts(memberIds).stream()
-			.collect(Collectors.groupingBy(ReviewExpertRow::getMemberId,
-				Collectors.mapping(ReviewExpertRow::getCategoryName, Collectors.toList())));
-		// 비회원은 북마크 쿼리를 부르지 않는다
-		Set<Long> bookmarked = memberId == null
-			? Set.of()
-			: new HashSet<>(reviewListMapper.findBookmarkedReviewIds(memberId, reviewIds));
+		Map<Long, ReviewCard> cards = cardAssembler.assemble(rows);
+		Set<Long> bookmarked = cardAssembler.findBookmarked(memberId, rows);
 
 		List<ReviewListItem> items = rows.stream()
-			.map(row -> toItem(row, memberId, menus, photos, experts, bookmarked))
+			.map(row -> toItem(cards.get(row.getReviewId()), row, memberId, bookmarked))
 			.toList();
 		return PageResponse.of(items, condition.page(), condition.size(), totalCount);
 	}
 
-	private ReviewListItem toItem(ReviewListRow row, Long memberId, Map<Long, List<String>> menus,
-		Map<Long, List<ReviewCreateResponse.Photo>> photos, Map<Long, List<String>> experts, Set<Long> bookmarked) {
-		String profileImageUrl = row.getProfileImageKey() == null
-			? null
-			: storageFacade.toUrl(row.getProfileImageKey());
+	private ReviewListItem toItem(ReviewCard card, ReviewListRow row, Long memberId, Set<Long> bookmarked) {
 		return new ReviewListItem(
-			row.getReviewId(),
-			row.getRating(),
-			row.getContent(),
-			menus.getOrDefault(row.getReviewId(), List.of()),
-			photos.getOrDefault(row.getReviewId(), List.of()),
-			row.getCreatedAt().atZone(KST).toOffsetDateTime(),
-			new ReviewCreateResponse.Reviewer(row.getMemberId(), row.getNickname(), profileImageUrl,
-				experts.getOrDefault(row.getMemberId(), List.of())),
-			new ReviewCreateResponse.Store(row.getStoreId(), row.getStoreName()),
+			card.reviewId(),
+			card.rating(),
+			card.content(),
+			card.menus(),
+			card.photos(),
+			card.createdAt(),
+			card.reviewer(),
+			card.store(),
 			row.getWeight(),
 			bookmarked.contains(row.getReviewId()),
 			memberId != null && memberId.equals(row.getMemberId()));
-	}
-
-	private ReviewCreateResponse.Photo toPhoto(ReviewListPhotoRow row) {
-		return new ReviewCreateResponse.Photo(row.getPhotoId(), storageFacade.toUrl(row.getImageKey()),
-			row.getSortOrder());
 	}
 }
