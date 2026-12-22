@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.time.LocalDateTime;
 import java.util.List;
 
+import com.suseong01.bite.domain.store.dto.StoreSearchHistoryRow;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -109,5 +110,53 @@ class StoreSearchHistoryMapperTest {
 		mapper.deleteOlderThanLatest(memberId, 10);
 
 		assertThat(mapper.countByMember(memberId)).isEqualTo(2);
+	}
+
+	// ---------- 조회·삭제 (FUNC-STORE-016) ----------
+
+	private long historyId(long member, String keyword) {
+		return jdbc.queryForObject("SELECT id FROM search_history WHERE member_id = ? AND keyword = ?", Long.class,
+			member, keyword);
+	}
+
+	@Test
+	@DisplayName("내 기록만 최신순(같은 시각은 ID 내림차순)으로 limit 개까지 읽는다")
+	void findRecentNewestFirst() {
+		LocalDateTime base = LocalDateTime.of(2026, 12, 1, 9, 0);
+		insertHistory(memberId, "오래된", base);
+		insertHistory(memberId, "같은시각1", base.plusMinutes(1));
+		insertHistory(memberId, "같은시각2", base.plusMinutes(1));
+		insertHistory(otherMemberId, "남의검색", base.plusMinutes(2));
+
+		assertThat(mapper.findRecent(memberId, 10))
+			.extracting(StoreSearchHistoryRow::getKeyword)
+			.containsExactly("같은시각2", "같은시각1", "오래된");
+		assertThat(mapper.findRecent(memberId, 2)).hasSize(2);
+		assertThat(mapper.findRecent(memberId, 10).get(2).getSearchedAt()).isEqualTo(base);
+		assertThat(mapper.findRecent(memberId, 10).get(2).getHistoryId()).isEqualTo(historyId(memberId, "오래된"));
+	}
+
+	@Test
+	@DisplayName("남의 기록은 지우지 못하고 그대로 남는다 (AC-STORE-016-03)")
+	void cannotDeleteOthersHistory() {
+		insertHistory(otherMemberId, "남의검색", LocalDateTime.of(2026, 12, 1, 9, 0));
+		long others = historyId(otherMemberId, "남의검색");
+
+		assertThat(mapper.deleteByIdAndMember(others, memberId)).isZero();
+		assertThat(mapper.countByMember(otherMemberId)).isEqualTo(1);
+		assertThat(mapper.deleteByIdAndMember(others, otherMemberId)).isEqualTo(1);
+		assertThat(mapper.deleteByIdAndMember(others, otherMemberId)).isZero();
+	}
+
+	@Test
+	@DisplayName("전체 삭제는 내 기록만 지우고 지운 수를 돌려준다")
+	void deleteAllMine() {
+		mapper.upsert(memberId, "멘야");
+		mapper.upsert(memberId, "라멘");
+		mapper.upsert(otherMemberId, "멘야");
+
+		assertThat(mapper.deleteAllByMember(memberId)).isEqualTo(2);
+		assertThat(mapper.deleteAllByMember(memberId)).isZero();
+		assertThat(mapper.countByMember(otherMemberId)).isEqualTo(1);
 	}
 }

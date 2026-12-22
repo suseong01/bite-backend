@@ -2,10 +2,10 @@ package com.suseong01.bite.domain.store.mapper;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import java.sql.Timestamp;
 import java.time.LocalDateTime;
 import java.util.List;
 
+import com.suseong01.bite.domain.store.dto.StoreRecentViewRow;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -72,7 +72,7 @@ class StoreRecentViewMapperTest {
 
 	private void view(long member, long storeId, LocalDateTime viewedAt) {
 		jdbc.update("INSERT INTO recent_view (member_id, store_id, viewed_at) VALUES (?, ?, ?)", member, storeId,
-			Timestamp.valueOf(viewedAt));
+			viewedAt);
 	}
 
 	private LocalDateTime viewedAt(long member, long storeId) {
@@ -206,5 +206,25 @@ class StoreRecentViewMapperTest {
 	void noRowsNoDeletes() {
 		assertThat(mapper.deleteOlderThanLatest(memberId, 0L, KEEP)).isZero();
 		assertThat(mapper.countByMember(memberId)).isZero();
+	}
+
+	// ---------- 조회 (FUNC-STORE-016) ----------
+
+	@Test
+	@DisplayName("내 기록만 최신순(같은 시각은 가게 ID 내림차순)으로 limit 개까지 읽는다")
+	void findRecentNewestFirst() {
+		long oldest = newStore();
+		long tieLow = newStore();
+		long tieHigh = newStore();
+		view(memberId, oldest, BASE_TIME);
+		view(memberId, tieLow, BASE_TIME.plusMinutes(1));
+		view(memberId, tieHigh, BASE_TIME.plusMinutes(1));
+		view(newMember(), newStore(), BASE_TIME.plusMinutes(2));
+
+		assertThat(mapper.findRecent(memberId, 20))
+			.extracting(StoreRecentViewRow::getStoreId)
+			.containsExactly(tieHigh, tieLow, oldest);
+		assertThat(mapper.findRecent(memberId, 2)).hasSize(2);
+		assertThat(mapper.findRecent(memberId, 20).get(2).getViewedAt()).isEqualTo(BASE_TIME);
 	}
 }

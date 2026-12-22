@@ -1,10 +1,14 @@
 package com.suseong01.bite.domain.store.mapper;
 
+import java.util.List;
+
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
+import com.suseong01.bite.domain.store.dto.StoreRecentViewRow;
+
 /**
- * 최근 본 가게(recent_view) 저장. FUNC-STORE-008, FUNC-STORE-016
+ * 최근 본 가게(recent_view) 저장·조회. FUNC-STORE-008, FUNC-STORE-016
  * (회원, 가게)가 PK 라 같은 가게를 다시 보면 한 줄만 남고 시각만 갱신된다.
  */
 @Mapper
@@ -20,6 +24,9 @@ public interface StoreRecentViewMapper {
 	 */
 	int deleteOlderThanLatest(@Param("memberId") Long memberId, @Param("storeId") Long storeId,
 		@Param("keep") int keep);
+
+	/** 회원이 최근 본 가게를 최신순으로 {@code limit} 개까지 */
+	List<StoreRecentViewRow> findRecent(@Param("memberId") Long memberId, @Param("limit") int limit);
 
 	/** 회원의 최근 본 가게 수 */
 	int countByMember(@Param("memberId") Long memberId);
