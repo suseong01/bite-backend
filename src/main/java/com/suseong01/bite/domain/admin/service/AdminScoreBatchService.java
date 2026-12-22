@@ -3,6 +3,7 @@ package com.suseong01.bite.domain.admin.service;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Supplier;
 
 import org.springframework.stereotype.Service;
 
@@ -23,7 +24,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 /**
- * 리뷰어 가중치(REVIEWER_WEIGHT), 가게 평점(STORE_SCORE), 랭킹(RANKING) 배치의 시작·실행·이력 기록.
+ * 리뷰어 가중치(REVIEWER_WEIGHT), 가게 평점(STORE_SCORE), 랭킹(RANKING), 특화 보정(SPECIALTY_CATEGORY) 배치의
+ * 시작·실행·이력 기록.
  * FUNC-RANKING-001, FUNC-RANKING-002, FUNC-RANKING-006, FUNC-RANKING-007, FUNC-ADMIN-004
  * 실제 계산은 {@link ReviewFacade}·{@link RankingFacade}가 하고, 여기서는 중복 방지와 batch_job_history 기록만 맡는다.
  * 작업은 순서대로 이어서 실행하며, 앞 단계가 실패하면 뒤 단계는 시작하지 않는다.
@@ -47,14 +49,25 @@ public class AdminScoreBatchService {
 	/**
 	 * 가게 동기화 성공 뒤 REVIEWER_WEIGHT → STORE_SCORE → RANKING 을 차례로 실행한다.
 	 * 실행 범위의 작업 중 RUNNING 이 있으면 건너뛰고, 한 단계가 FAILED 면 뒤 단계는 시작하지 않는다.
+	 *
+	 * @return 세 단계가 모두 성공하면 true
 	 */
-	public void runChain(AdminBatchTrigger trigger) {
+	public boolean runChain(AdminBatchTrigger trigger) {
 		for (AdminBatchJobName jobName : CHAIN) {
 			Optional<AdminBatchJobStart> start = start(jobName, trigger);
 			if (start.isEmpty() || !execute(start.get())) {
-				return;
+				return false;
 			}
 		}
+		return true;
+	}
+
+	/**
+	 * 특화 카테고리 2차 보정. 예약 실행의 마지막 단계라 CHAIN 에 넣지 않는다(수동 실행에 따라붙지 않게). FUNC-COMMON-002
+	 * 실패하면 이 작업만 FAILED 이고 앞서 끝난 평점·랭킹은 그대로다.
+	 */
+	public void runSpecialtyCategory() {
+		start(AdminBatchJobName.SPECIALTY_CATEGORY, AdminBatchTrigger.SCHEDULER).ifPresent(this::execute);
 	}
 
 	/** RUNNING 이력을 만든다. 오래된 RUNNING 은 먼저 FAILED 로 정리하고, 이미 RUNNING 이면 건너뛴다(빈 값) */
@@ -82,13 +95,19 @@ public class AdminScoreBatchService {
 	 * @return 성공이면 true
 	 */
 	boolean execute(AdminBatchJobStart start) {
+		return execute(start, () -> switch (start.jobName()) {
+			case REVIEWER_WEIGHT -> JobOutcome.of(reviewFacade.runReviewerWeight());
+			case STORE_SCORE -> JobOutcome.of(reviewFacade.runStoreScore());
+			case RANKING -> JobOutcome.of(rankingFacade.runRanking());
+			case SPECIALTY_CATEGORY -> JobOutcome.of(reviewFacade.runSpecialtyCategory());
+			default -> throw new IllegalArgumentException("지원하지 않는 작업: " + start.jobName());
+		});
+	}
+
+	/** 시작한 이력에 대해 job 을 실행하고 성공·실패를 기록한다 */
+	boolean execute(AdminBatchJobStart start, Supplier<JobOutcome> job) {
 		try {
-			JobOutcome outcome = switch (start.jobName()) {
-				case REVIEWER_WEIGHT -> JobOutcome.of(reviewFacade.runReviewerWeight());
-				case STORE_SCORE -> JobOutcome.of(reviewFacade.runStoreScore());
-				case RANKING -> JobOutcome.of(rankingFacade.runRanking());
-				default -> throw new IllegalArgumentException("지원하지 않는 작업: " + start.jobName());
-			};
+			JobOutcome outcome = job.get();
 			finish(start.jobId(), AdminBatchJobStatus.SUCCESS, outcome.processedCount(), outcome.summary());
 			return true;
 		} catch (Exception e) {
@@ -106,7 +125,7 @@ public class AdminScoreBatchService {
 	}
 
 	/** 도메인마다 다른 결과 타입을 이력 기록에 필요한 값만 남겨 하나로 맞춘다 */
-	private record JobOutcome(int processedCount, String summary) {
+	record JobOutcome(int processedCount, String summary) {
 
 		static JobOutcome of(ReviewScoreBatchResult result) {
 			return new JobOutcome(result.processedCount(), result.summary());

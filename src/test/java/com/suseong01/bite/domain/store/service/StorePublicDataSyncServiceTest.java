@@ -141,7 +141,7 @@ class StorePublicDataSyncServiceTest {
 	void facadeDelegates() {
 		FakeClient client = new FakeClient(Map.of("GENERAL_RESTAURANT:1", page(3, 3)));
 		StoreFacade facade = new StoreFacade(new StorePublicDataSyncService(client, new FakeSyncService()),
-			new StoreSyncBaselineService(new FakeStoreSyncMapper()), new StoreQueryService(null), null);
+			new StoreSyncBaselineService(new FakeStoreSyncMapper()), new StoreQueryService(null), null, null, null);
 
 		assertThat(facade.syncStores(LAST).processed()).isEqualTo(3);
 		assertThat(facade.findLastSourceModifiedAt()).isNull();

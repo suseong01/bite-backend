@@ -17,7 +17,7 @@ import com.suseong01.bite.domain.store.mapper.StoreSyncMapper;
 
 /**
  * DB 대신 메모리에 store·store_report를 흉내 내는 가짜 매퍼. FUNC-STORE-001
- * UPDATE의 updateLocation·kakaoMatchPending 분기는 XML 매퍼와 같게 동작한다.
+ * UPDATE의 updateLocation·updateSpecialty·kakaoMatchPending 분기는 XML 매퍼와 같게 동작한다.
  */
 class FakeStoreSyncMapper implements StoreSyncMapper {
 
@@ -26,6 +26,7 @@ class FakeStoreSyncMapper implements StoreSyncMapper {
 		String sourceKey;
 		String name;
 		int categoryId;
+		Integer specialtyCategoryId;
 		int regionId;
 		String roadAddress;
 		String jibunAddress;
@@ -82,6 +83,7 @@ class FakeStoreSyncMapper implements StoreSyncMapper {
 			.status(s.status)
 			.closedAt(s.closedAt)
 			.locationFixedAt(s.locationFixedAt)
+			.specialtyCategoryId(s.specialtyCategoryId)
 			.build());
 	}
 
@@ -97,6 +99,7 @@ class FakeStoreSyncMapper implements StoreSyncMapper {
 		store.lat = row.getLat();
 		store.lng = row.getLng();
 		store.geocodeStatus = row.getGeocodeStatus();
+		store.specialtyCategoryId = row.getSpecialtyCategoryId();
 		copy(row, store);
 		stores.put(store.sourceKey, store);
 	}
@@ -105,6 +108,9 @@ class FakeStoreSyncMapper implements StoreSyncMapper {
 	public int updateStore(StoreSyncWriteRow row) {
 		Store store = stores.values().stream().filter(s -> s.id.equals(row.getId())).findFirst().orElseThrow();
 		copy(row, store);
+		if (row.isUpdateSpecialty()) {
+			store.specialtyCategoryId = row.getSpecialtyCategoryId();
+		}
 		if (row.isUpdateLocation()) {
 			store.lat = row.getLat();
 			store.lng = row.getLng();

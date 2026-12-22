@@ -35,6 +35,7 @@
   - 구조: 실제 배치 로직은 데이터를 소유한 각 도메인의 `service/`에 두고 `facade`로 실행 메서드를 공개한다. 스케줄러·수동 실행 진입점과 `batch_job_history` 기록은 `admin`에서 담당해 순환 참조를 막는다.
   - 수동 실행 가능: `STORE_SYNC`, `REVIEWER_WEIGHT`, `STORE_SCORE`, `RANKING`, `BITE100`
   - 스케줄러 전용: `PHOTO_CLEANUP`, `SPECIALTY_CATEGORY`
+  - 1회성 운영 실행(서버 실행 옵션): `SPECIALTY_BACKFILL`
 
 ## 다른 도메인의 데이터가 필요할 때
 1. 필요한 기능이 제공하는 도메인의 `facade/`에 있는지 본다. 있으면 그것만 호출한다.

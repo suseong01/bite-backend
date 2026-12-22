@@ -26,7 +26,7 @@
 | --- | --- | --- | --- | --- | --- |
 | `regionId` | Query | Number | X | 존재하는 `region.id`. 기본 1(전국) | 시도를 고르면 그 아래 구까지 포함 |
 | `categoryId` | Query | Number | X | `category.type=BASE`인 ID | 기본 카테고리 |
-| `specialtyId` | Query | Number | X | `type=SPECIALTY`인 ID. `categoryId`와 함께 오면 그 하위여야 함 | 특화 카테고리 |
+| `specialtyId` | Query | Number | X | `type=SPECIALTY`인 ID. `categoryId`와 함께 오면 그 기본에서 허용되는 조합이어야 함 | 특화 카테고리 |
 | `ratingMin` | Query | Number | X | 1.0~5.0, 0.1 단위, `ratingMax` 이하 | 가중 평점 하한 |
 | `ratingMax` | Query | Number | X | 1.0~5.0, 0.1 단위 | 가중 평점 상한 |
 | `minReviews` | Query | Number | X | 0 이상 정수 | 최소 리뷰 수 |
@@ -79,7 +79,7 @@ GET /api/stores?regionId=10&categoryId=3&specialtyId=21&ratingMin=4.0&sort=weigh
 | 필드 | 타입 | 설명 | ERD |
 | --- | --- | --- | --- |
 | `ranking` | Object \| null | 최신 `REALTIME` 랭킹에서 이 가게의 가장 좋은 순위 1개 `{regionName, categoryName, rank}`. Top 100 밖이면 `null` | `ranking` |
-| `bite100` | Array | BITE 100 선정 이력 `{year, regionName, categoryName, consecutiveYears}`. 최신 연도순 | `bite100_award` |
+| `bite100` | Array | 가장 최근 선정 연도의 BITE 100 선정 `{year, regionName, categoryName, consecutiveYears}`. 범위가 넓은 순, 그 연도에 선정되지 않았으면 `[]` | `bite100_award` |
 | `awards` | Array | 외부 수상 `{awardType, grade, awardYear}`. `awardType`: `MICHELIN`, `BLUE_RIBBON` | `store_award` |
 
 ### 예시
@@ -137,7 +137,7 @@ GET /api/stores?regionId=10&categoryId=3&specialtyId=21&ratingMin=4.0&sort=weigh
 ```
 
 ## 에러 응답
-- `INVALID_INPUT`: 숫자가 아닌 값, `size` 1~50 밖, 평점 범위·단위 오류, `ratingMin > ratingMax`, `keyword` 100자 초과, 없는 `regionId`·`categoryId`, `specialtyId`가 `categoryId`의 하위가 아님, 없는 `award` 값
+- `INVALID_INPUT`: 숫자가 아닌 값, `size` 1~50 밖, 평점 범위·단위 오류, `ratingMin > ratingMax`, `keyword` 100자 초과, 없는 `regionId`·`categoryId`, `specialtyId`가 `categoryId`에서 허용되지 않음, 없는 `award` 값
 - `INVALID_SORT`: 허용 목록에 없는 정렬 필드나 방향
 
 ## 비고

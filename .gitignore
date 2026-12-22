@@ -42,6 +42,9 @@ build/
 # data/ 폴더는 data/.gitkeep 으로 저장소에 남기고, CSV 가 들어가는 store_csv 만 무시한다
 /data/store_csv/
 
+# 특화 카테고리 일괄 분류 보고서·변경 기록
+/data/specialty_backfill/
+
 # 더미 시드 스크립트 산출물
 /data/seed_dummy/
 __pycache__/

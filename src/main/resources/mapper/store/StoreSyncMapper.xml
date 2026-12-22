@@ -5,7 +5,7 @@
 <mapper namespace="com.suseong01.bite.domain.store.mapper.StoreSyncMapper">
 
     <select id="findBySourceKey" resultType="StoreSyncCurrentRow">
-        SELECT id, road_address, jibun_address, status, closed_at, location_fixed_at
+        SELECT id, road_address, jibun_address, status, closed_at, location_fixed_at, specialty_category_id
         FROM store
         WHERE source_key = #{sourceKey}
     </select>
@@ -14,17 +14,21 @@
     <insert id="insertStore">
         INSERT INTO store (source_key, name, category_id, region_id, road_address, jibun_address, phone,
                            status, closed_at, src_x, src_y, lat, lng, geocode_status,
-                           kakao_match_status, source_modified_at, synced_at)
+                           kakao_match_status, source_modified_at, synced_at, specialty_category_id)
         VALUES (#{sourceKey}, #{name}, #{categoryId}, #{regionId}, #{roadAddress}, #{jibunAddress}, #{phone},
                 #{status}, #{closedAt}, #{srcX}, #{srcY}, #{lat}, #{lng}, #{geocodeStatus},
-                'PENDING', #{sourceModifiedAt}, #{syncedAt})
+                'PENDING', #{sourceModifiedAt}, #{syncedAt}, #{specialtyCategoryId})
     </insert>
 
-    <!-- 관리자가 좌표를 고친 가게(updateLocation=false)는 원본 좌표 src_x·src_y만 갱신한다 -->
+    <!-- 관리자가 좌표를 고친 가게(updateLocation=false)는 원본 좌표 src_x·src_y만 갱신한다.
+         특화 카테고리는 값이 바뀔 때만 쓴다(그 사이 리뷰 보정이 바꾼 값을 같은 값으로 되돌려 쓰지 않는다) -->
     <update id="updateStore">
         UPDATE store
         SET name = #{name},
             category_id = #{categoryId},
+            <if test="updateSpecialty">
+            specialty_category_id = #{specialtyCategoryId},
+            </if>
             region_id = #{regionId},
             road_address = #{roadAddress},
             jibun_address = #{jibunAddress},

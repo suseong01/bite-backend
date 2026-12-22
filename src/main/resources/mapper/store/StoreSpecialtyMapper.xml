@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.suseong01.bite.domain.store.mapper.StoreSpecialtyMapper">
+
+    <!-- FUNC-COMMON-002 일괄 분류: ID 기준으로 나눠 읽는다(OFFSET 을 쓰지 않는다) -->
+    <select id="findChunk" resultType="StoreSpecialtyRow">
+        SELECT id, source_key, name, category_id, specialty_category_id
+        FROM store
+        WHERE id &gt; #{afterId}
+        ORDER BY id
+        LIMIT #{limit}
+    </select>
+
+    <select id="findCategoryNames" resultType="StoreSpecialtyCategoryName">
+        SELECT id, name
+        FROM category
+    </select>
+
+    <!-- 특화 컬럼 하나만 바꾼다. synced_at·source_modified_at 은 동기화 기준이라 건드리지 않는다 -->
+    <update id="updateSpecialty">
+        UPDATE store
+        SET specialty_category_id = #{specialtyId}
+        WHERE id = #{storeId}
+        AND category_id = #{categoryId}
+        AND name = #{name}
+        AND specialty_category_id &lt;=&gt; #{previousId}
+    </update>
+
+    <update id="restoreSpecialty">
+        UPDATE store
+        SET specialty_category_id = #{previousId}
+        WHERE id = #{storeId}
+        AND category_id = #{categoryId}
+        AND specialty_category_id &lt;=&gt; #{specialtyId}
+    </update>
+
+    <!-- FUNC-COMMON-002 2차 보정 -->
+    <update id="correctSpecialty">
+        UPDATE store
+        SET specialty_category_id = #{specialtyId}
+        WHERE id = #{storeId}
+        AND category_id = #{categoryId}
+        AND NOT (specialty_category_id &lt;=&gt; #{specialtyId})
+    </update>
+</mapper>

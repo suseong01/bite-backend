@@ -16,7 +16,7 @@
 
 ## 기본 처리 흐름
 1. 공통 처리에서 회원 ID를 받고 제재 여부를 확인한다.
-2. 입력을 검증한다: 별점 범위·0.1 단위, 본문 1~1000자, 메뉴 개수·길이(앞뒤 공백 제거·중복 제거), specialtyCategoryId가 SPECIALTY이고 parent_id가 가게 기본 카테고리인지, photoIds 10개 이하.
+2. 입력을 검증한다: 별점 범위·0.1 단위, 본문 1~1000자, 메뉴 개수·길이(앞뒤 공백 제거·중복 제거), specialtyCategoryId가 가게 기본 카테고리에서 허용되는 SPECIALTY인지([FUNC-COMMON-002](../common/FUNC-COMMON-002.md) 허용표), photoIds 10개 이하.
 3. 가게 존재·영업 상태를 확인한다.
 4. 사진을 확인한다: photoIds가 모두 본인(member_id)이 이 가게(store_id)로 올린 미연결(review_id NULL) 사진인지.
 5. 위치 인증을 실행해 GPS·PHOTO·EXEMPT 중 하나를 얻는다. 실패하면 LOCATION_NOT_VERIFIED.
@@ -46,7 +46,7 @@
 - 이미 리뷰를 쓴 가게면 가게 상세의 버튼이 "내 리뷰 보기"로 바뀌어 작성 화면에 들어가지 않는다.
 - 폐업 가게에서는 리뷰 쓰기 버튼을 숨긴다.
 - 등록 버튼은 요청 중 비활성화해 중복 제출을 막는다.
-- 특화 카테고리 선택지는 가게 기본 카테고리에 속한 SPECIALTY만 보여 준다(COMMON 카테고리 목록).
+- 특화 카테고리 선택지는 가게 기본 카테고리에서 허용되는 SPECIALTY만 보여 준다(COMMON 카테고리 목록).
 
 ## 연관 기능
 - 선행: [FUNC-REVIEW-002](FUNC-REVIEW-002.md) 리뷰 사진 업로드, [FUNC-REVIEW-011](FUNC-REVIEW-011.md) 방문 위치 인증

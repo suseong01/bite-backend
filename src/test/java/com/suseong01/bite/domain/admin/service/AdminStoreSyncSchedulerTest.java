@@ -82,4 +82,26 @@ class AdminStoreSyncSchedulerTest {
 		assertThat(mapper.jobs.get(0).status).isEqualTo("FAILED");
 		verify(scoreService, never()).runChain(any());
 	}
+
+	@Test
+	@DisplayName("FUNC-COMMON-002: 랭킹까지 성공하면 마지막으로 특화 카테고리를 보정한다")
+	void schedulerRunsSpecialtyAfterChain() {
+		when(storeFacade.syncStores(any())).thenReturn(StoreSyncResult.empty());
+		when(scoreService.runChain(AdminBatchTrigger.SCHEDULER)).thenReturn(true);
+
+		new AdminStoreSyncScheduler(service, scoreService).run();
+
+		verify(scoreService).runSpecialtyCategory();
+	}
+
+	@Test
+	@DisplayName("앞 단계가 실패하면 특화 카테고리를 보정하지 않는다")
+	void schedulerSkipsSpecialtyAfterChainFailure() {
+		when(storeFacade.syncStores(any())).thenReturn(StoreSyncResult.empty());
+		when(scoreService.runChain(AdminBatchTrigger.SCHEDULER)).thenReturn(false);
+
+		new AdminStoreSyncScheduler(service, scoreService).run();
+
+		verify(scoreService, never()).runSpecialtyCategory();
+	}
 }

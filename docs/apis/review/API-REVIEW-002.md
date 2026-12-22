@@ -33,7 +33,7 @@
 | `rating` | Number | O | 1.0~5.0, 0.1 단위 | 별점 |
 | `content` | String | O | 앞뒤 공백 제거 후 1~1000자 | 본문 |
 | `menus` | Array\<String> | X | 최대 10개, 각 1~50자. 앞뒤 공백 제거, 중복 제거. 없으면 `[]` | 먹은 메뉴(자유 입력). 트렌드 키워드 집계에 쓰인다 |
-| `specialtyCategoryId` | Integer \| null | X | `kind=SPECIALTY`이고 `parent_id`가 가게 기본 카테고리인 카테고리 | 리뷰어가 고른 특화 카테고리(라멘 등). 특화 카테고리 보정 배치 입력 |
+| `specialtyCategoryId` | Integer \| null | X | `kind=SPECIALTY`이고 가게 기본 카테고리에서 허용되는 카테고리([FUNC-COMMON-002](../../features/common/FUNC-COMMON-002.md) 허용표) | 리뷰어가 고른 특화 카테고리(라멘 등). 특화 카테고리 보정 배치 입력 |
 | `photoIds` | Array\<Long> | X | 최대 10개. 본인이 이 가게로 올린 미연결 사진만. 배열 순서가 사진 순서 | 먼저 올린 사진 |
 | `location` | Object \| null | X | `{lat: -90~90, lng: -180~180}` | 현재 위치. 검증에만 쓰고 저장하지 않는다. 사진으로 인증하거나 면제 가게면 생략 가능 |
 

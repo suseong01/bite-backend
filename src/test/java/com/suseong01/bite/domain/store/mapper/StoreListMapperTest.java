@@ -232,6 +232,20 @@ class StoreListMapperTest {
 	}
 
 	@Test
+	@DisplayName("AC-004-07: 특화만 지정하면 모든 기본 카테고리의 가게가, 기본과 함께 지정하면 그 기본만 나온다")
+	void specialtyAcrossBaseCategories() {
+		long first = store("첫째분야특화");
+		long second = store("둘째분야특화");
+		jdbc.update("UPDATE store SET specialty_category_id = ? WHERE id IN (?, ?)", specialtyId, first, second);
+		jdbc.update("UPDATE store SET category_id = ? WHERE id = ?", otherCategoryId, second);
+
+		assertThat(ids(withFilters(null, specialtyId, null, null, null, null, null)))
+			.containsExactlyInAnyOrder(first, second);
+		assertThat(ids(withFilters(otherCategoryId, specialtyId, null, null, null, null, null)))
+			.containsExactly(second);
+	}
+
+	@Test
 	@DisplayName("ratingMin 4.0 이면 4.0 미만과 평점 없는 가게가 빠진다 (AC-004-03)")
 	void ratingMinFilter() {
 		long high = store("높은평점");
@@ -436,6 +450,20 @@ class StoreListMapperTest {
 		assertThat(rows.get(0).getConsecutiveYears()).isEqualTo(2);
 		assertThat(rows.get(1).getRegionName()).isEqualTo("목록테스트A시");
 		assertThat(rows.get(1).getCategoryName()).isEqualTo("목록테스트분야");
+	}
+
+	@Test
+	@DisplayName("지난 연도에만 선정된 가게는 BITE 100 배지가 없다") // FUNC-AWARD-003
+	void bite100BadgesExcludePastYearOnly() {
+		long pastOnly = store("지난선정가게");
+		long current = store("올해선정가게");
+		insertBite100(pastOnly, 2025, sidoId, 0, 1);
+		insertBite100(current, 2026, sigunguA, baseCategoryId, 1);
+
+		assertThat(mapper.findBite100Badges(List.of(pastOnly))).isEmpty();
+		assertThat(mapper.findBite100Badges(List.of(pastOnly, current)))
+			.extracting(StoreBite100BadgeRow::getStoreId)
+			.containsExactly(current);
 	}
 
 	@Test

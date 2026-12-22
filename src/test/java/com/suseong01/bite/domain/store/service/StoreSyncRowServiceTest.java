@@ -28,7 +28,7 @@ class StoreSyncRowServiceTest {
 
 	private final FakeStoreSyncMapper mapper = new FakeStoreSyncMapper();
 	private final StoreSyncRowService service = new StoreSyncRowService(mapper, commonFacade(),
-		new StoreGeocodeService(), new StoreClosureService());
+		new StoreGeocodeService(), new StoreClosureService(), new StoreSpecialtyDecider(commonFacade()));
 
 	private StoreSyncOutcome apply(StoreSyncRow row) {
 		return service.apply(row, SYNCED_AT);
