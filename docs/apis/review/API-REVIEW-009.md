@@ -7,7 +7,7 @@
 | 도메인 | REVIEW |
 | 인증 필요 | O |
 | 성공 코드 | 200 OK |
-| 기능 명세 | [FUNC-REVIEW-009](../../features/review/FUNC-REVIEW-009.md) |
+| 기능 명세 | [FUNC-REVIEW-009](../../features/review/FUNC-REVIEW-009.md), [FUNC-COMMON-004](../../features/common/FUNC-COMMON-004.md) |
 
 ## 기능
 | 항목 | 내용 |
@@ -47,6 +47,7 @@ GET /api/me/reviews?year=2026&ratingMin=3.5&ratingMax=3.9&sort=createdAt,desc
 | `status` | String | `VISIBLE`, `HIDDEN`. `HIDDEN`이면 "관리자에 의해 숨겨진 리뷰" 표시 | `review.status` |
 | `store.categoryName` | String | 기본 카테고리 이름 | `category.name` |
 | `store.regionName` | String | 지역 이름. 서울은 구, 그 외는 상위 시도([공통 규약](../conventions.md)의 `regionName`과 같은 규칙) | `region.name` (서울은 `store.region_id`의 행, 그 외는 그 행의 `parent_id`가 가리키는 시도 행) |
+| `store.areaName` | String \| null | 동네 이름([FUNC-COMMON-004](../../features/common/FUNC-COMMON-004.md)). 뽑지 못하면 `null`이고 화면은 `regionName`을 보여 준다 | `store.jibun_address`, `store.road_address`에서 계산 |
 | `store.status` | String | `OPEN`, `SUSPENDED`(휴업), `CLOSED` | `store.status` |
 | `store.lat` | Number \| null | 위도(소수 7자리). 좌표 없으면 `null`(지도 보기 버튼 비활성) | `store.lat` |
 | `store.lng` | Number \| null | 경도(소수 7자리) | `store.lng` |
@@ -74,6 +75,7 @@ GET /api/me/reviews?year=2026&ratingMin=3.5&ratingMax=3.9&sort=createdAt,desc
           "name": "멘야하나비 홍대점",
           "categoryName": "일식",
           "regionName": "마포구",
+          "areaName": "홍대",
           "status": "OPEN",
           "lat": 37.5563120,
           "lng": 126.9236410
