@@ -1,11 +1,14 @@
 package com.suseong01.bite.domain.auth.service;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import com.suseong01.bite.domain.auth.dto.AuthMyCredentialRow;
 import com.suseong01.bite.domain.auth.dto.AuthMyNicknameResponse;
@@ -14,6 +17,7 @@ import com.suseong01.bite.domain.auth.dto.AuthMyProfileRow;
 import com.suseong01.bite.domain.auth.exception.AuthErrorCode;
 import com.suseong01.bite.domain.auth.mapper.AuthMyMapper;
 import com.suseong01.bite.domain.auth.mapper.AuthRefreshTokenMapper;
+import com.suseong01.bite.domain.common.facade.CommonStorageFacade;
 import com.suseong01.bite.global.exception.BusinessException;
 import com.suseong01.bite.global.exception.GlobalErrorCode;
 
@@ -31,6 +35,7 @@ public class AuthMyService {
 	private final AuthRefreshTokenMapper authRefreshTokenMapper;
 	private final PasswordEncoder passwordEncoder;
 	private final AuthReauthTokenProvider authReauthTokenProvider;
+	private final CommonStorageFacade storageFacade;
 
 	/** FUNC-AUTH-008: 조회만 하므로 트랜잭션을 걸지 않는다. */
 	public AuthMyProfileResponse getProfile(Long memberId) {
@@ -110,7 +115,7 @@ public class AuthMyService {
 	 * FUNC-AUTH-011: 본인 확인 후 탈퇴시킨다. member 익명화와 구글 연결·Refresh 삭제는 한 트랜잭션이다.
 	 * 본인 확인은 구글 재인증 토큰(reauthToken) 또는 비밀번호이고, 둘 다 오면 reauthToken 을 먼저 검증한다.
 	 * 비밀번호가 있는 회원도 유효한 reauthToken 이면 탈퇴할 수 있다.
-	 * TODO: 프로필 사진 S3 삭제(FUNC-AUTH-013)는 해당 이슈에서 추가한다.
+	 * FUNC-AUTH-013: 프로필 사진 객체는 커밋된 뒤에 지운다.
 	 */
 	@Transactional
 	public void withdraw(Long memberId, String password, String reauthToken) {
@@ -137,15 +142,29 @@ public class AuthMyService {
 			}
 		}
 
+		String profileImageKey = authMyMapper.findProfileImageKeyForUpdate(memberId).orElse(null);
 		if (authMyMapper.withdrawMember(memberId) == 0) {
 			throw new BusinessException(AuthErrorCode.MEMBER_NOT_FOUND);
 		}
 		authMyMapper.deleteSocialAccountsByMemberId(memberId);
 		authMyMapper.deleteRefreshTokensByMemberId(memberId);
+		if (profileImageKey != null) {
+			deleteAfterCommit(profileImageKey);
+		}
 	}
 
-	/** 사진이 없으면 null. 도메인을 붙이는 설정은 아직 없어서 AuthTokenService 와 같이 key 를 그대로 둔다. */
+	/** 롤백되면 DB 가 계속 이 키를 가리키므로, 커밋에 성공했을 때만 지운다. */
+	private void deleteAfterCommit(String key) {
+		TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+			@Override
+			public void afterCommit() {
+				storageFacade.deleteQuietly(List.of(key));
+			}
+		});
+	}
+
+	/** 사진이 없으면 null. */
 	private String toProfileImageUrl(String profileImageKey) {
-		return profileImageKey;
+		return profileImageKey == null ? null : storageFacade.toUrl(profileImageKey);
 	}
 }

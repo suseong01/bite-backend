@@ -144,6 +144,19 @@ public final class AuthMyTestFixtures {
 		}
 
 		@Override
+		public Optional<String> findProfileImageKeyForUpdate(Long memberId) {
+			return active(memberId).map(m -> m.profileImageKey);
+		}
+
+		@Override
+		public int updateProfileImageKey(Long memberId, String profileImageKey) {
+			return active(memberId).map(m -> {
+				m.profileImageKey = profileImageKey;
+				return 1;
+			}).orElse(0);
+		}
+
+		@Override
 		public int deleteSocialAccountsByMemberId(Long memberId) {
 			deletedSocialMemberIds.add(memberId);
 			return 1;

@@ -25,6 +25,7 @@ import org.springframework.security.oauth2.core.oidc.OidcIdToken;
 import org.springframework.security.oauth2.core.oidc.user.DefaultOidcUser;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 
+import com.suseong01.bite.domain.common.facade.CommonStorageFacade;
 import com.suseong01.bite.domain.auth.service.AuthGoogleAccountService;
 import com.suseong01.bite.domain.auth.service.AuthGoogleLoginService;
 import com.suseong01.bite.domain.auth.service.AuthReauthTokenProvider;
@@ -48,7 +49,8 @@ class AuthGoogleLoginHandlerTest {
 	private final AuthGoogleLoginSuccessHandler successHandler = new AuthGoogleLoginSuccessHandler(
 		new AuthGoogleLoginService(new AuthGoogleAccountService(memberMapper, socialMapper),
 			new AuthTokenService(new FakeAuthMemberMapper(), refreshMapper, new BCryptPasswordEncoder(4),
-				new JwtTokenProvider(jwtProperties), jwtProperties, sanctionedMembers::contains),
+				new JwtTokenProvider(jwtProperties), jwtProperties, sanctionedMembers::contains,
+				org.mockito.Mockito.mock(CommonStorageFacade.class)),
 			sanctionedMembers::contains),
 		new AuthRefreshCookieFactory(jwtProperties, true), redirectUrls, new AuthReauthTokenProvider(jwtProperties),
 		new AuthReauthCookieFactory(true));

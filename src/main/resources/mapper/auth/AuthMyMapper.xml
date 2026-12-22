@@ -85,6 +85,22 @@
         AND status = 'ACTIVE'
     </update>
 
+    <!-- FUNC-AUTH-013: 동시에 바꾸는 요청이 같은 예전 키를 읽지 않게 잠근다 -->
+    <select id="findProfileImageKeyForUpdate" resultType="string">
+        SELECT profile_image_key
+        FROM member
+        WHERE id = #{memberId}
+        AND status = 'ACTIVE'
+        FOR UPDATE
+    </select>
+
+    <update id="updateProfileImageKey">
+        UPDATE member
+        SET profile_image_key = #{profileImageKey,jdbcType=VARCHAR}
+        WHERE id = #{memberId}
+        AND status = 'ACTIVE'
+    </update>
+
     <delete id="deleteSocialAccountsByMemberId">
         DELETE FROM social_account
         WHERE member_id = #{memberId}

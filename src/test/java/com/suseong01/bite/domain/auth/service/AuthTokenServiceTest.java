@@ -15,6 +15,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import com.suseong01.bite.domain.common.facade.CommonStorageFacade;
 import com.suseong01.bite.domain.auth.dto.AuthLoginRequest;
 import com.suseong01.bite.domain.auth.dto.AuthRefreshTokenRow;
 import com.suseong01.bite.domain.auth.dto.AuthTokenResult;
@@ -48,7 +49,7 @@ class AuthTokenServiceTest {
 	void setUp() {
 		memberMapper.put(member(7L, EMAIL, passwordEncoder.encode(PASSWORD), "ACTIVE"));
 		service = new AuthTokenService(memberMapper, refreshMapper, passwordEncoder, jwtTokenProvider, jwtProperties,
-			sanctionedMembers::contains);
+			sanctionedMembers::contains, org.mockito.Mockito.mock(CommonStorageFacade.class));
 	}
 
 	private AuthTokenResult login() {

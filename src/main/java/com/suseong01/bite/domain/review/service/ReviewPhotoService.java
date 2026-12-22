@@ -13,7 +13,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import com.suseong01.bite.domain.common.facade.CommonStorageFacade;
-import com.suseong01.bite.domain.review.dto.ReviewPhotoImageType;
 import com.suseong01.bite.domain.review.dto.ReviewPhotoInsertRow;
 import com.suseong01.bite.domain.review.dto.ReviewPhotoUploadResponse;
 import com.suseong01.bite.domain.review.exception.ReviewErrorCode;
@@ -26,6 +25,7 @@ import com.suseong01.bite.global.security.MemberSanctionChecker;
 import com.suseong01.bite.global.util.ExifReader;
 import com.suseong01.bite.global.util.ExifStripper;
 import com.suseong01.bite.global.util.GeoUtils;
+import com.suseong01.bite.global.util.ImageType;
 
 import lombok.RequiredArgsConstructor;
 
@@ -94,7 +94,7 @@ public class ReviewPhotoService {
 			if (bytes.length > MAX_FILE_SIZE) {
 				throw new BusinessException(GlobalErrorCode.FILE_TOO_LARGE);
 			}
-			ReviewPhotoImageType type = ReviewPhotoImageType.detect(bytes);
+			ImageType type = ImageType.detect(bytes);
 			if (type == null) {
 				throw new BusinessException(GlobalErrorCode.UNSUPPORTED_FILE_TYPE);
 			}
@@ -149,7 +149,7 @@ public class ReviewPhotoService {
 		return distance <= properties.geoRadiusMeters();
 	}
 
-	private String buildKey(ReviewPhotoImageType type) {
+	private String buildKey(ImageType type) {
 		LocalDate today = LocalDate.now(KST);
 		String uuid = UUID.randomUUID().toString().replace("-", "");
 		return "reviews/%04d/%02d/%s.%s".formatted(today.getYear(), today.getMonthValue(), uuid, type.extension());
@@ -173,6 +173,6 @@ public class ReviewPhotoService {
 	}
 
 	/** 검증을 통과한 업로드 대상 한 건 */
-	private record Prepared(ReviewPhotoImageType type, byte[] bytes) {
+	private record Prepared(ImageType type, byte[] bytes) {
 	}
 }

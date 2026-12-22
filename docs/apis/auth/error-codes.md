@@ -8,7 +8,7 @@
 | `REFRESH_EXPIRED` | 401 | 다시 로그인해 주세요. | Refresh Token이 만료·폐기됨, 쿠키 없음 | [API-AUTH-005](API-AUTH-005.md) |
 | `LOGIN_FAILED` | 401 | 이메일 또는 비밀번호가 올바르지 않습니다. | 로그인·비밀번호 확인 불일치. 어느 쪽이 틀렸는지 알리지 않는다. | [API-AUTH-004](API-AUTH-004.md), [API-AUTH-011](API-AUTH-011.md), [API-AUTH-014](API-AUTH-014.md) |
 | `REAUTH_REQUIRED` | 401 | 본인 확인이 필요합니다. | 재인증 토큰이 없거나 만료됨(구글 가입자 탈퇴) | [API-AUTH-013](API-AUTH-013.md), [API-AUTH-014](API-AUTH-014.md) |
-| `MEMBER_NOT_FOUND` | 404 | 회원을 찾을 수 없습니다. | 없거나 탈퇴한 회원 | [API-AUTH-009](API-AUTH-009.md), [API-AUTH-010](API-AUTH-010.md), [API-AUTH-011](API-AUTH-011.md), [API-AUTH-014](API-AUTH-014.md) |
+| `MEMBER_NOT_FOUND` | 404 | 회원을 찾을 수 없습니다. | 없거나 탈퇴한 회원 | [API-AUTH-009](API-AUTH-009.md), [API-AUTH-010](API-AUTH-010.md), [API-AUTH-011](API-AUTH-011.md), [API-AUTH-014](API-AUTH-014.md), [API-AUTH-015](API-AUTH-015.md), [API-AUTH-016](API-AUTH-016.md) |
 | `EMAIL_DUPLICATE` | 409 | 이미 사용 중인 이메일입니다. | 가입 시 이메일 중복 | [API-AUTH-001](API-AUTH-001.md) |
 | `NICKNAME_DUPLICATE` | 409 | 이미 사용 중인 닉네임입니다. | 가입·수정 시 닉네임 중복 | [API-AUTH-001](API-AUTH-001.md), [API-AUTH-010](API-AUTH-010.md) |
 
