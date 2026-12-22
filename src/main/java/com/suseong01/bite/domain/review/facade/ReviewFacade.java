@@ -10,9 +10,11 @@ import com.suseong01.bite.domain.review.dto.ReviewMapArea;
 import com.suseong01.bite.domain.review.dto.ReviewMapCluster;
 import com.suseong01.bite.domain.review.dto.ReviewMapPins;
 import com.suseong01.bite.domain.review.dto.ReviewMapSummary;
+import com.suseong01.bite.domain.review.dto.ReviewRatingStats;
 import com.suseong01.bite.domain.review.dto.ReviewScoreBatchResult;
 import com.suseong01.bite.domain.review.service.ReviewBookmarkService;
 import com.suseong01.bite.domain.review.service.ReviewMapService;
+import com.suseong01.bite.domain.review.service.ReviewRatingStatService;
 import com.suseong01.bite.domain.review.service.ReviewSpecialtyCategoryService;
 import com.suseong01.bite.domain.review.service.ReviewerWeightService;
 import com.suseong01.bite.domain.review.service.StoreScoreService;
@@ -21,7 +23,7 @@ import com.suseong01.bite.global.response.PageResponse;
 import lombok.RequiredArgsConstructor;
 
 /**
- * 다른 도메인(admin 배치, myp 북마크·리뷰 지도)이 쓰는 review 도메인의 공개 진입점.
+ * 다른 도메인(admin 배치, myp 북마크·리뷰 지도·평점 통계)이 쓰는 review 도메인의 공개 진입점.
  * 업무 규칙은 Service 에 있고 여기서는 전달만 한다. FUNC-RANKING-006, FUNC-RANKING-007, FUNC-COMMON-002
  * 배치 이력(batch_job_history) 기록과 실행 시점 결정은 호출하는 쪽이 한다.
  */
@@ -34,6 +36,7 @@ public class ReviewFacade {
 	private final ReviewSpecialtyCategoryService reviewSpecialtyCategoryService;
 	private final ReviewBookmarkService reviewBookmarkService;
 	private final ReviewMapService reviewMapService;
+	private final ReviewRatingStatService reviewRatingStatService;
 
 	/** 리뷰어 통계·분야 전문도·리뷰 반영도를 다시 계산해 저장한다. 실패하면 이전 결과가 유지된다 */
 	public ReviewScoreBatchResult runReviewerWeight() {
@@ -78,5 +81,10 @@ public class ReviewFacade {
 	/** 내 리뷰 지도의 평균 별점 요약. FUNC-MYP-008 */
 	public ReviewMapSummary findMapSummary(Long memberId, Integer year, Integer categoryId, Integer regionId) {
 		return reviewMapService.summary(memberId, year, categoryId, regionId);
+	}
+
+	/** 내 평균 평점·별점 분포. FUNC-MYP-011 */
+	public ReviewRatingStats findRatingStats(Long memberId) {
+		return reviewRatingStatService.find(memberId);
 	}
 }
