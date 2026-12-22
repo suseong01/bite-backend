@@ -24,6 +24,7 @@
 ### Path / Query Parameter
 | 필드 | 타입 | 필수 | 제약 | 설명 |
 | --- | --- | --- | --- | --- |
+| `scope` | String | X | `FOLLOWING`만 허용 | 내가 팔로우한 회원의 리뷰만. 없으면 전체. 로그인 필수([FUNC-FOLLOW-004](../../features/follow/FUNC-FOLLOW-004.md)) |
 | `categoryId` | Integer | X | `kind=BASE` 카테고리 | 가게 기본 카테고리 필터 |
 | `page` | Integer | X | 0 이상, 기본 0 | 페이지 번호 |
 | `size` | Integer | X | 1~50, 기본 20 | 페이지 크기 |
@@ -94,9 +95,10 @@ GET /api/reviews?categoryId=3&page=0&size=20
 ```
 
 ## 에러 응답
-- `INVALID_INPUT`: `categoryId`가 없거나 `BASE`가 아님, `page`·`size` 범위 오류
+- `INVALID_INPUT`: `scope`가 `FOLLOWING`이 아님, `categoryId`가 없거나 `BASE`가 아님, `page`·`size` 범위 오류
+- `UNAUTHORIZED`: 비로그인으로 `scope=FOLLOWING` 요청
 
 ## 비고
 - 조건: `review.status = 'VISIBLE'` AND 작성자 `ACTIVE` (AND `store.category_id = categoryId`). 인덱스 `idx_review_created`.
 - 폐업 가게의 리뷰도 포함한다.
-- 팔로우 관련 피드는 FOLLOW 도메인 [FUNC-FOLLOW-004](../../features/follow/FUNC-FOLLOW-004.md)(확장, MVP 제외)가 맡는다. 확장 시 이 API에 `scope=FOLLOWING`을 추가하는 방식을 검토한다.
+- `scope=FOLLOWING`은 위 조건에 `member_follow.follower_id = 나`인 작성자 조건을 더한다([FUNC-FOLLOW-004](../../features/follow/FUNC-FOLLOW-004.md)). `member_follow`는 읽기 전용으로 조회한다.
