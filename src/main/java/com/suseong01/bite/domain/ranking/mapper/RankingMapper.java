@@ -7,11 +7,13 @@ import java.util.List;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
+import com.suseong01.bite.domain.ranking.dto.RankingAreaCandidateRow;
 import com.suseong01.bite.domain.ranking.dto.RankingCandidateRow;
 import com.suseong01.bite.domain.ranking.dto.RankingInsertRow;
 import com.suseong01.bite.domain.ranking.dto.RankingKeywordCountRow;
 import com.suseong01.bite.domain.ranking.dto.RankingKeywordInsertRow;
 import com.suseong01.bite.domain.ranking.dto.RankingRankRow;
+import com.suseong01.bite.domain.ranking.dto.RankingRegionRow;
 import com.suseong01.bite.domain.ranking.dto.RankingTrendStoreRow;
 
 /**
@@ -64,6 +66,18 @@ public interface RankingMapper {
 
 	/** 없는 지역이면 null */
 	String findRegionName(@Param("regionId") int regionId);
+
+	/** 지역의 이름·단계·소속 시도. 없는 지역이면 null */
+	RankingRegionRow findRegion(@Param("regionId") int regionId);
+
+	/**
+	 * 시도 또는 시군구 안의 랭킹 후보를 가중 평점 → 리뷰 수 → 가게 ID 내림차순으로. 후보 조건은 {@link #findCandidates} 와 같다.
+	 *
+	 * @param categoryId 0 은 전체. 기본·특화 카테고리 모두 비교한다
+	 */
+	List<RankingAreaCandidateRow> findAreaCandidates(@Param("regionId") int regionId,
+		@Param("categoryId") int categoryId, @Param("minReviewCount") int minReviewCount,
+		@Param("minReviewerCount") int minReviewerCount);
 
 	/** 카테고리(0 제외) 이름. 없으면 null */
 	String findCategoryName(@Param("categoryId") int categoryId);

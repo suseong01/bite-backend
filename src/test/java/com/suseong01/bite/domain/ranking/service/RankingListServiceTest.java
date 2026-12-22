@@ -20,6 +20,7 @@ import org.junit.jupiter.api.Test;
 
 import com.suseong01.bite.domain.ranking.dto.RankingListResponse;
 import com.suseong01.bite.domain.ranking.dto.RankingRankRow;
+import com.suseong01.bite.domain.ranking.dto.RankingRegionRow;
 import com.suseong01.bite.domain.ranking.mapper.RankingMapper;
 import com.suseong01.bite.domain.store.dto.StoreBadgesResponse;
 import com.suseong01.bite.domain.store.dto.StoreCardResponse;
@@ -36,16 +37,19 @@ class RankingListServiceTest {
 
 	private RankingMapper mapper;
 	private StoreFacade storeFacade;
+	private RankingAreaService areaService;
 	private RankingListService service;
 
 	@BeforeEach
 	void setUp() {
 		mapper = mock(RankingMapper.class);
 		storeFacade = mock(StoreFacade.class);
+		areaService = mock(RankingAreaService.class);
 		when(mapper.findRegionName(1)).thenReturn("전국");
 		when(mapper.findRegionName(15)).thenReturn("마포구");
 		when(mapper.findCategoryName(3)).thenReturn("일식");
-		service = new RankingListService(new RankingListValidator(mapper), mapper, storeFacade);
+		when(mapper.findRegion(15)).thenReturn(new RankingRegionRow("마포구", "SIGUNGU", "서울특별시"));
+		service = new RankingListService(new RankingListValidator(mapper), mapper, storeFacade, areaService);
 	}
 
 	private static RankingRankRow rank(int rankNo, long storeId) {
@@ -214,5 +218,34 @@ class RankingListServiceTest {
 
 		assertThat(items).hasSize(1);
 		assertThat(items.get(0).store().storeId()).isEqualTo(20L);
+	}
+
+	@Test
+	@DisplayName("동네 랭킹은 후보 순서대로 1위부터 매기고 순위 변동을 주지 않는다")
+	void areaRanking() {
+		when(mapper.findLatestRankingDate()).thenReturn(TODAY);
+		when(areaService.findStoreIds(15, "홍대", 0, 10)).thenReturn(List.of(20L, 10L));
+		when(storeFacade.findCards(List.of(20L, 10L)))
+			.thenReturn(Map.of(10L, card(10, StoreStatus.OPEN), 20L, card(20, StoreStatus.OPEN)));
+
+		RankingListResponse response = service.listByArea(15, "홍대", null, null);
+
+		assertThat(response.items()).extracting(RankingListResponse.Item::rank).containsExactly(1, 2);
+		assertThat(response.items()).extracting(item -> item.store().storeId()).containsExactly(20L, 10L);
+		assertThat(response.items()).allSatisfy(item -> {
+			assertThat(item.rankChange()).isNull();
+			assertThat(item.isNew()).isFalse();
+		});
+		verify(mapper, never()).findPreviousRankingDate(TODAY);
+	}
+
+	@Test
+	@DisplayName("첫 랭킹 배치 전에는 동네 랭킹도 빈 목록이다")
+	void areaRankingBeforeFirstBatch() {
+		RankingListResponse response = service.listByArea(15, "홍대", null, null);
+
+		assertThat(response.rankingDate()).isNull();
+		assertThat(response.items()).isEmpty();
+		verify(areaService, never()).findStoreIds(15, "홍대", 0, 10);
 	}
 }

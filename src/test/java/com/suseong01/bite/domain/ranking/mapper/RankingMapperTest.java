@@ -16,6 +16,7 @@ import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabas
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
 
+import com.suseong01.bite.domain.ranking.dto.RankingAreaCandidateRow;
 import com.suseong01.bite.domain.ranking.dto.RankingCandidateRow;
 import com.suseong01.bite.domain.ranking.dto.RankingInsertRow;
 import com.suseong01.bite.domain.ranking.dto.RankingKeywordCountRow;
@@ -332,5 +333,22 @@ class RankingMapperTest {
 	private int countKeywords(LocalDate date) {
 		return jdbc.queryForObject("SELECT COUNT(*) FROM trend_keyword WHERE trend_date = ? AND region_id = ?",
 			Integer.class, date, sigunguId);
+	}
+
+	@Test
+	@DisplayName("동네 후보는 시도·시군구 안의 기준 충족 가게를 평점 순으로 주고 카테고리로 거른다")
+	void findAreaCandidates() {
+		score(openStore, "4.200", 10, 8);
+		score(suspendedStore, "4.600", 12, 9);
+		score(closedStore, "4.900", 50, 40);
+		score(fewReviewsStore, "4.800", 9, 8);
+
+		assertThat(mapper.findAreaCandidates(sigunguId, 0, 10, 8)).extracting(RankingAreaCandidateRow::getStoreId)
+			.containsExactly(suspendedStore, openStore);
+		assertThat(mapper.findAreaCandidates(sidoId, categoryId, 10, 8)).extracting(RankingAreaCandidateRow::getRegionId)
+			.containsExactly(sigunguId, sigunguId);
+		assertThat(mapper.findAreaCandidates(sidoId, categoryId + 100000, 10, 8)).isEmpty();
+		assertThat(mapper.findRegion(sigunguId).getSidoName()).isEqualTo("랭킹매퍼시도");
+		assertThat(mapper.findRegion(sidoId).getSidoName()).isEqualTo("랭킹매퍼시도");
 	}
 }

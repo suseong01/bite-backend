@@ -25,6 +25,7 @@ import lombok.RequiredArgsConstructor;
  * 배치가 저장한 가장 최근 기준일의 순위를 읽기만 한다(요청 시점 계산 없음). 오늘 배치가 실패했으면 직전 기준일이 최신이라
  * 어제 결과가 나온다. 순위 변동은 직전 기준일의 같은 지역·카테고리 Top100 과 비교한다(limit 과 상관없이 100위까지 읽어
  * Top10 조회에서 11~100위였던 가게가 신규로 잘못 표시되지 않게 한다). 쿼리 수는 가게 수와 관계없이 고정이다.
+ * 동네(areaName) 랭킹만 예외로 요청 시점의 후보를 {@link RankingAreaService} 에서 받고 순위 변동을 주지 않는다.
  */
 @Service
 @RequiredArgsConstructor
@@ -37,6 +38,7 @@ public class RankingListService {
 	private final RankingListValidator validator;
 	private final RankingMapper mapper;
 	private final StoreFacade storeFacade;
+	private final RankingAreaService areaService;
 
 	public RankingListResponse list(Integer regionId, Integer categoryId, Integer limit) {
 		RankingListCondition condition = validator.validate(regionId, categoryId, limit);
@@ -70,6 +72,33 @@ public class RankingListService {
 				continue;
 			}
 			items.add(toItem(row, card, previousRanks));
+		}
+		return new RankingListResponse(rankingDate, calculatedAt, region, category, items);
+	}
+
+	/** 동네 랭킹. 기준일·계산 시각은 최신 배치 값이고, 첫 배치 전이면 전체 랭킹처럼 빈 목록이다 */
+	public RankingListResponse listByArea(Integer regionId, String areaName, Integer categoryId, Integer limit) {
+		RankingListCondition condition = validator.validateArea(regionId, areaName, categoryId, limit);
+		RankingListResponse.Region region = new RankingListResponse.Region(condition.regionId(),
+			condition.regionName());
+		RankingListResponse.Category category = new RankingListResponse.Category(condition.categoryId(),
+			condition.categoryName());
+
+		LocalDate rankingDate = mapper.findLatestRankingDate();
+		if (rankingDate == null) {
+			return new RankingListResponse(null, null, region, category, List.of());
+		}
+		OffsetDateTime calculatedAt = toOffset(mapper.findRankingFinishedAt(rankingDate));
+
+		List<Long> storeIds = areaService.findStoreIds(condition.regionId(), areaName, condition.categoryId(),
+			condition.limit());
+		Map<Long, StoreCardResponse> cards = storeFacade.findCards(storeIds);
+		List<RankingListResponse.Item> items = new ArrayList<>();
+		for (Long storeId : storeIds) {
+			StoreCardResponse card = cards.get(storeId);
+			if (card != null) {
+				items.add(new RankingListResponse.Item(items.size() + 1, null, false, card));
+			}
 		}
 		return new RankingListResponse(rankingDate, calculatedAt, region, category, items);
 	}

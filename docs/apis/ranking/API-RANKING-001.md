@@ -12,7 +12,7 @@
 ## 기능
 | 항목 | 내용 |
 | --- | --- |
-| 기능 | 지역·카테고리 조건의 실시간 랭킹 Top10 또는 Top100을 돌려준다. 매일 새벽 배치가 저장한 가장 최근 기준일의 `ranking(REALTIME)` 행을 읽기만 하며, 요청 시점에 순위를 계산하지 않는다 |
+| 기능 | 지역·카테고리 조건의 실시간 랭킹 Top10 또는 Top100을 돌려준다. 매일 새벽 배치가 저장한 가장 최근 기준일의 `ranking(REALTIME)` 행을 읽기만 하며, 요청 시점에 순위를 계산하지 않는다. `areaName`을 주면 예외로 그 동네의 후보를 요청 시점에 순위 매긴다 |
 | 쓰는 곳 | 랭킹 화면(S05, `limit=100`), 홈 랭킹 카드(S01, `limit=10`) |
 
 ## Headers
@@ -23,6 +23,7 @@
 | 이름 | 위치 | 타입 | 필수 | 제약 | 설명 |
 | --- | --- | --- | --- | --- | --- |
 | `regionId` | Query | Number | X | 기본 `1`(전국). `region`에 있는 ID | 랭킹 지역. 전국(COUNTRY), 시도(SIDO), 서울 구(SIGUNGU) 모두 가능 |
+| `areaName` | Query | String | X | 공백 불가. 주면 `regionId`는 서울·부산·대구·대전의 시군구 ID | 동네 이름([API-RANKING-003](API-RANKING-003.md)이 돌려준 값) |
 | `categoryId` | Query | Number | X | 기본 `0`(전체). `0` 또는 `category`에 있는 ID | 기본 카테고리(BASE)나 특화 카테고리(SPECIALTY) |
 | `limit` | Query | Number | X | `10` 또는 `100`. 기본 `10` | 가져올 순위 수 |
 
@@ -30,6 +31,7 @@
 
 ```javascript
 GET /api/rankings?regionId=15&categoryId=3&limit=100
+GET /api/rankings?regionId=15&areaName=홍대&limit=10
 ```
 
 ### Body
@@ -167,7 +169,7 @@ GET /api/rankings?regionId=15&categoryId=3&limit=100
 ```
 
 ## 에러 응답
-- `INVALID_INPUT`: `limit`이 10·100이 아님, `regionId`·`categoryId`가 숫자가 아니거나 없는 ID(카테고리·지역 전용 NOT_FOUND 코드는 없음)
+- `INVALID_INPUT`: `limit`이 10·100이 아님, `regionId`·`categoryId`가 숫자가 아니거나 없는 ID(카테고리·지역 전용 NOT_FOUND 코드는 없음), `areaName`이 공백이거나 `areaName`을 주고 `regionId`가 대상 4개 시도의 시군구가 아님
 
 ## 비고
 - 조회 기준일: `ranking_type='REALTIME'`의 가장 최근 `ranking_date`. 배치는 기준일 데이터를 모두 넣은 뒤에만 성공으로 끝나고, 실패하면 그 기준일 행을 지우므로 화면은 직전 기준일을 계속 본다.
@@ -175,4 +177,5 @@ GET /api/rankings?regionId=15&categoryId=3&limit=100
 - 후보 조건(영업 중(휴업 포함), 반영 리뷰 10개·리뷰어 8명 이상)과 정렬(가중 평점 → 리뷰 수 → 가게 ID 내림차순)은 배치([FUNC-RANKING-001](../../features/ranking/FUNC-RANKING-001.md)·[FUNC-RANKING-002](../../features/ranking/FUNC-RANKING-002.md))에서 적용한다. 이 API는 다시 거르지 않는다.
 - 기준일 이후 폐업한 가게는 다음 배치 전까지 목록에 남을 수 있다. 이때 `store.status`가 `CLOSED`로 내려가며 화면은 폐업 표시를 한다.
 - `store.weightedScore`·`reviewCount`는 `store_score` 값이다. 같은 배치 실행에서 `ranking` 스냅샷과 함께 계산되므로 순위와 어긋나지 않는다.
+- 동네 랭킹(`areaName`)은 `rankChange=null`, `isNew=false`이고 `region`은 요청한 시군구다. 점수는 `store_score`의 현재 값이고 `rankingDate`·`calculatedAt`은 최신 배치 값이다.
 - 내가 리뷰한 가게 표시([FUNC-RANKING-005](../../features/ranking/FUNC-RANKING-005.md))는 MVP 제외라 응답에 넣지 않는다.
