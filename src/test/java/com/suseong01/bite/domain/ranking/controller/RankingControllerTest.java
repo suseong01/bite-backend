@@ -157,7 +157,7 @@ class RankingControllerTest {
 	void trend() throws Exception {
 		when(trendService.trend(15)).thenReturn(new RankingTrendResponse(LocalDate.of(2026, 12, 10),
 			new RankingListResponse.Region(15, "마포구"),
-			List.of(new RankingTrendResponse.Item(1, null, true, 14, response().items().get(0).store())),
+			List.of(new RankingTrendResponse.Item(1, null, true, 14, response().items().get(0).store().card())),
 			List.of(new RankingTrendResponse.Keyword(1, "MENU", "하이볼", null, 12))));
 
 		mockMvc.perform(get("/api/rankings/trend").param("regionId", "15"))
