@@ -6,7 +6,7 @@
 | 기능 유형 | 조회 |
 | 실행 주체 | 비회원, 회원 |
 | 기능 목적 | 사용자가 지역과 카테고리(전체·기본·특화)를 골라 실시간 랭킹 Top10 또는 Top100을 본다. 각 항목은 순위, 순위 변동(▲▼·NEW), 가게 카드(이름·카테고리·지역·대표 사진·가중 평점·리뷰 수·배지)를 보여 주고, 항목을 누르면 가게 상세로 간다. 홈은 Top10 카드, 랭킹 화면은 Top100 목록을 쓴다. |
-| 연결 API | [API-RANKING-001](../../apis/ranking/API-RANKING-001.md) |
+| 연결 API | [API-RANKING-001](../../apis/ranking/API-RANKING-001.md), [API-RANKING-003](../../apis/ranking/API-RANKING-003.md) |
 
 ## 실행 조건
 - 시작 조건: 홈(S01) 진입, 랭킹 화면(S05) 진입, 지역·카테고리 탭 변경
@@ -23,12 +23,22 @@
 6. 가게별 storeCard(store, store_score, 대표 사진, badges)를 채운다.
 7. 기준일의 RANKING 배치 완료 시각(`batch_job_history.finished_at`)을 `calculatedAt`으로 담아 반환한다.
 
+## 동네 랭킹 흐름
+동네(`areaName`, [FUNC-COMMON-004](../common/FUNC-COMMON-004.md))는 저장하지 않으므로 배치 순위를 읽지 않고 요청 시점에 계산한다. "배치 결과만 읽기" 원칙의 예외다. 서울·부산·대구·대전만 제공한다.
+
+1. 동네 목록: 시도 ID를 받아 랭킹 후보 가게를 시군구·동네별로 세고, 가게 많은 순(같으면 동네 이름, 시군구 ID 순)으로 돌려준다. 동네 이름을 뽑지 못한 가게는 뺀다.
+2. 동네 랭킹: 시군구 ID와 동네 이름을 받아 그 동네 후보를 가중 평점 → 리뷰 수 → 가게 ID 내림차순으로 `limit`개까지 순위를 매긴다. 시군구로 나누는 것은 여러 구에 있는 같은 동네 이름(예: 신사)이 섞이지 않게 하기 위해서다.
+3. 후보 조건(영업·휴업, 점수 있음, 반영 리뷰 10개·리뷰어 8명 이상)은 [FUNC-RANKING-001](FUNC-RANKING-001.md)과 같고, 점수는 `store_score`의 현재 값이다.
+4. 순위 변동은 주지 않는다(`rankChange=null`, `isNew=false`). 기준일·계산 시각은 최신 배치 값이고, 첫 랭킹 배치 전이면 동네 랭킹은 빈 결과다(동네 목록은 `store_score`만 있으면 나온다).
+
 ## 대체 및 예외 흐름
 | 상황 | 처리 | 에러 코드 |
 | --- | --- | --- |
 | `limit`이 10·100이 아님 | 400 응답 | `INVALID_INPUT` |
 | 없는 `regionId`·`categoryId`, 숫자가 아님 | 400 응답 | `INVALID_INPUT` |
 | 조합에 순위가 없음 | `items: []`로 성공 응답. 화면은 "아직 이 조건의 랭킹이 없어요" | 없음 |
+| `areaName`이 공백이거나 `regionId`가 대상 4개 시도의 시군구가 아님 | 400 응답 | `INVALID_INPUT` |
+| 동네 목록의 `regionId`가 없거나 대상 4개 시도가 아님 | 400 응답 | `INVALID_INPUT` |
 | 첫 랭킹 배치 전 | `rankingDate=null`, `calculatedAt=null`, `items: []` | 없음 |
 | 기준일 이후 폐업한 가게 | 목록에 그대로 두고 `store.status=CLOSED`로 내려 보낸다. 다음 배치에서 빠진다 | 없음 |
 | 오늘 배치가 실패함 | 직전 기준일 결과를 보여 준다(`rankingDate`가 어제) | 없음 |
@@ -60,6 +70,9 @@
 - AC-RANKING-003-04: `limit=50`이나 없는 지역 ID는 `INVALID_INPUT`이다.
 - AC-RANKING-003-05: 비회원과 회원의 응답이 같다.
 - AC-RANKING-003-06: 오늘 배치가 실패하면 어제 기준일 결과가 반환된다.
+- AC-RANKING-003-07: 동네 랭킹은 그 시군구·동네의 후보만 평점 순으로 주고 `rankChange=null`, `isNew=false`다.
+- AC-RANKING-003-08: 동네 목록은 후보가 있는 동네만 가게 많은 순으로 준다.
+- AC-RANKING-003-09: 대상 4개 시도 밖의 `areaName` 조회는 `INVALID_INPUT`이다.
 
 ## 제외 범위
 - 과거 기준일 지정 조회
