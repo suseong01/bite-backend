@@ -5,7 +5,6 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
-import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Pattern;
 
@@ -34,18 +33,19 @@ final class SpecialtyNameMatcher {
 	/**
 	 * @param sourceKey 관리번호. 없으면 {@code null}
 	 * @param allowed   현재 기본 카테고리에서 허용되는 특화 이름
+	 * @return 가장 앞선 단계의 가장 긴 후보. 하나면 지정, 둘 이상이면 보류, 비어 있으면 근거 없음
 	 */
-	Optional<String> match(String sourceKey, String storeName, Set<String> allowed) {
+	List<String> match(String sourceKey, String storeName, Set<String> allowed) {
 		if (sourceKey != null) {
 			String verified = dictionary.verifiedStores().get(sourceKey);
 			if (verified != null && allowed.contains(verified)) {
-				return Optional.of(verified);
+				return List.of(verified);
 			}
 		}
 
 		List<String> tokens = tokenize(storeName);
 		if (tokens.isEmpty()) {
-			return Optional.empty();
+			return List.of();
 		}
 		for (List<SpecialtyDictionary.Keyword> tier : List.of(dictionary.brands(), dictionary.menus())) {
 			List<SpecialtyDictionary.Keyword> found = tier.stream()
@@ -56,17 +56,16 @@ final class SpecialtyNameMatcher {
 				return longest(found);
 			}
 		}
-		return Optional.empty();
+		return List.of();
 	}
 
-	private static Optional<String> longest(List<SpecialtyDictionary.Keyword> found) {
+	private static List<String> longest(List<SpecialtyDictionary.Keyword> found) {
 		int maxLength = found.stream().mapToInt(SpecialtyNameMatcher::length).max().orElse(0);
-		List<String> specialties = found.stream()
+		return found.stream()
 			.filter(keyword -> length(keyword) == maxLength)
 			.map(SpecialtyDictionary.Keyword::specialty)
 			.distinct()
 			.toList();
-		return specialties.size() == 1 ? Optional.of(specialties.get(0)) : Optional.empty();
 	}
 
 	private static int length(SpecialtyDictionary.Keyword keyword) {

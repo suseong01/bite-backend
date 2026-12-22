@@ -47,7 +47,7 @@ class SpecialtyNameMatcherTest {
 		라멘과 돈카츠, 돈카츠
 		""")
 	void matches(String storeName, String specialty) {
-		assertThat(matcher.match(null, storeName, ALL)).contains(specialty);
+		assertThat(matcher.match(null, storeName, ALL)).containsExactly(specialty);
 	}
 
 	@ParameterizedTest(name = "{0} → 지정 안 함")
@@ -57,14 +57,21 @@ class SpecialtyNameMatcherTest {
 		"국밥 냉면", "", "   "
 	})
 	void holds(String storeName) {
-		assertThat(matcher.match(null, storeName, ALL)).isEmpty();
+		assertThat(matcher.match(null, storeName, ALL)).matches(found -> found.size() != 1);
+	}
+
+	@Test
+	@DisplayName("길이까지 같은 서로 다른 후보는 둘 다 돌려줘 보류로 구분한다")
+	void reportsTie() {
+		assertThat(matcher.match(null, "국밥 냉면", ALL)).containsExactlyInAnyOrder("국밥", "냉면");
+		assertThat(matcher.match(null, "바이트 식당", ALL)).isEmpty();
 	}
 
 	@Test
 	@DisplayName("허용되지 않는 후보는 길이를 비교하기 전에 버린다")
 	void dropsDisallowedBeforeComparing() {
-		assertThat(matcher.match(null, "라멘과 돈카츠", Set.of("라멘"))).contains("라멘");
-		assertThat(matcher.match(null, "국밥 냉면", Set.of("냉면"))).contains("냉면");
+		assertThat(matcher.match(null, "라멘과 돈카츠", Set.of("라멘"))).containsExactly("라멘");
+		assertThat(matcher.match(null, "국밥 냉면", Set.of("냉면"))).containsExactly("냉면");
 		assertThat(matcher.match(null, "평양냉면", Set.of("라멘"))).isEmpty();
 	}
 
@@ -78,9 +85,9 @@ class SpecialtyNameMatcherTest {
 			List.of(),
 			List.of()));
 
-		assertThat(custom.match("KEY-1", "하나 돈카츠", ALL)).contains("오마카세");
-		assertThat(custom.match("KEY-2", "하나 돈카츠", ALL)).contains("국밥");
-		assertThat(custom.match("KEY-1", "하나 돈카츠", Set.of("돈카츠"))).contains("돈카츠");
-		assertThat(custom.match(null, "두리 돈카츠", ALL)).contains("돈카츠");
+		assertThat(custom.match("KEY-1", "하나 돈카츠", ALL)).containsExactly("오마카세");
+		assertThat(custom.match("KEY-2", "하나 돈카츠", ALL)).containsExactly("국밥");
+		assertThat(custom.match("KEY-1", "하나 돈카츠", Set.of("돈카츠"))).containsExactly("돈카츠");
+		assertThat(custom.match(null, "두리 돈카츠", ALL)).containsExactly("돈카츠");
 	}
 }

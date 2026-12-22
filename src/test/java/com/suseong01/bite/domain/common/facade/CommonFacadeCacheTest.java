@@ -166,10 +166,10 @@ class CommonFacadeCacheTest {
 
 		for (int i = 0; i < 100; i++) {
 			// 1 한식(추가 허용), 2 중식(비허용)
-			assertThat(commonFacade.classifySpecialty("KEY", "홍대라멘", 1)).contains(21);
-			assertThat(commonFacade.classifySpecialty("KEY", "홍대라멘", 2)).isEmpty();
+			assertThat(commonFacade.classifySpecialty("KEY", "홍대라멘", 1)).matches(result -> result.categoryId() == 21);
+			assertThat(commonFacade.classifySpecialty("KEY", "홍대라멘", 2).categoryId()).isNull();
 		}
-		assertThat(commonFacade.classifySpecialty("KEY", "홍대라멘", null)).isEmpty();
+		assertThat(commonFacade.classifySpecialty("KEY", "홍대라멘", null).categoryId()).isNull();
 		assertThat(categoryMapper.calls).hasValue(1);
 	}
 

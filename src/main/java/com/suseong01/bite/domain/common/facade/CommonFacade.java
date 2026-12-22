@@ -4,6 +4,7 @@ import java.util.Optional;
 
 import org.springframework.stereotype.Component;
 
+import com.suseong01.bite.domain.common.dto.CommonSpecialtyClassification;
 import com.suseong01.bite.domain.common.service.CategoryMappingService;
 import com.suseong01.bite.domain.common.service.CategoryService;
 import com.suseong01.bite.domain.common.service.RegionMappingService;
@@ -37,9 +38,9 @@ public class CommonFacade {
 	}
 
 	/**
-	 * 상호명으로 정한 특화 카테고리 ID. 근거가 없으면 빈 값. 가게 동기화와 일괄 분류용. FUNC-COMMON-002
+	 * 상호명으로 정한 특화 카테고리. 근거가 없으면 ID 가 비어 있다. 가게 동기화와 일괄 분류용. FUNC-COMMON-002
 	 */
-	public Optional<Integer> classifySpecialty(String sourceKey, String storeName, Integer baseCategoryId) {
+	public CommonSpecialtyClassification classifySpecialty(String sourceKey, String storeName, Integer baseCategoryId) {
 		return specialtyClassificationService.classify(sourceKey, storeName, baseCategoryId);
 	}
 

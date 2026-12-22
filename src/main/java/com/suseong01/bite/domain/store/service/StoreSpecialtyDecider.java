@@ -25,6 +25,6 @@ public class StoreSpecialtyDecider {
 		if (commonFacade.isSpecialtyOf(currentId, baseCategoryId)) {
 			return currentId;
 		}
-		return commonFacade.classifySpecialty(sourceKey, storeName, baseCategoryId).orElse(null);
+		return commonFacade.classifySpecialty(sourceKey, storeName, baseCategoryId).categoryId();
 	}
 }

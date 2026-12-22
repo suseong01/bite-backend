@@ -13,6 +13,8 @@ public enum AdminBatchJobName {
 	/** 가게 가중 평점 계산(FUNC-RANKING-007). 리뷰어 가중치 산정 뒤에 실행한다 */
 	STORE_SCORE,
 	/** 랭킹 후보 선정·랭킹 산출(FUNC-RANKING-001, FUNC-RANKING-002). 가게 평점 계산 뒤에 실행한다 */
-	RANKING
+	RANKING,
+	/** 특화 카테고리 일괄 분류(FUNC-COMMON-002). 운영자가 서버 실행 옵션으로 돌리는 1회성 작업 */
+	SPECIALTY_BACKFILL
 
 }

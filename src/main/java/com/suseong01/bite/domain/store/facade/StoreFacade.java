@@ -9,17 +9,20 @@ import org.springframework.stereotype.Component;
 
 import com.suseong01.bite.domain.store.dto.StoreCardResponse;
 import com.suseong01.bite.domain.store.dto.StoreLocation;
+import com.suseong01.bite.domain.store.dto.StoreSpecialtyBackfillRequest;
+import com.suseong01.bite.domain.store.dto.StoreSpecialtyBackfillResult;
 import com.suseong01.bite.domain.store.dto.StoreSyncResult;
 import com.suseong01.bite.domain.store.service.StoreCardService;
 import com.suseong01.bite.domain.store.service.StorePublicDataSyncService;
 import com.suseong01.bite.domain.store.service.StoreQueryService;
+import com.suseong01.bite.domain.store.service.StoreSpecialtyBackfillService;
 import com.suseong01.bite.domain.store.service.StoreSyncBaselineService;
 
 import lombok.RequiredArgsConstructor;
 
 /**
  * 다른 도메인(admin 배치, ranking 조회)이 쓰는 store 도메인의 공개 진입점.
- * 업무 규칙은 Service 에 있고 여기서는 전달만 한다. FUNC-STORE-001, FUNC-RANKING-003
+ * 업무 규칙은 Service 에 있고 여기서는 전달만 한다. FUNC-STORE-001, FUNC-RANKING-003, FUNC-COMMON-002
  */
 @Component
 @RequiredArgsConstructor
@@ -29,6 +32,7 @@ public class StoreFacade {
 	private final StoreSyncBaselineService storeSyncBaselineService;
 	private final StoreQueryService storeQueryService;
 	private final StoreCardService storeCardService;
+	private final StoreSpecialtyBackfillService storeSpecialtyBackfillService;
 
 	/**
 	 * 공공데이터 가게 변경분을 받아 {@code store}에 반영한다.
@@ -49,6 +53,14 @@ public class StoreFacade {
 	 */
 	public LocalDateTime findLastSourceModifiedAt() {
 		return storeSyncBaselineService.findLastSourceModifiedAt();
+	}
+
+	/**
+	 * 이미 적재된 가게의 특화 카테고리를 일괄 분류한다(dry-run·적용·되돌리기). FUNC-COMMON-002
+	 * 배치 이력 기록은 호출하는 쪽이 한다.
+	 */
+	public StoreSpecialtyBackfillResult backfillSpecialtyCategories(StoreSpecialtyBackfillRequest request) {
+		return storeSpecialtyBackfillService.backfill(request);
 	}
 
 	/**

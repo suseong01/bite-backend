@@ -3,6 +3,7 @@ package com.suseong01.bite.domain.admin.service;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Supplier;
 
 import org.springframework.stereotype.Service;
 
@@ -82,13 +83,18 @@ public class AdminScoreBatchService {
 	 * @return 성공이면 true
 	 */
 	boolean execute(AdminBatchJobStart start) {
+		return execute(start, () -> switch (start.jobName()) {
+			case REVIEWER_WEIGHT -> JobOutcome.of(reviewFacade.runReviewerWeight());
+			case STORE_SCORE -> JobOutcome.of(reviewFacade.runStoreScore());
+			case RANKING -> JobOutcome.of(rankingFacade.runRanking());
+			default -> throw new IllegalArgumentException("지원하지 않는 작업: " + start.jobName());
+		});
+	}
+
+	/** 시작한 이력에 대해 job 을 실행하고 성공·실패를 기록한다 */
+	boolean execute(AdminBatchJobStart start, Supplier<JobOutcome> job) {
 		try {
-			JobOutcome outcome = switch (start.jobName()) {
-				case REVIEWER_WEIGHT -> JobOutcome.of(reviewFacade.runReviewerWeight());
-				case STORE_SCORE -> JobOutcome.of(reviewFacade.runStoreScore());
-				case RANKING -> JobOutcome.of(rankingFacade.runRanking());
-				default -> throw new IllegalArgumentException("지원하지 않는 작업: " + start.jobName());
-			};
+			JobOutcome outcome = job.get();
 			finish(start.jobId(), AdminBatchJobStatus.SUCCESS, outcome.processedCount(), outcome.summary());
 			return true;
 		} catch (Exception e) {
@@ -106,7 +112,7 @@ public class AdminScoreBatchService {
 	}
 
 	/** 도메인마다 다른 결과 타입을 이력 기록에 필요한 값만 남겨 하나로 맞춘다 */
-	private record JobOutcome(int processedCount, String summary) {
+	record JobOutcome(int processedCount, String summary) {
 
 		static JobOutcome of(ReviewScoreBatchResult result) {
 			return new JobOutcome(result.processedCount(), result.summary());
