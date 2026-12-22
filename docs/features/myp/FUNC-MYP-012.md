@@ -33,7 +33,7 @@
 1. `WHERE id = ? AND member_id = ?`로 목록을 확인한다. 없으면 WISH_LIST_NOT_FOUND.
 2. wish_list_item ⋈ wish ⋈ store ⋈ category ⋈ region ⋈ store_score(LEFT) ⋈ review_photo(LEFT, 최신 1장)를 조회한다. categoryId가 있으면 `store.category_id = categoryId`, keyword가 있으면 `store.name`에 부분 일치(`%`·`_` 이스케이프). addedAt 내림차순, 같으면 wishId 내림차순. page는 0부터.
 3. 목록에 담긴 전체 가게 수(storeCount)는 필터와 무관하게 센다.
-4. 가게 항목은 지도용 간소판(storeId, name, categoryName, regionName, roadAddress, lat, lng, weightedScore, thumbnailUrl, status, wishId, reason, addedAt)으로 반환한다. 좌표·평점·썸네일이 없으면 null.
+4. 가게 항목은 지도용 간소판(storeId, name, categoryName, regionName, areaName, roadAddress, lat, lng, weightedScore, thumbnailUrl, status, wishId, reason, addedAt)으로 반환한다. 좌표·평점·썸네일이 없으면 null.
 
 **이름·메모 수정**
 

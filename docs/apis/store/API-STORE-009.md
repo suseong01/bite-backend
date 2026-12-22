@@ -7,7 +7,7 @@
 | 도메인      | STORE                                                    |
 | 인증 필요    | X                                                        |
 | 성공 코드    | 200 OK                                                   |
-| 기능 명세    | [FUNC-STORE-014](../../features/store/FUNC-STORE-014.md) |
+| 기능 명세    | [FUNC-STORE-014](../../features/store/FUNC-STORE-014.md), [FUNC-COMMON-004](../../features/common/FUNC-COMMON-004.md) |
 
 ## 기능
 
@@ -69,6 +69,7 @@
         "categoryName": "한식",
         "specialtyName": "냉면",
         "regionName": "중구",
+        "areaName": "충무로",
         "roadAddress": "서울 중구 충무로 00",
         "thumbnailUrl": "https://cdn.bite.example/reviews/120/1.webp",
         "weightedScore": 4.402,

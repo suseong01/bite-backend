@@ -7,7 +7,7 @@
 | 도메인 | STORE |
 | 인증 필요 | X |
 | 성공 코드 | 200 OK |
-| 기능 명세 | [FUNC-STORE-008](../../features/store/FUNC-STORE-008.md) |
+| 기능 명세 | [FUNC-STORE-008](../../features/store/FUNC-STORE-008.md), [FUNC-COMMON-004](../../features/common/FUNC-COMMON-004.md) |
 
 ## 기능
 | 항목 | 내용 |
@@ -40,6 +40,7 @@
 | `categoryName` | String | O | 기본 카테고리 | `category.name` |
 | `specialtyName` | String | X | 특화 카테고리. 없으면 `null` | `category.name`(`specialty_category_id`) |
 | `regionName` | String | O | 구 이름 | `region.name` |
+| `areaName` | String | X | 동네 이름([FUNC-COMMON-004](../../features/common/FUNC-COMMON-004.md)). 뽑지 못하면 `null` | `store.jibun_address`, `store.road_address` |
 | `roadAddress` | String | X | 도로명 주소 | `store.road_address` |
 | `jibunAddress` | String | X | 지번 주소 | `store.jibun_address` |
 | `phone` | String | X | 전화번호. 없으면 `null` | `store.phone` |
@@ -93,6 +94,7 @@
     "categoryName": "일식",
     "specialtyName": "라멘",
     "regionName": "마포구",
+    "areaName": "홍대",
     "roadAddress": "서울 마포구 와우산로 00",
     "jibunAddress": "서울 마포구 서교동 000",
     "phone": "02-000-0000",
@@ -127,6 +129,7 @@
     "categoryName": "분식",
     "specialtyName": null,
     "regionName": "종로구",
+    "areaName": null,
     "roadAddress": "서울 종로구 종로 00",
     "jibunAddress": null,
     "phone": null,

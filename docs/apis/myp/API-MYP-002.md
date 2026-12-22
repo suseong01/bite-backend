@@ -7,7 +7,7 @@
 | 도메인 | MYP |
 | 인증 필요 | O |
 | 성공 코드 | 200 OK |
-| 기능 명세 | [FUNC-MYP-003](../../features/myp/FUNC-MYP-003.md) |
+| 기능 명세 | [FUNC-MYP-003](../../features/myp/FUNC-MYP-003.md), [FUNC-COMMON-004](../../features/common/FUNC-COMMON-004.md) |
 
 ## 기능
 | 항목 | 내용 |
@@ -60,6 +60,7 @@
         "categoryName": "일식",
         "specialtyName": "라멘",
         "regionName": "마포구",
+        "areaName": "홍대",
         "roadAddress": "서울 마포구 와우산로 00",
         "thumbnailUrl": "https://cdn.bite.example/reviews/880/1.webp",
         "weightedScore": 4.312,

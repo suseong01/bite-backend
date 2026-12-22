@@ -7,7 +7,7 @@
 | 도메인 | STORE |
 | 인증 필요 | X |
 | 성공 코드 | 200 OK |
-| 기능 명세 | [FUNC-STORE-007](../../features/store/FUNC-STORE-007.md) |
+| 기능 명세 | [FUNC-STORE-007](../../features/store/FUNC-STORE-007.md), [FUNC-COMMON-004](../../features/common/FUNC-COMMON-004.md) |
 
 ## 기능
 | 항목 | 내용 |
@@ -60,6 +60,7 @@
         "categoryName": "일식",
         "specialtyName": "라멘",
         "regionName": "마포구",
+        "areaName": "홍대",
         "roadAddress": "서울 마포구 와우산로 00",
         "thumbnailUrl": null,
         "weightedScore": 4.312,
