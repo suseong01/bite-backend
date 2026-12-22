@@ -14,6 +14,7 @@ import org.springframework.stereotype.Service;
 import com.suseong01.bite.domain.ranking.dto.RankingListCondition;
 import com.suseong01.bite.domain.ranking.dto.RankingListResponse;
 import com.suseong01.bite.domain.ranking.dto.RankingRankRow;
+import com.suseong01.bite.domain.ranking.dto.RankingStoreResponse;
 import com.suseong01.bite.domain.ranking.mapper.RankingMapper;
 import com.suseong01.bite.domain.store.dto.StoreCardResponse;
 import com.suseong01.bite.domain.store.facade.StoreFacade;
@@ -34,6 +35,9 @@ public class RankingListService {
 	private static final ZoneId KST = ZoneId.of("Asia/Seoul");
 	/** 저장된 순위의 끝. 순위 변동 비교는 limit 과 상관없이 여기까지 읽는다 */
 	private static final int COMPARE_LIMIT = RankingListValidator.MAX_LIMIT;
+
+	/** 랭킹 항목 하나에 담는 사진 수 */
+	private static final int PHOTO_LIMIT = 5;
 
 	private final RankingListValidator validator;
 	private final RankingMapper mapper;
@@ -63,6 +67,7 @@ public class RankingListService {
 		Map<Long, Integer> previousRanks = findPreviousRanks(rankingDate, condition);
 		Map<Long, StoreCardResponse> cards = storeFacade.findCards(rows.stream().map(RankingRankRow::getStoreId)
 			.toList());
+		Map<Long, List<String>> photos = findPhotos(cards);
 
 		List<RankingListResponse.Item> items = new ArrayList<>();
 		for (RankingRankRow row : rows) {
@@ -71,7 +76,7 @@ public class RankingListService {
 				// FK 가 있어 보통 없지만, 카드를 만들 수 없는 가게는 순위에서 건너뛴다
 				continue;
 			}
-			items.add(toItem(row, card, previousRanks));
+			items.add(toItem(row, toStore(card, photos), previousRanks));
 		}
 		return new RankingListResponse(rankingDate, calculatedAt, region, category, items);
 	}
@@ -93,14 +98,23 @@ public class RankingListService {
 		List<Long> storeIds = areaService.findStoreIds(condition.regionId(), areaName, condition.categoryId(),
 			condition.limit());
 		Map<Long, StoreCardResponse> cards = storeFacade.findCards(storeIds);
+		Map<Long, List<String>> photos = findPhotos(cards);
 		List<RankingListResponse.Item> items = new ArrayList<>();
 		for (Long storeId : storeIds) {
 			StoreCardResponse card = cards.get(storeId);
 			if (card != null) {
-				items.add(new RankingListResponse.Item(items.size() + 1, null, false, card));
+				items.add(new RankingListResponse.Item(items.size() + 1, null, false, toStore(card, photos)));
 			}
 		}
 		return new RankingListResponse(rankingDate, calculatedAt, region, category, items);
+	}
+
+	private Map<Long, List<String>> findPhotos(Map<Long, StoreCardResponse> cards) {
+		return storeFacade.findPhotoUrls(List.copyOf(cards.keySet()), PHOTO_LIMIT);
+	}
+
+	private RankingStoreResponse toStore(StoreCardResponse card, Map<Long, List<String>> photos) {
+		return new RankingStoreResponse(card, photos.getOrDefault(card.storeId(), List.of()));
 	}
 
 	/** 직전 기준일의 가게별 순위. 직전 기준일 자체가 없으면 null(모두 변동 없음으로 표시) */
@@ -117,16 +131,16 @@ public class RankingListService {
 		return ranks;
 	}
 
-	private RankingListResponse.Item toItem(RankingRankRow row, StoreCardResponse card,
+	private RankingListResponse.Item toItem(RankingRankRow row, RankingStoreResponse store,
 		Map<Long, Integer> previousRanks) {
 		if (previousRanks == null) {
-			return new RankingListResponse.Item(row.getRankNo(), null, false, card);
+			return new RankingListResponse.Item(row.getRankNo(), null, false, store);
 		}
 		Integer previous = previousRanks.get(row.getStoreId());
 		if (previous == null) {
-			return new RankingListResponse.Item(row.getRankNo(), null, true, card);
+			return new RankingListResponse.Item(row.getRankNo(), null, true, store);
 		}
-		return new RankingListResponse.Item(row.getRankNo(), previous - row.getRankNo(), false, card);
+		return new RankingListResponse.Item(row.getRankNo(), previous - row.getRankNo(), false, store);
 	}
 
 	private OffsetDateTime toOffset(LocalDateTime finishedAt) {

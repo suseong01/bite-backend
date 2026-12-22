@@ -23,6 +23,7 @@ import com.suseong01.bite.domain.ranking.dto.RankingListResponse;
 import com.suseong01.bite.domain.ranking.dto.RankingTrendResponse;
 import com.suseong01.bite.domain.ranking.service.RankingAreaService;
 import com.suseong01.bite.domain.ranking.service.RankingListService;
+import com.suseong01.bite.domain.ranking.dto.RankingStoreResponse;
 import com.suseong01.bite.domain.ranking.service.RankingTrendService;
 import com.suseong01.bite.domain.store.dto.StoreBadgesResponse;
 import com.suseong01.bite.domain.store.dto.StoreCardResponse;
@@ -57,7 +58,8 @@ class RankingControllerTest {
 			new StoreBadgesResponse(new StoreBadgesResponse.Ranking("마포구", "일식", 1), List.of(), List.of()));
 		return new RankingListResponse(LocalDate.of(2026, 12, 10), OffsetDateTime.parse("2026-12-10T04:31:12+09:00"),
 			new RankingListResponse.Region(15, "마포구"), new RankingListResponse.Category(3, "일식"),
-			List.of(new RankingListResponse.Item(1, 2, false, card), new RankingListResponse.Item(2, null, true, card)));
+			List.of(new RankingListResponse.Item(1, 2, false, new RankingStoreResponse(card, List.of("a.webp", "b.webp"))),
+				new RankingListResponse.Item(2, null, true, new RankingStoreResponse(card, List.of()))));
 	}
 
 	@Test
@@ -78,6 +80,8 @@ class RankingControllerTest {
 			.andExpect(jsonPath("$.data.items[0].isNew").value(false))
 			.andExpect(jsonPath("$.data.items[0].store.storeId").value(2210))
 			.andExpect(jsonPath("$.data.items[0].store.areaName").value("합정"))
+			.andExpect(jsonPath("$.data.items[0].store.thumbnailUrls[1]").value("b.webp"))
+			.andExpect(jsonPath("$.data.items[1].store.thumbnailUrls").isEmpty())
 			.andExpect(jsonPath("$.data.items[0].store.badges.ranking.rank").value(1))
 			.andExpect(jsonPath("$.data.items[1].rankChange").doesNotExist())
 			.andExpect(jsonPath("$.data.items[1].isNew").value(true));
@@ -153,7 +157,7 @@ class RankingControllerTest {
 	void trend() throws Exception {
 		when(trendService.trend(15)).thenReturn(new RankingTrendResponse(LocalDate.of(2026, 12, 10),
 			new RankingListResponse.Region(15, "마포구"),
-			List.of(new RankingTrendResponse.Item(1, null, true, 14, response().items().get(0).store())),
+			List.of(new RankingTrendResponse.Item(1, null, true, 14, response().items().get(0).store().card())),
 			List.of(new RankingTrendResponse.Keyword(1, "MENU", "하이볼", null, 12))));
 
 		mockMvc.perform(get("/api/rankings/trend").param("regionId", "15"))

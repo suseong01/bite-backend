@@ -94,4 +94,14 @@ public class StoreFacade {
 	public Map<Long, StoreCardResponse> findCards(List<Long> storeIds) {
 		return storeCardService.findCards(storeIds);
 	}
+
+	/**
+	 * 가게별 최신 공개 사진 URL 최대 limit 장. 첫 장은 가게 카드의 대표 사진이다. FUNC-RANKING-003
+	 * 사진이 없는 가게는 결과에서 빠진다. 가게 수와 관계없이 쿼리 1번이다.
+	 *
+	 * @param storeIds 가게 ID 목록. 비어 있으면 빈 맵
+	 */
+	public Map<Long, List<String>> findPhotoUrls(List<Long> storeIds, int limit) {
+		return storeCardService.findPhotoUrls(storeIds, limit);
+	}
 }
