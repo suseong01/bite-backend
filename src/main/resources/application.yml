@@ -54,6 +54,14 @@ bite-backend:
     max-attempts: 3
     retry-delay: 2s
 
+# 카카오 장소 매칭(FUNC-STORE-012). 키가 없으면 매칭하지 않는다
+  kakao:
+    rest-api-key: ${KAKAO_REST_API_KEY:}
+    keyword-search-url: https://dapi.kakao.com/v2/local/search/keyword.json
+    connect-timeout: 1s
+    read-timeout: 2s
+    radius-meters: 200
+
 # 배치(FUNC-STORE-001, FUNC-ADMIN-005)
   batch:
     stale-running-timeout: 3h

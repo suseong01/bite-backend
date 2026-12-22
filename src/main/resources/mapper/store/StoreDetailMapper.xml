@@ -21,6 +21,7 @@
                s.jibun_address,
                s.phone,
                CASE WHEN s.kakao_match_status = 'MATCHED' THEN s.kakao_place_url END AS kakao_place_url,
+               s.kakao_match_status,
                s.status,
                CASE WHEN s.status = 'CLOSED' THEN s.closed_at END AS closed_at,
                s.lat,
@@ -47,5 +48,15 @@
         SELECT (SELECT w.id FROM wish w WHERE w.member_id = #{memberId} AND w.store_id = #{storeId}) AS wish_id,
                (SELECT r.id FROM review r WHERE r.member_id = #{memberId} AND r.store_id = #{storeId}) AS review_id
     </select>
+
+    <!-- FUNC-STORE-012: 매칭 결과 저장. 그 사이 상태가 바뀌었으면(관리자 지정·다른 요청) 건드리지 않는다 -->
+    <update id="updateKakaoMatch">
+        UPDATE store
+        SET kakao_match_status = #{status},
+            kakao_place_id = #{placeId, jdbcType=VARCHAR},
+            kakao_place_url = #{placeUrl, jdbcType=VARCHAR}
+        WHERE id = #{storeId}
+          AND kakao_match_status = 'PENDING'
+    </update>
 
 </mapper>

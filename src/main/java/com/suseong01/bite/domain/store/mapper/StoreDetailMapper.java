@@ -4,6 +4,7 @@ import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
 import com.suseong01.bite.domain.store.dto.StoreDetailRow;
+import com.suseong01.bite.domain.store.dto.StoreKakaoMatchStatus;
 import com.suseong01.bite.domain.store.dto.StoreMyRow;
 
 /**
@@ -22,5 +23,13 @@ public interface StoreDetailMapper {
 	 * (MyBatis 는 모든 컬럼이 NULL 인 행을 객체로 만들지 않는다). 하나만 있으면 없는 쪽 ID 만 null 이다.
 	 */
 	StoreMyRow findMy(@Param("memberId") Long memberId, @Param("storeId") Long storeId);
+
+	/**
+	 * 카카오 매칭 결과를 저장한다. 아직 PENDING 인 가게만 바꾼다(관리자 지정 결과는 덮지 않는다). FUNC-STORE-012
+	 *
+	 * @return 바뀐 행 수
+	 */
+	int updateKakaoMatch(@Param("storeId") Long storeId, @Param("status") StoreKakaoMatchStatus status,
+		@Param("placeId") String placeId, @Param("placeUrl") String placeUrl);
 
 }
