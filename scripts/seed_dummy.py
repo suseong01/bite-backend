@@ -18,12 +18,16 @@
     python3 scripts/seed_dummy.py snapshot                # 지금 DB 의 시드 데이터 전체를 파일로 저장
     python3 scripts/seed_dummy.py reset                   # 시드 데이터만 삭제
 
-`snapshot` 은 시드 데이터 전체(member·review·review_menu·member_follow 와 점수 4개 테이블 reviewer_stat·reviewer_expertise·
-review_weight·store_score)를 `db/seed_dummy/` 에 한 파일로 저장한다(저장소에 포함, 회원·리뷰 id 는 상대값).
-같은 `--scale`·`--seed` 의 스냅샷이 있으면 `seed` 는 데이터를 생성하지 않고 그 파일을 그대로 적재한다(점수 배치 불필요).
+`snapshot` 은 시드 데이터 전체(member·review·review_menu·member_follow, 점수 4개 테이블 reviewer_stat·reviewer_expertise·
+review_weight·store_score, 랭킹 2개 테이블 ranking·trend_keyword)를 `db/seed_dummy/` 에 한 파일로 저장한다
+(저장소에 포함, 회원·리뷰 id 는 상대값).
+같은 `--scale`·`--seed` 의 스냅샷이 있으면 `seed` 는 데이터를 생성하지 않고 그 파일을 그대로 적재한다(점수·랭킹 배치 불필요).
 그래서 팀원 DB 의 가게 데이터가 조금 달라도 같은 리뷰와 같은 점수가 들어간다. 스냅샷에 든 가게가 DB 에 없으면 경고하고
 기존 방식으로 새로 생성한다. 스냅샷이 없거나 형식이 옛것이면 마찬가지로 생성한다.
 점수 4개 테이블은 실제 배치를 돌리지 않고 `seed` 가 개발용으로 단순한 값(build_scores)을 직접 채운다.
+랭킹도 마찬가지로 `seed` 가 배치 규칙(후보 리뷰 10건·리뷰어 8명 이상, 지역 × 카테고리 Top100, 트렌드 Top10, 키워드)을
+흉내 내 직접 채운다(build_rankings). 기준일은 오늘(기준 시각의 날짜)과 전날 두 날이며, 전날은 순위 변동(▲·NEW)을
+화면에서 볼 수 있게 오늘 값을 결정적으로 흔들어 만든다.
 스냅샷 만드는 법(한 명이 한 번): `seed` → `snapshot`. 실제 점수 배치는 운영 로직이라 건드리지 않는다.
 
 같은 `--seed` 와 같은 `--anchor-date` 면 같은 데이터가 나온다(기본 anchor 는 오늘이라 날짜는 매일 달라진다).
@@ -62,8 +66,16 @@ SNAPSHOT_TABLES = [
     ("reviewer_expertise", None, {"member_id": "m"}, "member_id"),
     ("review_weight", None, {"review_id": "r"}, "review_id"),
     ("store_score", None, {}, "store_id"),
+    ("ranking", None, {}, "store_id"),
+    ("trend_keyword", None, {}, "trend_date"),
 ]
-SNAPSHOT_HEADER = "-- seed_dummy snapshot v3"
+# 컬럼 앞 두 개만으로는 순서가 정해지지 않는 테이블은 기본키 순서로 정렬해 스냅샷이 매번 같은 바이트가 되게 한다
+SNAPSHOT_ORDER_BY = {
+    "ranking": "ranking_type, ranking_date, region_id, category_id, rank_no",
+    "trend_keyword": "trend_date, region_id, rank_no",
+}
+SNAPSHOT_HEADER = "-- seed_dummy snapshot v4"
+RANKING_DATES_PREFIX = "-- ranking_dates="  # 스냅샷이 넣는 랭킹 기준일 목록(적재 전에 같은 날짜의 기존 행을 지우는 데 쓴다)
 HOT_STORES_PREFIX = "-- hot_stores="  # 리뷰가 몰리는 가게 id 목록을 적는 주석 줄(생성 SQL 첫 줄, 스냅샷 둘째 줄)
 
 # ---------------------------------------------------------------------------
@@ -479,8 +491,15 @@ def _num(x: float) -> str:
 
 
 def build_scores(data: Dataset, stores: Sequence[Store], anchor: datetime) -> Dict[str, List[str]]:
+    """점수 행(SQL VALUES 문자열)만 돌려준다. 가게별 점수 값이 함께 필요하면 `build_scores_with_stats`."""
+    return build_scores_with_stats(data, stores, anchor)[0]
+
+
+def build_scores_with_stats(data: Dataset, stores: Sequence[Store], anchor: datetime
+                            ) -> Tuple[Dict[str, List[str]], Dict[int, Tuple[float, int, int]]]:
     """실제 배치 없이 개발 화면이 돌아가도록 채우는 단순한 점수 행(SQL VALUES 문자열)을 만든다.
-    반영 대상은 ACTIVE 회원이 쓴 VISIBLE 리뷰. 실제 계산식과는 다르다(회원 평균 보정, 유형별 가중, 몰림 감쇠만 흉내)."""
+    반영 대상은 ACTIVE 회원이 쓴 VISIBLE 리뷰. 실제 계산식과는 다르다(회원 평균 보정, 유형별 가중, 몰림 감쇠만 흉내).
+    둘째 값은 랭킹 계산에 쓰는 가게별 (가중 평점, 반영 리뷰 수, 리뷰어 수)."""
     category = {s.id: s.category_id for s in stores}
     members = {m.id: m for m in data.members}
     counted = [r for r in data.reviews if r.status == "VISIBLE" and members[r.member_id].status == "ACTIVE"]
@@ -536,6 +555,7 @@ def build_scores(data: Dataset, stores: Sequence[Store], anchor: datetime) -> Di
         per_store.setdefault(r.store_id, []).append((r.rating, adjusted, weight, r.member_id))
 
     score_rows: List[str] = []
+    store_stats: Dict[int, Tuple[float, int, int]] = {}
     for sid in sorted(per_store):
         items = per_store[sid]
         n = len(items)
@@ -544,10 +564,148 @@ def build_scores(data: Dataset, stores: Sequence[Store], anchor: datetime) -> Di
             score = sum(i[0] for i in items) / n
         else:
             score = (sum(i[1] * i[2] for i in items) + STORE_PRIOR_WEIGHT * PRIOR_MEAN) / (wsum + STORE_PRIOR_WEIGHT)
-        score_rows.append(f"({sid}, {_num(_clamp(score, 1.0, 5.0))}, {n}, {len({i[3] for i in items})}, {_num(wsum)}, "
-                          f"{now})")
-    return {"reviewer_stat": stat_rows, "reviewer_expertise": exp_rows, "review_weight": weight_rows,
-            "store_score": score_rows}
+        reviewers = len({i[3] for i in items})
+        weighted = _num(_clamp(score, 1.0, 5.0))
+        store_stats[sid] = (float(weighted), n, reviewers)
+        score_rows.append(f"({sid}, {weighted}, {n}, {reviewers}, {_num(wsum)}, {now})")
+    return ({"reviewer_stat": stat_rows, "reviewer_expertise": exp_rows, "review_weight": weight_rows,
+             "store_score": score_rows}, store_stats)
+
+
+# ---------------------------------------------------------------------------
+# 랭킹 (FUNC-RANKING-001·002 의 규칙을 흉내 낸다. 배치를 돌리지 않고 개발 화면용 행을 직접 만든다)
+# ---------------------------------------------------------------------------
+
+NATIONAL_REGION_ID = 1  # region 의 전국
+ALL_CATEGORY_ID = 0
+MIN_REVIEW_COUNT = 10  # 설정 bite-backend.ranking.min-review-count 의 기본값
+MIN_REVIEWER_COUNT = 8  # 설정 bite-backend.ranking.min-reviewer-count 의 기본값
+REALTIME_LIMIT = 100
+TREND_LIMIT = 10
+KEYWORD_LIMIT = 10
+KEYWORD_MIN_REVIEWS = 3
+TREND_DAYS = 7
+PREVIOUS_EXCLUDED_ONE_IN = 8  # 전날 후보에서 빠지는 가게 비율(오늘 NEW 로 보인다)
+PREVIOUS_SCORE_SWING = 0.15  # 전날 점수를 흔드는 폭(±)
+PREVIOUS_REVIEW_DROP = 3  # 전날 리뷰 수는 오늘보다 0~(이 값-1)건 적다
+
+
+def ranking_dates(anchor: datetime) -> List[date]:
+    """랭킹 기준일: 전날, 오늘(기준 시각의 날짜) 순서."""
+    today = anchor.date()
+    return [today - timedelta(days=1), today]
+
+
+def _scopes(store: Store) -> List[int]:
+    """가게가 속한 지역 범위: 전국, 시도, 시군구(중복 없이)."""
+    return list(dict.fromkeys([NATIONAL_REGION_ID, store.sido_id, store.region_id]))
+
+
+def _realtime_rows(day: date, candidates: Dict[int, Tuple[float, int]], store_by_id: Dict[int, Store]) -> List[str]:
+    """후보(가게 → (가중 평점, 리뷰 수))로 지역 × 카테고리 조합마다 Top100 행을 만든다."""
+    groups: Dict[Tuple[int, int], List[Tuple[float, int, int]]] = {}
+    for sid, (score, n) in candidates.items():
+        store = store_by_id[sid]
+        for region in _scopes(store):
+            for category in (ALL_CATEGORY_ID, store.category_id):
+                groups.setdefault((region, category), []).append((score, n, sid))
+    rows: List[str] = []
+    for (region, category) in sorted(groups):
+        ranked = sorted(groups[(region, category)], key=lambda x: (-x[0], -x[1], -x[2]))[:REALTIME_LIMIT]
+        for rank, (score, n, sid) in enumerate(ranked, start=1):
+            rows.append(f"('REALTIME', '{day}', {region}, {category}, {rank}, {sid}, {_num(score)}, {n})")
+    return rows
+
+
+def _previous_candidates(candidates: Dict[int, Tuple[float, int]]) -> Dict[int, Tuple[float, int]]:
+    """전날 후보를 오늘 값에서 결정적으로 흔들어 만든다. 순위 변동·신규 표시를 화면에서 보려는 것이다.
+    가게 id 만으로 정해져서 같은 입력이면 항상 같다. 점수는 ±PREVIOUS_SCORE_SWING, 리뷰 수는 조금 적게,
+    일부 가게는 전날 후보에서 빠진다(오늘 신규). 기준 미달이 된 가게도 빠진다."""
+    previous: Dict[int, Tuple[float, int]] = {}
+    for sid, (score, n) in candidates.items():
+        h = zlib.crc32(f"prev-{sid}".encode())
+        if h % PREVIOUS_EXCLUDED_ONE_IN == 0:
+            continue
+        swing = ((h // 7) % 2001 - 1000) / 1000 * PREVIOUS_SCORE_SWING
+        prev_n = n - (h // 11) % PREVIOUS_REVIEW_DROP
+        if prev_n < MIN_REVIEW_COUNT:
+            continue
+        previous[sid] = (round(_clamp(score + swing, 1.0, 5.0), 3), prev_n)
+    return previous
+
+
+def _normalize_menu(name: str) -> str:
+    return "".join(name.split()).lower()
+
+
+def build_rankings(data: Dataset, stores: Sequence[Store], store_stats: Dict[int, Tuple[float, int, int]],
+                   anchor: datetime) -> Dict[str, List[str]]:
+    """랭킹 행(SQL VALUES 문자열)을 만든다.
+    - ranking REALTIME: 오늘과 전날(전날은 오늘 값을 흔든 것). 후보는 리뷰 10건·리뷰어 8명 이상.
+    - ranking TREND: 오늘 기준 최근 7일(기준일 0시 전까지) 새 리뷰 수 Top10, 지역 범위만(카테고리 0).
+    - trend_keyword: 같은 기간 메뉴 키워드(리뷰 3건 이상) 지역별 상위 10개. 테마는 만들지 않는다."""
+    yesterday, today = ranking_dates(anchor)
+    store_by_id = {s.id: s for s in stores}
+    candidates = {sid: (score, n) for sid, (score, n, reviewers) in store_stats.items()
+                  if sid in store_by_id and n >= MIN_REVIEW_COUNT and reviewers >= MIN_REVIEWER_COUNT}
+    ranking_rows = _realtime_rows(yesterday, _previous_candidates(candidates), store_by_id)
+    ranking_rows += _realtime_rows(today, candidates, store_by_id)
+
+    members = {m.id: m for m in data.members}
+    window_end = datetime.combine(today, time(0, 0))
+    window_start = window_end - timedelta(days=TREND_DAYS)
+    recent = [r for r in data.reviews if r.status == "VISIBLE" and members[r.member_id].status == "ACTIVE"
+              and window_start <= r.created_at < window_end and r.store_id in store_by_id]
+
+    new_count: Dict[int, int] = {}
+    for r in recent:
+        new_count[r.store_id] = new_count.get(r.store_id, 0) + 1
+    trend_groups: Dict[int, List[Tuple[int, float, int]]] = {}
+    for sid, count in new_count.items():
+        weighted = store_stats[sid][0] if sid in store_stats else 0.0
+        for region in _scopes(store_by_id[sid]):
+            trend_groups.setdefault(region, []).append((count, weighted, sid))
+    for region in sorted(trend_groups):
+        ranked = sorted(trend_groups[region], key=lambda x: (-x[0], -x[1], -x[2]))[:TREND_LIMIT]
+        for rank, (count, _, sid) in enumerate(ranked, start=1):
+            weighted = f"{_num(store_stats[sid][0])}" if sid in store_stats else "NULL"
+            ranking_rows.append(f"('TREND', '{today}', {region}, {ALL_CATEGORY_ID}, {rank}, {sid}, {weighted}, {count})")
+
+    # 키워드: 리뷰 한 건은 같은 키워드를 한 번만 센다. 표시 문구는 정규화 전 표기 중 가장 많이 쓰인 것(같으면 사전순)
+    counts: Dict[Tuple[int, str], int] = {}
+    spellings: Dict[Tuple[int, str], Dict[str, int]] = {}
+    for r in recent:
+        seen = set()
+        for menu in r.menus:
+            key = _normalize_menu(menu)
+            if not key or key in seen:
+                continue
+            seen.add(key)
+            for region in _scopes(store_by_id[r.store_id]):
+                counts[(region, key)] = counts.get((region, key), 0) + 1
+                forms = spellings.setdefault((region, key), {})
+                forms[menu] = forms.get(menu, 0) + 1
+    by_region: Dict[int, List[Tuple[int, str]]] = {}
+    for (region, key), count in counts.items():
+        if count >= KEYWORD_MIN_REVIEWS:
+            forms = spellings[(region, key)]
+            shown = sorted(forms, key=lambda f: (-forms[f], f))[0]
+            by_region.setdefault(region, []).append((count, shown))
+    keyword_rows: List[str] = []
+    for region in sorted(by_region):
+        ranked = sorted(by_region[region], key=lambda x: (-x[0], x[1]))[:KEYWORD_LIMIT]
+        for rank, (count, shown) in enumerate(ranked, start=1):
+            keyword_rows.append(f"('{today}', {region}, {rank}, 'MENU', {sql_str(shown)}, NULL, {count})")
+    return {"ranking": ranking_rows, "trend_keyword": keyword_rows}
+
+
+def ranking_cleanup_sql(days: Iterable[date]) -> str:
+    """넣기 전에 같은 기준일의 기존 랭킹·키워드 행을 지운다(배치를 먼저 돌린 DB 와 겹치지 않도록)."""
+    listed = ", ".join(f"'{d}'" for d in sorted(set(days)))
+    if not listed:
+        return ""
+    return (f"DELETE FROM trend_keyword WHERE trend_date IN ({listed});\n"
+            f"DELETE FROM ranking WHERE ranking_date IN ({listed});\n")
 
 
 def sql_str(value: str) -> str:
@@ -564,8 +722,10 @@ def _chunks(rows: List[str], size: int = INSERT_CHUNK) -> Iterable[List[str]]:
         yield rows[i : i + size]
 
 
-def to_sql(data: Dataset, scores: Optional[Dict[str, List[str]]] = None) -> str:
-    """한 트랜잭션으로 member → review → review_menu → member_follow → 점수 테이블을 넣는 SQL."""
+def to_sql(data: Dataset, scores: Optional[Dict[str, List[str]]] = None,
+           days: Optional[Iterable[date]] = None) -> str:
+    """한 트랜잭션으로 member → review → review_menu → member_follow → 점수·랭킹 테이블을 넣는 SQL.
+    `days` 는 랭킹 기준일들이며, 주면 그날의 기존 랭킹 행을 먼저 지운다."""
     out: List[str] = ["SET NAMES utf8mb4;", "SET autocommit = 0;", "START TRANSACTION;"]
 
     rows = [
@@ -602,7 +762,12 @@ def to_sql(data: Dataset, scores: Optional[Dict[str, List[str]]] = None) -> str:
             "reviewer_expertise": "member_id, category_id, review_count, weight, calculated_at",
             "review_weight": "review_id, adjusted_rating, weight, burst_factor, calculated_at",
             "store_score": "store_id, weighted_score, review_count, reviewer_count, weight_sum, calculated_at",
+            "ranking": "ranking_type, ranking_date, region_id, category_id, rank_no, store_id, weighted_score, "
+                       "review_count",
+            "trend_keyword": "trend_date, region_id, rank_no, keyword_type, keyword, theme_id, review_count",
         }
+        if days and (scores.get("ranking") or scores.get("trend_keyword")):
+            out.append(ranking_cleanup_sql(days).rstrip("\n"))
         for table, cols in columns.items():
             for chunk in _chunks(scores.get(table, [])):
                 out.append(f"INSERT INTO {table} ({cols}) VALUES\n" + ",\n".join(chunk) + ";")
@@ -616,8 +781,13 @@ def reset_sql() -> str:
     ids = f"(SELECT id FROM member WHERE email LIKE '{EMAIL_PATTERN}')"
     stmts = ["SET autocommit = 0;", "START TRANSACTION;"]
     # 가게 점수는 시드 리뷰가 달린 가게 것을 지운다(리뷰를 지우면 대상을 알 수 없으므로 먼저)
-    stmts.append("DELETE FROM store_score WHERE store_id IN (SELECT r.store_id FROM review r "
-                 f"JOIN member m ON m.id = r.member_id WHERE m.email LIKE '{EMAIL_PATTERN}');")
+    seed_stores = ("(SELECT r.store_id FROM review r JOIN member m ON m.id = r.member_id "
+                   f"WHERE m.email LIKE '{EMAIL_PATTERN}')")
+    # 랭킹도 시드 리뷰가 달린 가게 것을 지운다. 키워드 행은 가게 정보가 없어 그 랭킹의 기준일로 찾는다(랭킹보다 먼저 지운다)
+    stmts.append("DELETE FROM trend_keyword WHERE trend_date IN (SELECT ranking_date FROM ranking "
+                 f"WHERE store_id IN {seed_stores});")
+    stmts.append(f"DELETE FROM ranking WHERE store_id IN {seed_stores};")
+    stmts.append(f"DELETE FROM store_score WHERE store_id IN {seed_stores};")
     for table, column in [
         ("reviewer_stat", "member_id"), ("reviewer_expertise", "member_id"), ("review_bookmark", "member_id"),
         ("review_like", "member_id"), ("review_photo", "member_id"), ("review_report", "reporter_id"),
@@ -745,6 +915,34 @@ def read_hot_stores(path: Path, max_lines: int = 5) -> Optional[List[int]]:
     return None
 
 
+def format_ranking_dates_line(days: Iterable[date]) -> str:
+    return RANKING_DATES_PREFIX + ",".join(str(d) for d in sorted(set(days)))
+
+
+def parse_ranking_dates_line(line: str) -> Optional[List[date]]:
+    """`format_ranking_dates_line` 의 역. 형식이 아니거나 날짜가 아닌 값이 있으면 None."""
+    line = line.strip()
+    if not line.startswith(RANKING_DATES_PREFIX):
+        return None
+    body = line[len(RANKING_DATES_PREFIX):]
+    try:
+        return [date.fromisoformat(x) for x in body.split(",")] if body else []
+    except ValueError:
+        return None
+
+
+def read_ranking_dates(path: Path, max_lines: int = 5) -> List[date]:
+    """스냅샷 앞쪽 몇 줄에서 랭킹 기준일 주석을 찾는다. 없으면 빈 목록."""
+    if not path.exists():
+        return []
+    with open(path, encoding="utf-8") as fh:
+        for _, line in zip(range(max_lines), fh):
+            days = parse_ranking_dates_line(line)
+            if days is not None:
+                return days
+    return []
+
+
 # ---------------------------------------------------------------------------
 # 명령
 # ---------------------------------------------------------------------------
@@ -795,6 +993,8 @@ def _seed_scope(db: Db) -> Dict[str, str]:
         "follower_id": f"follower_id IN {members}",
         "review_id": f"review_id IN (SELECT id FROM review WHERE member_id IN {members})",
         "store_id": f"store_id IN (SELECT DISTINCT store_id FROM review WHERE member_id IN {members})",
+        "trend_date": "trend_date IN (SELECT ranking_date FROM ranking WHERE store_id IN "
+                      f"(SELECT DISTINCT store_id FROM review WHERE member_id IN {members}))",
     }
 
 
@@ -806,6 +1006,9 @@ def cmd_snapshot(args: argparse.Namespace) -> None:
     if not int(db.scalar("SELECT COUNT(*) FROM review_weight WHERE review_id IN (SELECT r.id FROM review r "
                          f"JOIN member m ON m.id = r.member_id WHERE m.email LIKE '{EMAIL_PATTERN}')") or 0):
         sys.exit("[중단] 저장할 점수가 없습니다. `reset` 후 `seed` 로 더미를 다시 넣은 뒤 하세요.")
+    scope = _seed_scope(db)
+    if not int(db.scalar(f"SELECT COUNT(*) FROM ranking WHERE {scope['store_id']}") or 0):
+        sys.exit("[중단] 저장할 랭킹이 없습니다. `reset` 후 `seed` 로 더미를 다시 넣은 뒤 하세요.")
     seed_member = f"m.email LIKE '{EMAIL_PATTERN}'"
     bases = {
         "m": int(db.scalar(f"SELECT MIN(m.id) FROM member m WHERE {seed_member}")),
@@ -814,7 +1017,8 @@ def cmd_snapshot(args: argparse.Namespace) -> None:
     hot_ids = [int(r[0]) for r in db.rows(
         "SELECT DISTINCT r.store_id FROM review r JOIN member m ON m.id = r.member_id "
         f"WHERE {seed_member} ORDER BY r.store_id")]
-    scope = _seed_scope(db)
+    days = [date.fromisoformat(r[0]) for r in db.rows(
+        f"SELECT DISTINCT ranking_date FROM ranking WHERE {scope['store_id']} ORDER BY ranking_date")]
     body = ["SET NAMES utf8mb4;", "START TRANSACTION;"]
     counts: Dict[str, int] = {}
     for table, columns, id_kinds, scope_kind in SNAPSHOT_TABLES:
@@ -822,12 +1026,14 @@ def cmd_snapshot(args: argparse.Namespace) -> None:
             "SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() "
             f"AND TABLE_NAME = '{table}' ORDER BY ORDINAL_POSITION")]
         rows = [r[0] for r in db.rows(
-            snapshot_select(table, cols, id_kinds, bases, scope[scope_kind], ", ".join(cols[:2])))]
+            snapshot_select(table, cols, id_kinds, bases, scope[scope_kind],
+                            SNAPSHOT_ORDER_BY.get(table, ", ".join(cols[:2]))))]
         counts[table] = len(rows)
         for chunk in _chunks(rows, 1000):
             body.append(f"INSERT INTO {table} ({', '.join(cols)}) VALUES\n" + ",\n".join(chunk) + ";")
     body.append("COMMIT;")
-    lines = [f"{SNAPSHOT_HEADER} members={counts['member']} reviews={counts['review']}", format_hot_stores_line(hot_ids)]
+    lines = [f"{SNAPSHOT_HEADER} members={counts['member']} reviews={counts['review']}", format_hot_stores_line(hot_ids),
+             format_ranking_dates_line(days)]
     SNAPSHOT_DIR.mkdir(parents=True, exist_ok=True)
     path = snapshot_path(args.scale, args.seed)
     path.write_text("\n".join(lines + body) + "\n", encoding="utf-8")
@@ -845,10 +1051,12 @@ def read_snapshot_header(path: Path) -> Optional[Tuple[int, int]]:
 
 
 def load_snapshot(db: Db, path: Path) -> None:
-    """스냅샷(회원·리뷰·메뉴·팔로우·점수)을 그대로 적재한다. 생성도 점수 배치도 필요 없다."""
+    """스냅샷(회원·리뷰·메뉴·팔로우·점수·랭킹)을 그대로 적재한다. 생성도 점수·랭킹 배치도 필요 없다.
+    같은 기준일의 기존 랭킹 행(배치를 먼저 돌린 DB)은 먼저 지운다."""
     mbase = int(db.scalar("SELECT COALESCE(MAX(id), 0) + 1 FROM member"))
     rbase = int(db.scalar("SELECT COALESCE(MAX(id), 0) + 1 FROM review"))
-    db.execute(f"SET @mb = {mbase}, @rb = {rbase};\n" + path.read_text(encoding="utf-8"))
+    cleanup = ranking_cleanup_sql(read_ranking_dates(path))
+    db.execute(f"SET @mb = {mbase}, @rb = {rbase};\n" + cleanup + path.read_text(encoding="utf-8"))
 
 
 def cmd_seed(args: argparse.Namespace) -> None:
@@ -865,7 +1073,7 @@ def cmd_seed(args: argparse.Namespace) -> None:
         fixed_ids = read_hot_stores(snap) or []
         found = len(load_stores_by_ids(db, fixed_ids))
         if found == len(fixed_ids):
-            print(f"스냅샷({snap.name}): 회원 {header[0]}, 리뷰 {header[1]} 을 그대로 적재합니다(생성·점수 배치 없음)")
+            print(f"스냅샷({snap.name}): 회원 {header[0]}, 리뷰 {header[1]} 을 그대로 적재합니다(생성·점수·랭킹 배치 없음)")
             if args.dry_run:
                 print("--dry-run 이라 DB 에는 넣지 않았습니다.")
                 return
@@ -898,13 +1106,17 @@ def cmd_seed(args: argparse.Namespace) -> None:
 
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     path = OUT_DIR / f"seed_{args.scale}_{args.seed}.sql"
-    path.write_text(to_sql(data, build_scores(data, stores, anchor)), encoding="utf-8")
+    scores, store_stats = build_scores_with_stats(data, stores, anchor)
+    scores.update(build_rankings(data, stores, store_stats, anchor))
+    print(f"랭킹 {len(scores['ranking'])}행, 트렌드 키워드 {len(scores['trend_keyword'])}행 "
+          f"(기준일 {', '.join(str(d) for d in ranking_dates(anchor))})")
+    path.write_text(to_sql(data, scores, ranking_dates(anchor)), encoding="utf-8")
     print(f"SQL 파일: {path} ({path.stat().st_size // 1024:,} KB)")
     if args.dry_run:
         print("--dry-run 이라 DB 에는 넣지 않았습니다.")
         return
     db.execute_file(path)
-    print("적재 완료(점수 포함, 배치 불필요). 팀원과 같은 값을 쓰려면 `snapshot` 으로 저장해 올리세요.")
+    print("적재 완료(점수·랭킹 포함, 배치 불필요). 팀원과 같은 값을 쓰려면 `snapshot` 으로 저장해 올리세요.")
     print(f"확인: {run_hint('verify')}")
 
 
@@ -944,6 +1156,11 @@ def cmd_verify(args: argparse.Namespace) -> None:
         "JOIN member m ON m.id = r.member_id WHERE r.status = 'VISIBLE' AND m.status = 'ACTIVE' GROUP BY r.store_id "
         "HAVING n >= 10) c JOIN store s ON s.id = c.store_id JOIN region g ON g.id = s.region_id "
         "JOIN region p ON p.id = g.parent_id GROUP BY p.name ORDER BY candidates DESC"))
+    print("== 랭킹 적재 현황 (시드 가게, 종류·기준일별 행 수)")
+    print(db.table(
+        "SELECT ranking_type, ranking_date, COUNT(*) AS n FROM ranking WHERE store_id IN (SELECT DISTINCT r.store_id "
+        f"FROM review r JOIN member m ON m.id = r.member_id WHERE {seed}) GROUP BY ranking_type, ranking_date "
+        "ORDER BY ranking_date, ranking_type"))
     scored = int(db.scalar(
         "SELECT COUNT(*) FROM review_weight w JOIN review r ON r.id = w.review_id JOIN member m ON m.id = r.member_id "
         f"WHERE {seed}") or 0)

@@ -285,7 +285,19 @@ class SnapshotTest(unittest.TestCase):
     def test_snapshot_covers_data_and_scores_in_fk_order(self):
         names = [t[0] for t in sd.SNAPSHOT_TABLES]
         self.assertEqual(["member", "review", "review_menu", "member_follow", "reviewer_stat", "reviewer_expertise",
-                          "review_weight", "store_score"], names)
+                          "review_weight", "store_score", "ranking", "trend_keyword"], names)
+
+    def test_ranking_tables_are_sorted_by_primary_key_for_stable_snapshots(self):
+        self.assertEqual("ranking_type, ranking_date, region_id, category_id, rank_no", sd.SNAPSHOT_ORDER_BY["ranking"])
+        self.assertEqual("trend_date, region_id, rank_no", sd.SNAPSHOT_ORDER_BY["trend_keyword"])
+
+    def test_ranking_dates_line_roundtrip(self):
+        from datetime import date
+        line = sd.format_ranking_dates_line([date(2026, 12, 22), date(2026, 12, 21)])
+        self.assertEqual("-- ranking_dates=2026-12-21,2026-12-22", line)
+        self.assertEqual([date(2026, 12, 21), date(2026, 12, 22)], sd.parse_ranking_dates_line(line))
+        self.assertIsNone(sd.parse_ranking_dates_line("-- hot_stores=1,2"))
+        self.assertIsNone(sd.parse_ranking_dates_line("-- ranking_dates=2026-13-40"))
 
     def test_review_menu_snapshot_skips_auto_increment_id(self):
         columns = {t[0]: t[1] for t in sd.SNAPSHOT_TABLES}["review_menu"]
@@ -330,8 +342,12 @@ class HotStoresTest(unittest.TestCase):
             old.write_text("-- seed_dummy scores v1 members=1 reviews=2 fp=3\nSET NAMES utf8mb4;\n", encoding="utf-8")
             self.assertIsNone(sd.read_hot_stores(old))
 
-    def test_snapshot_header_is_v3_so_old_snapshots_do_not_match(self):
-        self.assertTrue(sd.SNAPSHOT_HEADER.endswith("v3"))
+    def test_snapshot_header_is_v4_so_old_snapshots_do_not_match(self):
+        self.assertTrue(sd.SNAPSHOT_HEADER.endswith("v4"))
+        with tempfile.TemporaryDirectory() as tmp:
+            v3 = Path(tmp) / "v3.sql"  # 랭킹이 없는 이전 형식은 쓰지 않고 새로 생성한다
+            v3.write_text("-- seed_dummy snapshot v3 members=425 reviews=7143\nSET NAMES utf8mb4;\n", encoding="utf-8")
+            self.assertIsNone(sd.read_snapshot_header(v3))
 
     def test_same_hot_stores_give_same_dataset_even_if_other_stores_change(self):
         hot = fake_stores(100)
@@ -352,6 +368,147 @@ class HotStoresTest(unittest.TestCase):
         self.assertEqual([sd.Store(1070, 15, 3, 2)], sd.load_stores_by_ids(db, [1070, 9]))
         self.assertIn("s.id IN (1070, 9)", db.sql)
         self.assertEqual([], sd.load_stores_by_ids(db, []))
+
+
+class RankingsTest(unittest.TestCase):
+    """build_rankings: 후보 기준, 지역·카테고리 범위, Top 개수, 정렬, 전날 흔들기, 트렌드, 키워드."""
+
+    TODAY = datetime(2026, 12, 21, 12, 0, 0)  # 기준일 12-21, 트렌드 기간은 12-14 00:00 ~ 12-21 00:00 미만
+
+    @staticmethod
+    def parse(rows):
+        import ast
+        return [ast.literal_eval(r.replace("NULL", "None")) for r in rows]
+
+    @staticmethod
+    def member(mid, status="ACTIVE"):
+        return sd.Member(mid, "nor", f"m{mid}@x", f"n{mid}", status, datetime(2026, 1, 1), None)
+
+    def review(self, rid, mid, sid, day, status="VISIBLE", menus=()):
+        return sd.Review(rid, mid, sid, 4.0, "c", status, day, list(menus))
+
+    def stats(self, ids, score=4.0, n=12, reviewers=12):
+        return {sid: (score, n, reviewers) for sid in ids}
+
+    def rank(self, data, stores, store_stats, anchor=None):
+        return sd.build_rankings(data, stores, store_stats, anchor or self.TODAY)
+
+    def rows_of(self, out, kind, day=None):
+        rows = [r for r in self.parse(out["ranking"]) if r[0] == kind]
+        return [r for r in rows if day is None or r[1] == day]
+
+    def test_dates_are_yesterday_then_today(self):
+        self.assertEqual([datetime(2026, 12, 20).date(), datetime(2026, 12, 21).date()], sd.ranking_dates(self.TODAY))
+
+    def test_only_stores_with_enough_reviews_and_reviewers_are_candidates(self):
+        stores = [sd.Store(i, 20, 2, 3) for i in (1, 2, 3, 4)]
+        stat = {1: (4.0, 10, 8), 2: (4.9, 9, 9), 3: (4.8, 12, 7), 4: (4.1, 30, 30)}
+        today = self.rows_of(self.rank(sd.Dataset([], [], []), stores, stat), "REALTIME", "2026-12-21")
+        self.assertEqual({1, 4}, {r[5] for r in today})
+
+    def test_store_appears_in_national_sido_and_sigungu_for_all_and_own_category(self):
+        stores = [sd.Store(1, 20, 2, 3)]
+        today = self.rows_of(self.rank(sd.Dataset([], [], []), stores, self.stats([1])), "REALTIME", "2026-12-21")
+        self.assertEqual({(1, 0), (1, 3), (2, 0), (2, 3), (20, 0), (20, 3)}, {(r[2], r[3]) for r in today})
+        self.assertTrue(all(r[4] == 1 for r in today))
+
+    def test_keeps_only_top_100_per_combination(self):
+        stores = [sd.Store(i, 20, 2, 3) for i in range(1, 151)]
+        today = self.rows_of(self.rank(sd.Dataset([], [], []), stores, self.stats(range(1, 151))), "REALTIME",
+                             "2026-12-21")
+        national = [r for r in today if (r[2], r[3]) == (1, 0)]
+        self.assertEqual(100, len(national))
+        self.assertEqual(list(range(1, 101)), [r[4] for r in national])
+
+    def test_ties_break_by_review_count_then_higher_store_id(self):
+        stores = [sd.Store(i, 20, 2, 3) for i in (1, 2, 3, 4)]
+        stat = {1: (4.0, 12, 12), 2: (4.0, 20, 20), 3: (4.0, 12, 12), 4: (4.5, 10, 10)}
+        today = self.rows_of(self.rank(sd.Dataset([], [], []), stores, stat), "REALTIME", "2026-12-21")
+        national = sorted((r for r in today if (r[2], r[3]) == (1, 0)), key=lambda r: r[4])
+        self.assertEqual([4, 2, 3, 1], [r[5] for r in national])
+
+    def test_previous_day_is_a_deterministic_shake_of_today(self):
+        stores = [sd.Store(i, 20, 2, 3) for i in range(1, 61)]
+        stat = {i: (round(3.0 + i / 40, 3), 10 + i % 7, 10 + i % 7) for i in range(1, 61)}
+        first = self.rank(sd.Dataset([], [], []), stores, stat)
+        self.assertEqual(first, self.rank(sd.Dataset([], [], []), stores, stat))
+        top = lambda day: {r[5]: r[4] for r in self.rows_of(first, "REALTIME", day) if (r[2], r[3]) == (1, 0)}
+        today, yesterday = top("2026-12-21"), top("2026-12-20")
+        self.assertTrue(yesterday)
+        self.assertTrue(set(today) - set(yesterday), "전날 후보에서 빠져 오늘 신규로 보이는 가게가 있어야 한다")
+        moved = [sid for sid in set(today) & set(yesterday) if today[sid] != yesterday[sid]]
+        self.assertTrue(moved, "순위가 달라진 가게가 있어야 한다")
+        for sid in yesterday:
+            self.assertIn(sid, today)
+        for row in self.rows_of(first, "REALTIME", "2026-12-20"):
+            self.assertGreaterEqual(row[7], sd.MIN_REVIEW_COUNT)
+            self.assertTrue(1.0 <= row[6] <= 5.0)
+
+    def test_trend_counts_recent_visible_active_reviews_only(self):
+        stores = [sd.Store(1, 20, 2, 3), sd.Store(2, 20, 2, 4)]
+        members = [self.member(1), self.member(2, "WITHDRAWN")]
+        day = datetime(2026, 12, 18, 10)
+        reviews = [
+            self.review(1, 1, 1, day), self.review(2, 1, 1, day), self.review(3, 1, 2, day),
+            self.review(4, 1, 1, day, status="HIDDEN"),            # 숨김
+            self.review(5, 2, 1, day),                             # 탈퇴 회원
+            self.review(6, 1, 2, datetime(2026, 12, 21, 9)),       # 기준일 0시 이후라 제외
+            self.review(7, 1, 2, datetime(2026, 12, 13, 23)),      # 기간 시작 전이라 제외
+        ]
+        out = self.rank(sd.Dataset(members, reviews, []), stores, self.stats([1, 2]))
+        trend = self.rows_of(out, "TREND", "2026-12-21")
+        national = sorted((r for r in trend if r[2] == 1), key=lambda r: r[4])
+        self.assertEqual([(1, 2), (2, 1)], [(r[5], r[7]) for r in national])
+        self.assertTrue(all(r[3] == 0 for r in trend))
+        self.assertEqual({1, 2, 20}, {r[2] for r in trend})
+
+    def test_trend_keeps_top_10_per_region(self):
+        stores = [sd.Store(i, 20, 2, 3) for i in range(1, 16)]
+        members = [self.member(1)]
+        reviews = [self.review(i, 1, i, datetime(2026, 12, 18, 10)) for i in range(1, 16)]
+        out = self.rank(sd.Dataset(members, reviews, []), stores, self.stats(range(1, 16)))
+        national = [r for r in self.rows_of(out, "TREND") if r[2] == 1]
+        self.assertEqual(10, len(national))
+        self.assertEqual(list(range(15, 5, -1)), [r[5] for r in sorted(national, key=lambda r: r[4])])
+
+    def test_keywords_need_three_reviews_and_merge_spacing_and_case(self):
+        stores = [sd.Store(1, 20, 2, 3)]
+        members = [self.member(1)]
+        day = datetime(2026, 12, 18, 10)
+        reviews = [
+            self.review(1, 1, 1, day, menus=["돈코츠라멘"]),
+            self.review(2, 1, 1, day, menus=["돈 코츠 라멘"]),
+            self.review(3, 1, 1, day, menus=["돈코츠라멘", "돈코츠 라멘"]),  # 한 리뷰는 같은 키워드를 한 번만 센다
+            self.review(4, 1, 1, day, menus=["Ramen", "ramen"]),
+            self.review(5, 1, 1, day, menus=["우동"]),
+            self.review(6, 1, 1, day, menus=["우동"]),
+        ]
+        out = self.rank(sd.Dataset(members, reviews, []), stores, self.stats([1]))
+        keywords = self.parse(out["trend_keyword"])
+        national = sorted((k for k in keywords if k[1] == 1), key=lambda k: k[2])
+        self.assertEqual([("돈코츠라멘", 3)], [(k[4], k[6]) for k in national])  # 가장 많이 쓰인 표기
+        self.assertTrue(all(k[0] == "2026-12-21" and k[3] == "MENU" and k[5] is None for k in keywords))
+        self.assertEqual({1, 2, 20}, {k[1] for k in keywords})
+
+    def test_to_sql_clears_same_dates_before_inserting_rankings(self):
+        stores = [sd.Store(1, 20, 2, 3)]
+        data = sd.Dataset([self.member(1)], [], [])
+        scores = self.rank(data, stores, self.stats([1]))
+        sql = sd.to_sql(data, scores, sd.ranking_dates(self.TODAY))
+        self.assertIn("DELETE FROM ranking WHERE ranking_date IN ('2026-12-20', '2026-12-21');", sql)
+        self.assertIn("DELETE FROM trend_keyword WHERE trend_date IN ('2026-12-20', '2026-12-21');", sql)
+        self.assertLess(sql.index("DELETE FROM ranking"), sql.index("INSERT INTO ranking "))
+        self.assertTrue(sql.rstrip().endswith("COMMIT;"))
+        self.assertNotIn("DELETE FROM ranking", sd.to_sql(data))
+
+    def test_reset_removes_seed_store_rankings_and_keywords_before_scores(self):
+        sql = sd.reset_sql()
+        self.assertIn("DELETE FROM ranking WHERE store_id IN", sql)
+        self.assertLess(sql.index("DELETE FROM trend_keyword"), sql.index("DELETE FROM ranking WHERE"))
+        self.assertLess(sql.index("DELETE FROM ranking WHERE"), sql.index("DELETE FROM review WHERE"))
+        for line in sql.splitlines():
+            if line.startswith("DELETE FROM ranking") or line.startswith("DELETE FROM trend_keyword"):
+                self.assertIn("seed%@dummy.bite.test", line)
 
 
 if __name__ == "__main__":
