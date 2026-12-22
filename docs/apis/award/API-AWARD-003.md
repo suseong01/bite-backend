@@ -7,7 +7,7 @@
 | 도메인 | AWARD |
 | 인증 필요 | X |
 | 성공 코드 | 200 OK |
-| 기능 명세 | [FUNC-AWARD-002](../../features/award/FUNC-AWARD-002.md) |
+| 기능 명세 | [FUNC-AWARD-002](../../features/award/FUNC-AWARD-002.md), [FUNC-COMMON-004](../../features/common/FUNC-COMMON-004.md) |
 
 ## 기능
 | 항목 | 내용 |
@@ -76,6 +76,7 @@ GET /api/bite100/selections?year=2026&regionId=2&categoryId=3&page=0&size=20
           "categoryName": "일식",
           "specialtyName": "라멘",
           "regionName": "마포구",
+          "areaName": "홍대",
           "roadAddress": "서울 마포구 와우산로 00",
           "thumbnailUrl": null,
           "weightedScore": 4.312,

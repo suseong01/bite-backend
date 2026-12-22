@@ -7,7 +7,7 @@
 | 도메인 | RANKING |
 | 인증 필요 | X |
 | 성공 코드 | 200 OK |
-| 기능 명세 | [FUNC-RANKING-010](../../features/ranking/FUNC-RANKING-010.md) |
+| 기능 명세 | [FUNC-RANKING-010](../../features/ranking/FUNC-RANKING-010.md), [FUNC-COMMON-004](../../features/common/FUNC-COMMON-004.md) |
 
 ## 기능
 | 항목 | 내용 |
@@ -87,6 +87,7 @@ GET /api/rankings/trend?regionId=15
           "categoryName": "일식",
           "specialtyName": "라멘",
           "regionName": "마포구",
+          "areaName": "홍대",
           "roadAddress": "서울 마포구 와우산로 00",
           "thumbnailUrl": null,
           "weightedScore": 4.312,
@@ -106,6 +107,7 @@ GET /api/rankings/trend?regionId=15
           "categoryName": "주점",
           "specialtyName": null,
           "regionName": "마포구",
+          "areaName": "연남",
           "roadAddress": "서울 마포구 동교로 00",
           "thumbnailUrl": "https://cdn.bite.example/reviews/2026/12/c9.webp",
           "weightedScore": 3.981,

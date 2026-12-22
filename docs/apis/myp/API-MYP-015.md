@@ -7,7 +7,7 @@
 | 도메인 | MYP |
 | 인증 필요 | O |
 | 성공 코드 | 200 OK |
-| 기능 명세 | [FUNC-MYP-012](../../features/myp/FUNC-MYP-012.md) |
+| 기능 명세 | [FUNC-MYP-012](../../features/myp/FUNC-MYP-012.md), [FUNC-COMMON-004](../../features/common/FUNC-COMMON-004.md) |
 
 ## 기능
 | 항목 | 내용 |
@@ -53,6 +53,7 @@
 | `name` | String | O | 가게 이름 | `store.name` |
 | `categoryName` | String | O | 기본 카테고리 이름 | `category.name` |
 | `regionName` | String | O | 지역 이름. 규칙은 공통 `storeCard`의 `regionName`과 같다 | `region.name` |
+| `areaName` | String | X | 동네 이름([FUNC-COMMON-004](../../features/common/FUNC-COMMON-004.md)). 뽑지 못하면 `null` | `store.jibun_address`, `store.road_address` |
 | `roadAddress` | String | X | 도로명 주소 | `store.road_address` |
 | `lat` | Number | X | 위도(WGS84, 소수 7자리). 좌표가 없는 가게는 `null`(지도 핀 제외) | `store.lat` |
 | `lng` | Number | X | 경도. 좌표가 없는 가게는 `null` | `store.lng` |
@@ -83,6 +84,7 @@
           "name": "멘야하나비 홍대점",
           "categoryName": "일식",
           "regionName": "마포구",
+          "areaName": "홍대",
           "roadAddress": "서울 마포구 와우산로 00",
           "lat": 37.5563000,
           "lng": 126.9236000,

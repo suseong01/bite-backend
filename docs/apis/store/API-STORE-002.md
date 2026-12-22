@@ -7,7 +7,7 @@
 | 도메인 | STORE |
 | 인증 필요 | X |
 | 성공 코드 | 200 OK |
-| 기능 명세 | [FUNC-STORE-005](../../features/store/FUNC-STORE-005.md) |
+| 기능 명세 | [FUNC-STORE-005](../../features/store/FUNC-STORE-005.md), [FUNC-COMMON-004](../../features/common/FUNC-COMMON-004.md) |
 
 ## 기능
 | 항목 | 내용 |
@@ -44,6 +44,7 @@
 | `name` | String | O | 가게 이름 | `store.name` |
 | `categoryName` | String | O | 기본 카테고리 | `category.name` |
 | `regionName` | String | O | 구 이름 | `region.name` |
+| `areaName` | String | X | 동네 이름([FUNC-COMMON-004](../../features/common/FUNC-COMMON-004.md)). 뽑지 못하면 `null` | `store.jibun_address`, `store.road_address` |
 
 정렬: 이름이 검색어로 시작하는 가게 → 나머지, 같은 그룹 안에서는 `store_score.review_count` 내림차순, 그다음 `storeId` 내림차순.
 
@@ -57,8 +58,8 @@
   "message": null,
   "data": {
     "items": [
-      { "storeId": 1024, "name": "멘야하나비 홍대점", "categoryName": "일식", "regionName": "마포구" },
-      { "storeId": 2210, "name": "멘야산다이메", "categoryName": "일식", "regionName": "강남구" }
+      { "storeId": 1024, "name": "멘야하나비 홍대점", "categoryName": "일식", "regionName": "마포구", "areaName": "홍대" },
+      { "storeId": 2210, "name": "멘야산다이메", "categoryName": "일식", "regionName": "강남구", "areaName": "역삼" }
     ]
   }
 }

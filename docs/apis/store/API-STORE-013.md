@@ -7,7 +7,7 @@
 | 도메인 | STORE |
 | 인증 필요 | O |
 | 성공 코드 | 200 OK |
-| 기능 명세 | [FUNC-STORE-016](../../features/store/FUNC-STORE-016.md) |
+| 기능 명세 | [FUNC-STORE-016](../../features/store/FUNC-STORE-016.md), [FUNC-COMMON-004](../../features/common/FUNC-COMMON-004.md) |
 
 ## 기능
 | 항목 | 내용 |
@@ -57,6 +57,7 @@
         "categoryName": "일식",
         "specialtyName": "라멘",
         "regionName": "마포구",
+        "areaName": "홍대",
         "roadAddress": "서울 마포구 와우산로 00",
         "thumbnailUrl": "https://cdn.bite.example/reviews/880/1.webp",
         "weightedScore": 4.312,
@@ -71,6 +72,7 @@
         "categoryName": "분식",
         "specialtyName": null,
         "regionName": "종로구",
+        "areaName": null,
         "roadAddress": "서울 종로구 종로 00",
         "thumbnailUrl": null,
         "weightedScore": null,

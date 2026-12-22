@@ -66,6 +66,7 @@
 | `categoryName` | String | O | 기본 카테고리 이름 (한식 · 중식 · 일식 · 양식 · 분식 · 카페 · 패스트푸드 · 주점 · 기타) | `category.name` |
 | `specialtyName` | String | X | 특화 카테고리 이름(라멘 등). 없으면 `null` | `category.name` |
 | `regionName` | String | O | 지역 이름. 서울은 가게가 속한 구, 그 외는 가게가 속한 시군구의 상위 시도(예: 해운대구 → 부산광역시, 수원시 → 경기도) | `region.name` (서울은 `store.region_id`의 행, 그 외는 그 행의 `parent_id`가 가리키는 시도 행) |
+| `areaName` | String | X | 동네 이름([FUNC-COMMON-004](../features/common/FUNC-COMMON-004.md)). 뽑지 못하면 `null`이고 화면은 `regionName`을 보여 준다 | `store.jibun_address`, `store.road_address` |
 | `roadAddress` | String | X | 도로명 주소 | `store.road_address` |
 | `thumbnailUrl` | String | X | 대표 사진. 가게의 공개(VISIBLE) 리뷰에 붙은 사진 중 가장 최근 것, 없으면 `null`. DB의 키에 도메인을 붙여 전체 URL로 준다 | `review_photo.image_key` |
 | `weightedScore` | Number | X | 가중 평점. 반영 리뷰 5건 미만이면 가중하지 않은 별점 평균 값. 리뷰가 없거나 배치 전이면 `null` | `store_score.weighted_score` |

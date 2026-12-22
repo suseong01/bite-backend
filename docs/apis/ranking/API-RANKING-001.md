@@ -7,7 +7,7 @@
 | 도메인 | RANKING |
 | 인증 필요 | X |
 | 성공 코드 | 200 OK |
-| 기능 명세 | [FUNC-RANKING-003](../../features/ranking/FUNC-RANKING-003.md) |
+| 기능 명세 | [FUNC-RANKING-003](../../features/ranking/FUNC-RANKING-003.md), [FUNC-COMMON-004](../../features/common/FUNC-COMMON-004.md) |
 
 ## 기능
 | 항목 | 내용 |
@@ -80,6 +80,7 @@ GET /api/rankings?regionId=15&categoryId=3&limit=100
           "categoryName": "일식",
           "specialtyName": "스시",
           "regionName": "마포구",
+          "areaName": "합정",
           "roadAddress": "서울 마포구 양화로 00",
           "thumbnailUrl": "https://cdn.bite.example/reviews/2026/12/a1.webp",
           "weightedScore": 4.402,
@@ -98,6 +99,7 @@ GET /api/rankings?regionId=15&categoryId=3&limit=100
           "categoryName": "일식",
           "specialtyName": "라멘",
           "regionName": "마포구",
+          "areaName": "홍대",
           "roadAddress": "서울 마포구 와우산로 00",
           "thumbnailUrl": null,
           "weightedScore": 4.312,
@@ -116,6 +118,7 @@ GET /api/rankings?regionId=15&categoryId=3&limit=100
           "categoryName": "일식",
           "specialtyName": null,
           "regionName": "마포구",
+          "areaName": null,
           "roadAddress": null,
           "thumbnailUrl": null,
           "weightedScore": 4.250,

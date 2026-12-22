@@ -7,7 +7,7 @@
 | 도메인 | STORE |
 | 인증 필요 | X |
 | 성공 코드 | 200 OK |
-| 기능 명세 | [FUNC-STORE-004](../../features/store/FUNC-STORE-004.md), [FUNC-STORE-015](../../features/store/FUNC-STORE-015.md) |
+| 기능 명세 | [FUNC-STORE-004](../../features/store/FUNC-STORE-004.md), [FUNC-STORE-015](../../features/store/FUNC-STORE-015.md), [FUNC-COMMON-004](../../features/common/FUNC-COMMON-004.md) |
 
 ## 기능
 | 항목 | 내용 |
@@ -66,6 +66,7 @@ GET /api/stores?regionId=10&categoryId=3&specialtyId=21&ratingMin=4.0&sort=weigh
 | `categoryName` | String | O | 기본 카테고리 이름 | `category.name`(`store.category_id`) |
 | `specialtyName` | String | X | 특화 카테고리 이름. 없으면 `null` | `category.name`(`store.specialty_category_id`) |
 | `regionName` | String | O | 구 이름 | `region.name` |
+| `areaName` | String | X | 동네 이름([FUNC-COMMON-004](../../features/common/FUNC-COMMON-004.md)). 뽑지 못하면 `null` | `store.jibun_address`, `store.road_address` |
 | `roadAddress` | String | X | 도로명 주소 | `store.road_address` |
 | `thumbnailUrl` | String | X | 대표 사진(가장 최근 공개 리뷰의 첫 사진). 없으면 `null` | `review_photo.image_key` |
 | `weightedScore` | Number | X | 가중 평점, 소수 셋째 자리. 반영 리뷰 5건 미만이면 가중하지 않은 별점 평균 값. 리뷰가 없으면 `null` | `store_score.weighted_score` |
@@ -97,6 +98,7 @@ GET /api/stores?regionId=10&categoryId=3&specialtyId=21&ratingMin=4.0&sort=weigh
         "categoryName": "일식",
         "specialtyName": "라멘",
         "regionName": "마포구",
+        "areaName": "홍대",
         "roadAddress": "서울 마포구 와우산로 00",
         "thumbnailUrl": "https://cdn.bite.example/reviews/88/1.webp",
         "weightedScore": 4.312,
