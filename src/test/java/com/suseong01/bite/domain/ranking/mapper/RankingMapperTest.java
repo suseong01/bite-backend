@@ -57,7 +57,7 @@ class RankingMapperTest {
 	@BeforeEach
 	void setUp() {
 		categoryId = (int)insert("INSERT INTO category (name, kind) VALUES ('랭킹매퍼테스트분야', 'BASE')");
-		sidoId = (int)insert("INSERT INTO region (name, level, parent_id) VALUES ('랭킹매퍼시도', 'SIDO', 1)");
+		sidoId = (int)insert("INSERT INTO region (name, level) VALUES ('랭킹매퍼시도', 'SIDO')");
 		sigunguId = (int)insert("INSERT INTO region (name, level, parent_id) VALUES ('랭킹매퍼구', 'SIGUNGU', "
 			+ sidoId + ")");
 		active = member("rk-active@test.local", "랭킹작성자", "ACTIVE");
