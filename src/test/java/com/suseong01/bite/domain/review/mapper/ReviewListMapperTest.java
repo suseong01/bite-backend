@@ -102,6 +102,40 @@ class ReviewListMapperTest {
 	}
 
 	@Test
+	@DisplayName("scope=FOLLOWING 조건은 팔로우한 작성자의 공개 리뷰만 최신순으로 남긴다 (AC-FOLLOW-004-02)")
+	void followingFeed() {
+		long me = newMember();
+		long followed = newMember();
+		long older = insertReview(followed, storeId, "4.0", BASE_TIME, "VISIBLE");
+		long newer = insertReview(followed, otherStoreId, "4.0", BASE_TIME.plusMinutes(1), "VISIBLE");
+		visibleReview(storeId, "4.0", 2);
+		jdbc.update("INSERT INTO member_follow (follower_id, following_id) VALUES (?, ?)", me, followed);
+
+		assertThat(mapper.findFeed(baseCategoryId, me, 0, 20)).extracting(ReviewListRow::getReviewId)
+			.containsExactly(newer, older);
+		assertThat(mapper.countFeed(baseCategoryId, me)).isEqualTo(2);
+
+		jdbc.update("UPDATE member SET status = 'WITHDRAWN' WHERE id = ?", followed);
+		// 같은 조건은 MyBatis 1차 캐시가 답하므로 size 를 바꿔 다시 조회한다
+		assertThat(mapper.findFeed(baseCategoryId, me, 0, 10)).isEmpty();
+	}
+
+	@Test
+	@DisplayName("회원별 목록은 그 회원의 공개 리뷰만 최신순이다 (AC-FOLLOW-003-03)")
+	void reviewsByMember() {
+		long reviewer = newMember();
+		long older = insertReview(reviewer, storeId, "4.0", BASE_TIME, "VISIBLE");
+		long newer = insertReview(reviewer, otherStoreId, "4.0", BASE_TIME.plusMinutes(1), "VISIBLE");
+		long third = insertStore("RL-STORE-3", "리뷰목록가게3");
+		insertReview(reviewer, third, "4.0", BASE_TIME.plusMinutes(2), "HIDDEN");
+		visibleReview(storeId, "4.0", 3);
+
+		assertThat(mapper.findByMember(reviewer, 0, 20)).extracting(ReviewListRow::getReviewId)
+			.containsExactly(newer, older);
+		assertThat(mapper.countByMember(reviewer)).isEqualTo(2);
+	}
+
+	@Test
 	@DisplayName("숨김 리뷰·탈퇴 회원 리뷰·다른 가게 리뷰는 목록과 건수에서 빠진다 (AC-005-01)")
 	void filtersOutInvisible() {
 		long visible = visibleReview(storeId, "4.0", 0);
@@ -314,12 +348,12 @@ class ReviewListMapperTest {
 		jdbc.update("UPDATE member SET status = 'WITHDRAWN' WHERE id = ?", withdrawn);
 
 		// 테스트 전용 분야로 걸러 DB 에 있는 다른 리뷰와 섞이지 않게 한다
-		assertThat(mapper.findFeed(baseCategoryId, 0, 20)).extracting(ReviewListRow::getReviewId)
+		assertThat(mapper.findFeed(baseCategoryId, null, 0, 20)).extracting(ReviewListRow::getReviewId)
 			.containsExactly(newer, older);
-		assertThat(mapper.findFeed(baseCategoryId, 1, 20)).extracting(ReviewListRow::getReviewId)
+		assertThat(mapper.findFeed(baseCategoryId, null, 1, 20)).extracting(ReviewListRow::getReviewId)
 			.containsExactly(older);
-		assertThat(mapper.countFeed(baseCategoryId)).isEqualTo(2);
-		assertThat(mapper.countFeed(null)).isGreaterThanOrEqualTo(2);
+		assertThat(mapper.countFeed(baseCategoryId, null)).isEqualTo(2);
+		assertThat(mapper.countFeed(null, null)).isGreaterThanOrEqualTo(2);
 	}
 
 	@Test

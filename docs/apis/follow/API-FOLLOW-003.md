@@ -105,5 +105,5 @@ Authorization: Bearer eyJhbGciOi...
 
 ## 비고
 - 쿼리: `member_follow WHERE following_id = :memberId`(`idx_follow_following`) JOIN `member`(follower) `status='ACTIVE'`.
-- 팔로우 관계는 공개 정보로 보고 다른 회원의 목록도 로그인 회원이면 볼 수 있다. MVP 화면은 MY에서 내 목록만 연다(타인 프로필은 MVP 제외).
+- 팔로우 관계는 공개 정보로 보고 다른 회원의 목록도 로그인 회원이면 볼 수 있다. MVP 화면은 MY에서 내 목록만 연다.
 - 탈퇴 회원의 팔로우 행은 지우지 않고 조회에서 뺀다([FUNC-AUTH-011](../../features/auth/FUNC-AUTH-011.md)).

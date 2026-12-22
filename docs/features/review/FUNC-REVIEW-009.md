@@ -46,7 +46,7 @@
 - 후행: [FUNC-MYP-009](../myp/FUNC-MYP-009.md), [FUNC-REVIEW-003](FUNC-REVIEW-003.md) 리뷰 수정, [FUNC-REVIEW-004](FUNC-REVIEW-004.md) 리뷰 삭제
 - 연관: [FUNC-MYP-011](../myp/FUNC-MYP-011.md)(분포 막대 → 별점 구간 필터)
 - 결합 API: [API-REVIEW-009](../../apis/review/API-REVIEW-009.md) (GET /api/me/reviews)
-- 다른 기능의 책임: 타인의 리뷰 목록은 FOLLOW 도메인 리뷰어 프로필([FUNC-FOLLOW-003](../follow/FUNC-FOLLOW-003.md), 확장)이 맡는다.
+- 다른 기능의 책임: 타인의 리뷰 목록은 FOLLOW 도메인 리뷰어 프로필([FUNC-FOLLOW-003](../follow/FUNC-FOLLOW-003.md))이 맡는다.
 
 ## 수용 기준
 - AC-REVIEW-009-01: 본인 리뷰만 나오며 숨김 리뷰는 status=HIDDEN으로 포함된다.

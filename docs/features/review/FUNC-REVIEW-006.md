@@ -10,7 +10,7 @@
 
 ## 실행 조건
 - 시작 조건: 리뷰 피드(S07)나 홈(S01) 리뷰 영역을 열거나, 카테고리 필터·페이지를 바꾼다.
-- 업무 입력: categoryId(선택, BASE), page, size
+- 업무 입력: scope(선택, `FOLLOWING`), categoryId(선택, BASE), page, size
 - 선행 조건: 없음(로그인 선택)
 - 종료 조건: 공통 페이지 응답(items = reviewCard + bookmarked, mine)을 반환한다.
 
@@ -34,7 +34,7 @@
 
 ## 권한 및 UI 처리
 - 로그인 없이 볼 수 있다.
-- 카드의 가게명을 누르면 가게 상세(S04), 리뷰어 프로필(S11, [FUNC-FOLLOW-003](../follow/FUNC-FOLLOW-003.md))은 MVP 제외이므로 MVP에서는 리뷰어를 눌러도 이동하지 않는다.
+- 카드의 가게명을 누르면 가게 상세(S04), 리뷰어 프로필(S11, [FUNC-FOLLOW-003](../follow/FUNC-FOLLOW-003.md))은 리뷰어를 눌러 이동한다.
 - 무한 스크롤로 다음 page를 이어 붙인다.
 
 ## 연관 기능

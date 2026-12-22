@@ -32,6 +32,13 @@ public class AuthMemberService {
 		return !authMemberMapper.existsByNickname(nickname);
 	}
 
+	/** FUNC-FOLLOW-001: 있고 status=ACTIVE 인 회원이면 true. */
+	public boolean isActiveMember(Long memberId) {
+		return authMemberMapper.findById(memberId)
+			.filter(member -> "ACTIVE".equals(member.getStatus()))
+			.isPresent();
+	}
+
 	/**
 	 * FUNC-AUTH-001: 가입하고 새 회원 ID 를 돌려준다. 자동 로그인은 하지 않는다.
 	 * INSERT 한 번이라 트랜잭션을 걸지 않는다. 걸면 동시 가입으로 막힌 뒤의 재조회가 이전 상태를 볼 수 있다.

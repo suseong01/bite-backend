@@ -66,6 +66,14 @@
         s.name AS store_name
     </sql>
 
+    <!-- FUNC-FOLLOW-004: member_follow 는 읽기 전용 -->
+    <sql id="followingFilter">
+        <if test="followerId != null">
+            AND EXISTS (SELECT 1 FROM member_follow f
+                        WHERE f.follower_id = #{followerId} AND f.following_id = r.member_id)
+        </if>
+    </sql>
+
     <!-- FUNC-REVIEW-006: 전체 공개 리뷰. 폐업 가게의 리뷰도 포함한다 -->
     <select id="findFeed" resultType="ReviewListRow">
         SELECT <include refid="cardColumns"/>
@@ -77,6 +85,7 @@
         <if test="categoryId != null">
             AND s.category_id = #{categoryId}
         </if>
+        <include refid="followingFilter"/>
         ORDER BY r.created_at DESC, r.id DESC
         LIMIT #{size} OFFSET #{offset}
     </select>
@@ -92,6 +101,29 @@
         <if test="categoryId != null">
             AND s.category_id = #{categoryId}
         </if>
+        <include refid="followingFilter"/>
+    </select>
+
+    <!-- FUNC-FOLLOW-003: 한 회원의 공개 리뷰 -->
+    <select id="findByMember" resultType="ReviewListRow">
+        SELECT <include refid="cardColumns"/>
+        FROM review r
+        JOIN member m ON m.id = r.member_id
+        JOIN store s ON s.id = r.store_id
+        WHERE r.member_id = #{memberId}
+          AND r.status = 'VISIBLE'
+          AND m.status = 'ACTIVE'
+        ORDER BY r.created_at DESC, r.id DESC
+        LIMIT #{size} OFFSET #{offset}
+    </select>
+
+    <select id="countByMember" resultType="long">
+        SELECT COUNT(*)
+        FROM review r
+        JOIN member m ON m.id = r.member_id
+        WHERE r.member_id = #{memberId}
+          AND r.status = 'VISIBLE'
+          AND m.status = 'ACTIVE'
     </select>
 
     <!-- FUNC-REVIEW-008: PK 범위 스캔 -->

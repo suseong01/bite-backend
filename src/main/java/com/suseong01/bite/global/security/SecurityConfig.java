@@ -58,6 +58,9 @@ public class SecurityConfig {
 				// 이메일·닉네임 중복 확인: 가입 화면에서 사용
 				.requestMatchers(HttpMethod.GET, "/api/members/check-email", "/api/members/check-nickname")
 				.permitAll()
+				// 리뷰어 프로필(API-FOLLOW-006)·리뷰 목록(API-FOLLOW-007): 비회원도 조회. 팔로워·팔로잉 목록과 닉네임 검색은 로그인 필요
+				.requestMatchers(HttpMethod.GET, "/api/members/*", "/api/members/*/reviews")
+				.permitAll()
 				// 카테고리·지역 마스터 조회(API-COMMON-001, API-COMMON-002): 로그인 없이 조회
 				.requestMatchers(HttpMethod.GET, "/api/categories", "/api/regions")
 				.permitAll()

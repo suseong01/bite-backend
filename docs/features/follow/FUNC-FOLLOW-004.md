@@ -5,7 +5,8 @@
 | 도메인 | FOLLOW |
 | 기능 유형 | 조회 |
 | 실행 주체 | 회원 |
-| 기능 목적 | 리뷰 피드(S07)에 "팔로잉" 탭을 두어 내가 팔로우한 리뷰어의 공개 리뷰만 최신순으로 모아 보여 준다. MVP에서는 구현하지 않으며, MVP 리뷰 피드는 전체 리뷰만 보여 준다. |
+| 기능 목적 | 리뷰 피드(S07)에 "팔로잉" 탭을 두어 내가 팔로우한 리뷰어의 공개 리뷰만 최신순으로 모아 보여 준다. |
+| 연결 API | [API-REVIEW-007](../../apis/review/API-REVIEW-007.md) (`scope=FOLLOWING`) |
 
 ## 실행 조건
 - 시작 조건: 리뷰 피드에서 팔로잉 탭 선택, 다음 페이지 요청
@@ -14,8 +15,6 @@
 - 종료 조건: 팔로잉 리뷰 목록(reviewCard)이 페이지 단위로 반환된다.
 
 ## 기본 처리 흐름
-MVP 구현 없음. 확장 시 아래 흐름을 기준으로 한다.
-
 1. `member_follow.follower_id = 나`인 팔로잉 중 ACTIVE 회원 ID를 구한다.
 2. 그 회원들의 `VISIBLE` 리뷰를 `created_at` 내림차순(같으면 리뷰 ID 내림차순)으로 페이지 조회한다.
 3. reviewCard와 리뷰 피드 공통 필드(`bookmarked`, `mine` 등)를 채워 반환한다.
@@ -32,22 +31,21 @@ MVP 구현 없음. 확장 시 아래 흐름을 기준으로 한다.
 - 읽기: `member_follow`, `member`, `review`(`idx_review_member_time`), 리뷰 피드와 같은 연관 테이블
 
 ## 권한 및 UI 처리
-- 로그인 회원만. 탭은 MVP 화면에 노출하지 않는다.
+- 로그인 회원만.
 
 ## 연관 기능
 - 선행: [FUNC-FOLLOW-001](FUNC-FOLLOW-001.md) 팔로우·언팔로우
 - 연계: 리뷰 피드 [API-REVIEW-007](../../apis/review/API-REVIEW-007.md)
-- 결합 계약: 확장 시 응답은 리뷰 피드와 같은 구조다.
+- 결합 계약: 응답은 리뷰 피드와 같은 구조다.
 - 다른 기능의 책임:
   - 리뷰 카드 구성은 REVIEW 도메인의 책임이다.
 
 ## 수용 기준
-- AC-FOLLOW-004-01: MVP에서는 팔로잉 탭과 관련 파라미터가 노출되지 않는다.
-- AC-FOLLOW-004-02: (확장) 팔로잉한 ACTIVE 리뷰어의 공개 리뷰만 최신순으로 반환된다.
+- AC-FOLLOW-004-01: 비로그인으로 팔로잉 리뷰를 요청하면 `UNAUTHORIZED`다.
+- AC-FOLLOW-004-02: 팔로잉한 ACTIVE 리뷰어의 공개 리뷰만 최신순으로 반환된다.
 
 ## 제외 범위
-- MVP 구현 전체
+- 팔로잉 새 리뷰 알림
 
 ## 비고
-- MVP 제외. 확장 시 리뷰 피드 API(`GET /api/reviews`)에 `scope=FOLLOWING` 파라미터를 추가하는 방식으로 붙인다. 현재 API에는 없다.
-- 확장 시점
+- 리뷰 피드 API(`GET /api/reviews`)의 `scope=FOLLOWING`으로 조회한다. `categoryId`와 함께 쓸 수 있다.

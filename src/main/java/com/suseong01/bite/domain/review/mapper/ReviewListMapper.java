@@ -35,12 +35,20 @@ public interface ReviewListMapper {
 	 * 전체 가게의 공개 리뷰 한 페이지(최신순, 같으면 reviewId 내림차순). weight 는 채우지 않는다. FUNC-REVIEW-006
 	 *
 	 * @param categoryId 가게 기본 카테고리. null 이면 전체
+	 * @param followerId 있으면 이 회원이 팔로우한 작성자의 리뷰만. FUNC-FOLLOW-004
 	 */
-	List<ReviewListRow> findFeed(@Param("categoryId") Integer categoryId, @Param("offset") long offset,
-		@Param("size") int size);
+	List<ReviewListRow> findFeed(@Param("categoryId") Integer categoryId, @Param("followerId") Long followerId,
+		@Param("offset") long offset, @Param("size") int size);
 
 	/** {@link #findFeed} 와 같은 조건의 전체 리뷰 수 */
-	long countFeed(@Param("categoryId") Integer categoryId);
+	long countFeed(@Param("categoryId") Integer categoryId, @Param("followerId") Long followerId);
+
+	/** 한 회원의 공개 리뷰 한 페이지(최신순, 같으면 reviewId 내림차순). FUNC-FOLLOW-003 */
+	List<ReviewListRow> findByMember(@Param("memberId") Long memberId, @Param("offset") long offset,
+		@Param("size") int size);
+
+	/** {@link #findByMember} 와 같은 조건의 전체 리뷰 수 */
+	long countByMember(@Param("memberId") Long memberId);
 
 	/**
 	 * reviewId 내림차순 공개 리뷰. weight 는 채우지 않는다. FUNC-REVIEW-008
