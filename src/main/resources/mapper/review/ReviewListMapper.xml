@@ -135,6 +135,8 @@
                r.status,
                c.name AS category_name,
                CASE WHEN p.id IS NULL OR p.name = '서울특별시' THEN g.name ELSE p.name END AS region_name,
+               s.jibun_address,
+               s.road_address,
                s.status AS store_status,
                s.lat,
                s.lng

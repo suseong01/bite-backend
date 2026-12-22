@@ -345,6 +345,7 @@ class ReviewListMapperTest {
 		long visible = insertReview(me, storeId, "4.0", BASE_TIME, "VISIBLE");
 		long hidden = insertReview(me, otherStoreId, "3.0", BASE_TIME.plusMinutes(1), "HIDDEN");
 		visibleReview(storeId, "4.0", 0);
+		jdbc.update("UPDATE store SET jibun_address = ?, road_address = ? WHERE id = ?", "지번주소", "도로명주소", storeId);
 		ReviewMyListCondition condition = mine(me, ReviewListSortField.CREATED_AT, ReviewListSortDirection.DESC);
 
 		List<ReviewMyRow> rows = mapper.findMine(condition);
@@ -355,6 +356,8 @@ class ReviewListMapperTest {
 		assertThat(rows.get(1).getCategoryName()).isEqualTo("리뷰목록테스트분야");
 		assertThat(rows.get(1).getRegionName()).isEqualTo("리뷰목록테스트지역");
 		assertThat(rows.get(1).getStoreStatus()).isEqualTo(StoreStatus.OPEN);
+		assertThat(rows.get(1).getJibunAddress()).isEqualTo("지번주소");
+		assertThat(rows.get(1).getRoadAddress()).isEqualTo("도로명주소");
 		assertThat(rows.get(1).getStoreName()).isEqualTo("리뷰목록가게1");
 		assertThat(rows.get(1).getLat()).isNull();
 		assertThat(rows.get(1).getLng()).isNull();

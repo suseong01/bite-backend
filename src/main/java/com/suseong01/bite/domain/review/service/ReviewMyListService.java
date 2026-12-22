@@ -62,7 +62,7 @@ public class ReviewMyListService {
 			card.createdAt(),
 			card.reviewer(),
 			new ReviewMyItem.Store(row.getStoreId(), row.getStoreName(), row.getCategoryName(), row.getRegionName(),
-				row.getStoreStatus(), row.getLat(), row.getLng()),
+				commonFacade.findAreaName(row.getJibunAddress(), row.getRoadAddress()), row.getStoreStatus(), row.getLat(), row.getLng()),
 			row.getStatus());
 	}
 }
