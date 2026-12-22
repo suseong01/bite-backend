@@ -30,6 +30,8 @@ public class StoreDetailRow {
 	private String phone;
 	/** 카카오 매칭이 끝난(MATCHED) 가게만 값이 있다 */
 	private String kakaoPlaceUrl;
+	/** PENDING 이면 상세 조회 때 매칭한다(FUNC-STORE-012) */
+	private StoreKakaoMatchStatus kakaoMatchStatus;
 	private StoreStatus status;
 	/** 폐업(CLOSED)일 때만 값이 있다 */
 	private LocalDate closedAt;

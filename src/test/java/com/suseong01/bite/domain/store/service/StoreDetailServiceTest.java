@@ -28,6 +28,7 @@ import com.suseong01.bite.domain.common.facade.CommonStorageFacade;
 import com.suseong01.bite.domain.store.dto.StoreBadgesResponse;
 import com.suseong01.bite.domain.store.dto.StoreDetailResponse;
 import com.suseong01.bite.domain.store.dto.StoreDetailRow;
+import com.suseong01.bite.domain.store.dto.StoreKakaoMatchStatus;
 import com.suseong01.bite.domain.store.dto.StoreMyRow;
 import com.suseong01.bite.domain.store.dto.StorePhotoCondition;
 import com.suseong01.bite.domain.store.dto.StorePhotoRow;
@@ -51,6 +52,7 @@ class StoreDetailServiceTest {
 	private StoreBadgeService badgeService;
 	private StoreRecentViewWriter recentViewWriter;
 	private CommonStorageFacade storageFacade;
+	private StoreKakaoMatchService kakaoMatchService;
 	private StoreDetailService service;
 
 	@BeforeEach
@@ -60,10 +62,11 @@ class StoreDetailServiceTest {
 		badgeService = mock(StoreBadgeService.class);
 		recentViewWriter = mock(StoreRecentViewWriter.class);
 		storageFacade = mock(CommonStorageFacade.class);
+		kakaoMatchService = mock(StoreKakaoMatchService.class);
 		CommonFacade commonFacade = mock(CommonFacade.class);
 		when(commonFacade.findAreaName("서울 마포구 서교동 000", "서울 마포구 와우산로 00")).thenReturn("홍대");
 		service = new StoreDetailService(detailMapper, photoMapper, badgeService, recentViewWriter, storageFacade,
-			commonFacade);
+			commonFacade, kakaoMatchService);
 
 		when(photoMapper.findPhotos(any())).thenReturn(List.of());
 		when(badgeService.findBadges(anyList())).thenReturn(Map.of(STORE_ID, noBadges()));
@@ -197,6 +200,29 @@ class StoreDetailServiceTest {
 		assertThat(response.kakaoPlaceUrl()).isNull();
 		assertThat(response.phone()).isNull();
 		assertThat(response.specialtyName()).isNull();
+	}
+
+	// ---------- 카카오 매칭 ----------
+
+	@Test
+	@DisplayName("PENDING 가게는 매칭을 시도하고 그 링크를 내려준다 (AC-012-01)")
+	void pendingStoreIsMatched() {
+		StoreDetailRow row = openStore().kakaoPlaceUrl(null).kakaoMatchStatus(StoreKakaoMatchStatus.PENDING).build();
+		storeIs(row);
+		when(kakaoMatchService.match(row)).thenReturn("https://place.map.kakao.com/1");
+
+		assertThat(service.get(null, STORE_ID).kakaoPlaceUrl()).isEqualTo("https://place.map.kakao.com/1");
+	}
+
+	@Test
+	@DisplayName("MATCHED·NONE 가게는 매칭하지 않는다")
+	void finishedStoreIsNotMatched() {
+		storeIs(openStore().kakaoMatchStatus(StoreKakaoMatchStatus.MATCHED).build());
+		service.get(null, STORE_ID);
+		storeIs(openStore().kakaoPlaceUrl(null).kakaoMatchStatus(StoreKakaoMatchStatus.NONE).build());
+		service.get(null, STORE_ID);
+
+		verify(kakaoMatchService, never()).match(any());
 	}
 
 	// ---------- my ----------

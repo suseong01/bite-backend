@@ -16,6 +16,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
 
 import com.suseong01.bite.domain.store.dto.StoreDetailRow;
+import com.suseong01.bite.domain.store.dto.StoreKakaoMatchStatus;
 import com.suseong01.bite.domain.store.dto.StoreMyRow;
 import com.suseong01.bite.domain.store.dto.StoreStatus;
 
@@ -233,6 +234,22 @@ class StoreDetailMapperTest {
 		assertThat(mapper.findDetail(matched).getKakaoPlaceUrl()).isEqualTo("https://place.map.kakao.com/1");
 		assertThat(mapper.findDetail(pending).getKakaoPlaceUrl()).isNull();
 		assertThat(mapper.findDetail(none).getKakaoPlaceUrl()).isNull();
+	}
+
+	@Test
+	@DisplayName("매칭 결과는 PENDING 가게에만 저장된다 (FUNC-STORE-012)")
+	void updatesKakaoMatchOnlyWhenPending() {
+		long storeId = newOpenStore();
+		jdbc.update("UPDATE store SET kakao_match_status = 'PENDING' WHERE id = ?", storeId);
+		assertThat(mapper.findDetail(storeId).getKakaoMatchStatus()).isEqualTo(StoreKakaoMatchStatus.PENDING);
+
+		int first = mapper.updateKakaoMatch(storeId, StoreKakaoMatchStatus.MATCHED, "1",
+			"https://place.map.kakao.com/1");
+		int second = mapper.updateKakaoMatch(storeId, StoreKakaoMatchStatus.NONE, null, null);
+
+		assertThat(first).isEqualTo(1);
+		assertThat(second).isZero();
+		assertThat(mapper.findDetail(storeId).getKakaoPlaceUrl()).isEqualTo("https://place.map.kakao.com/1");
 	}
 
 	// ---------- 지역 이름 ----------
