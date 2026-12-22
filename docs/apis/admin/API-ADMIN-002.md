@@ -24,7 +24,7 @@
 ### Path / Query Parameter
 | 이름 | 위치 | 타입 | 필수 | 제약 | 설명 |
 | --- | --- | --- | --- | --- | --- |
-| `jobName` | Query | String (Enum) | X | `STORE_SYNC`, `REVIEWER_WEIGHT`, `STORE_SCORE`, `RANKING`, `BITE100`, `PHOTO_CLEANUP`, `SPECIALTY_CATEGORY` | 작업 종류 필터 |
+| `jobName` | Query | String (Enum) | X | `STORE_SYNC`, `REVIEWER_WEIGHT`, `STORE_SCORE`, `RANKING`, `BITE100`, `PHOTO_CLEANUP`, `SPECIALTY_CATEGORY`, `SPECIALTY_BACKFILL` | 작업 종류 필터 |
 | `status` | Query | String (Enum) | X | `RUNNING`, `SUCCESS`, `FAILED` | 상태 필터 |
 | `page` | Query | Number | X | 0 이상, 기본 0 | 페이지 번호 |
 | `size` | Query | Number | X | 1~50, 기본 20 | 페이지 크기 |
@@ -105,4 +105,5 @@ GET /api/admin/batch-jobs?jobName=RANKING&page=0&size=20
 
 ## 비고
 - `PHOTO_CLEANUP`(미연결 사진 정리, 배치 5-0)와 `SPECIALTY_CATEGORY`(특화 카테고리 보정, 배치 6)는 스케줄러만 실행하며 이력 조회에만 나온다.
+- `SPECIALTY_BACKFILL`(특화 카테고리 일괄 분류, [FUNC-COMMON-002](../../features/common/FUNC-COMMON-002.md))은 운영자가 서버 실행 옵션으로 돌리는 1회성 작업이며 이력 조회에만 나온다(`triggeredBy=ADMIN`).
 - 화면은 RUNNING 행이 있으면 10초 간격으로 다시 조회한다(프론트).

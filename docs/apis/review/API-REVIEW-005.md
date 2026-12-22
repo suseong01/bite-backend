@@ -33,7 +33,7 @@
 | `rating` | Number | O | 1.0~5.0, 0.1 단위 | 별점 |
 | `content` | String | O | 앞뒤 공백 제거 후 1~1000자 | 본문 |
 | `menus` | Array\<String> | O | 최대 10개, 각 1~50자. 빈 배열 허용 | 먹은 메뉴 전체 |
-| `specialtyCategoryId` | Integer \| null | O | `null` 또는 가게 기본 카테고리에 속한 `SPECIALTY` | 특화 카테고리 |
+| `specialtyCategoryId` | Integer \| null | O | `null` 또는 가게 기본 카테고리에서 허용되는 `SPECIALTY`([FUNC-COMMON-002](../../features/common/FUNC-COMMON-002.md) 허용표) | 특화 카테고리 |
 | `photoIds` | Array\<Long> | O | 최대 10개. 이 리뷰에 이미 연결된 사진 + 본인이 이 가게로 올린 미연결 사진. 순서 = 사진 순서. 빈 배열 허용 | 수정 후 사진 전체 |
 
 `location`은 받지 않는다.
