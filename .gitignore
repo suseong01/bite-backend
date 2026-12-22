@@ -43,5 +43,6 @@ build/
 /data/store_csv/
 
 # 더미 시드 스크립트 산출물
-/data/seed_dummy/
+/data/dummy/
+/data/dummy_images/
 __pycache__/
