@@ -56,7 +56,8 @@ GET /api/rankings?regionId=15&areaName=홍대&limit=10
 | `rank` | Number | 순위 1~100 | `ranking.rank_no` |
 | `rankChange` | Number \| null | 직전 기준일 같은 조건 순위 − 오늘 순위. 양수면 상승, 음수면 하락, 0이면 유지. 신규 진입이거나 직전 기준일 데이터가 없으면 `null` | `ranking`(직전 `ranking_date`) |
 | `isNew` | Boolean | 직전 기준일 같은 조건 목록에 없던 가게면 `true`. 직전 기준일 데이터 자체가 없으면 모두 `false` | `ranking` |
-| `store` | Object | storeCard(공통 문서 2.3). `weightedScore`, `reviewCount`, `badges` 포함 | `store`, `store_score` |
+| `store` | Object | storeCard(공통 문서 2.3). `weightedScore`, `reviewCount`, `badges` 포함. 이 API는 `thumbnailUrls`를 더 담는다 | `store`, `store_score` |
+| `store.thumbnailUrls` | Array(String) | 가게의 최신 공개 리뷰 사진 URL 최대 5장. 첫 장은 `thumbnailUrl`과 같다. 사진이 없으면 `[]` | `review_photo` |
 
 ### 예시
 마포구 일식 Top100 (일부)
@@ -85,6 +86,7 @@ GET /api/rankings?regionId=15&areaName=홍대&limit=10
           "areaName": "합정",
           "roadAddress": "서울 마포구 양화로 00",
           "thumbnailUrl": "https://cdn.bite.example/reviews/2026/12/a1.webp",
+          "thumbnailUrls": [ "https://cdn.bite.example/reviews/2026/12/a1.webp", "https://cdn.bite.example/reviews/2026/12/a2.webp" ],
           "weightedScore": 4.402,
           "reviewCount": 88,
           "status": "OPEN",
@@ -104,6 +106,7 @@ GET /api/rankings?regionId=15&areaName=홍대&limit=10
           "areaName": "홍대",
           "roadAddress": "서울 마포구 와우산로 00",
           "thumbnailUrl": null,
+          "thumbnailUrls": [],
           "weightedScore": 4.312,
           "reviewCount": 57,
           "status": "OPEN",
@@ -123,6 +126,7 @@ GET /api/rankings?regionId=15&areaName=홍대&limit=10
           "areaName": null,
           "roadAddress": null,
           "thumbnailUrl": null,
+          "thumbnailUrls": [],
           "weightedScore": 4.250,
           "reviewCount": 12,
           "status": "OPEN",

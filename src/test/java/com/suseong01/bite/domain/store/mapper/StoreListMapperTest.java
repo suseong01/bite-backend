@@ -390,6 +390,31 @@ class StoreListMapperTest {
 	}
 
 	@Test
+	@DisplayName("사진 목록: 가게별 limit 장까지 최신 리뷰·리뷰 안 순서로 읽고, 숨김 리뷰·탈퇴 회원 사진은 뺀다")
+	void findPhotoKeys() {
+		long storeId = store("사진가게");
+		long noPhoto = store("사진없음");
+		long old = insertReview(memberId, storeId, BASE_TIME, "VISIBLE");
+		insertPhoto(old, storeId, "reviews/old-1.webp", 1);
+		insertPhoto(old, storeId, "reviews/old-2.webp", 2);
+		long latest = insertReview(newMember(), storeId, BASE_TIME.plusDays(1), "VISIBLE");
+		insertPhoto(latest, storeId, "reviews/latest-2.webp", 2);
+		insertPhoto(latest, storeId, "reviews/latest-1.webp", 1);
+		long hidden = insertReview(newMember(), storeId, BASE_TIME.plusDays(2), "HIDDEN");
+		insertPhoto(hidden, storeId, "reviews/hidden.webp", 1);
+		long withdrawnMember = newMember();
+		jdbc.update("UPDATE member SET status = 'WITHDRAWN' WHERE id = ?", withdrawnMember);
+		long withdrawn = insertReview(withdrawnMember, storeId, BASE_TIME.plusDays(3), "VISIBLE");
+		insertPhoto(withdrawn, storeId, "reviews/withdrawn.webp", 1);
+
+		List<StoreThumbnailRow> rows = mapper.findPhotoKeys(List.of(storeId, noPhoto), 3);
+
+		assertThat(rows).extracting(StoreThumbnailRow::getImageKey)
+			.containsExactly("reviews/latest-1.webp", "reviews/latest-2.webp", "reviews/old-1.webp");
+		assertThat(rows).extracting(StoreThumbnailRow::getStoreId).containsOnly(storeId);
+	}
+
+	@Test
 	@DisplayName("ID 목록 카드: 폐업 가게도 status 로 포함하고, 점수가 없으면 평점 null·리뷰 수 0이며, 없는 ID 는 빠진다")
 	void findCardsByIdsIncludesClosedStores() {
 		long open = store("카드열림");

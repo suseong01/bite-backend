@@ -20,7 +20,7 @@
 3. 기준일·지역·카테고리의 `rank_no <= limit` 행을 순위 오름차순으로 읽는다.
 4. 직전 기준일(기준일보다 작은 가장 최근 `ranking_date`)의 같은 조건 행을 읽어 가게별 직전 순위를 구한다.
 5. 항목마다 `rankChange = 직전 순위 − 오늘 순위`를 계산한다. 직전 목록에 없으면 `rankChange=null`, `isNew=true`. 직전 기준일 자체가 없으면 모든 항목이 `rankChange=null`, `isNew=false`.
-6. 가게별 storeCard(store, store_score, 대표 사진, badges)를 채운다.
+6. 가게별 storeCard(store, store_score, 대표 사진, badges)를 채우고, 최신 공개 리뷰 사진을 최대 5장(`thumbnailUrls`) 담는다. 동네 랭킹도 같다.
 7. 기준일의 RANKING 배치 완료 시각(`batch_job_history.finished_at`)을 `calculatedAt`으로 담아 반환한다.
 
 ## 동네 랭킹 흐름

@@ -141,7 +141,7 @@ class RankingListServiceTest {
 		assertThat(response.calculatedAt().toString()).isEqualTo("2026-12-22T02:31:12+09:00");
 		assertThat(response.region()).isEqualTo(new RankingListResponse.Region(1, "전국"));
 		assertThat(response.category()).isEqualTo(new RankingListResponse.Category(0, "전체"));
-		assertThat(response.items()).extracting(i -> i.store().storeId()).containsExactly(10L, 20L);
+		assertThat(response.items()).extracting(i -> i.store().card().storeId()).containsExactly(10L, 20L);
 	}
 
 	@Test
@@ -205,7 +205,7 @@ class RankingListServiceTest {
 
 		RankingListResponse response = service.list(null, null, null);
 
-		assertThat(response.items().get(1).store().status()).isEqualTo(StoreStatus.CLOSED);
+		assertThat(response.items().get(1).store().card().status()).isEqualTo(StoreStatus.CLOSED);
 		verify(storeFacade, times(1)).findCards(anyList());
 	}
 
@@ -217,7 +217,7 @@ class RankingListServiceTest {
 		List<RankingListResponse.Item> items = service.list(null, null, null).items();
 
 		assertThat(items).hasSize(1);
-		assertThat(items.get(0).store().storeId()).isEqualTo(20L);
+		assertThat(items.get(0).store().card().storeId()).isEqualTo(20L);
 	}
 
 	@Test
@@ -231,12 +231,37 @@ class RankingListServiceTest {
 		RankingListResponse response = service.listByArea(15, "홍대", null, null);
 
 		assertThat(response.items()).extracting(RankingListResponse.Item::rank).containsExactly(1, 2);
-		assertThat(response.items()).extracting(item -> item.store().storeId()).containsExactly(20L, 10L);
+		assertThat(response.items()).extracting(item -> item.store().card().storeId()).containsExactly(20L, 10L);
 		assertThat(response.items()).allSatisfy(item -> {
 			assertThat(item.rankChange()).isNull();
 			assertThat(item.isNew()).isFalse();
 		});
 		verify(mapper, never()).findPreviousRankingDate(TODAY);
+	}
+
+	@Test
+	@DisplayName("가게마다 사진을 최대 5장 담고, 사진이 없는 가게는 빈 목록이다")
+	void photos() {
+		stub(TODAY, null, List.of(rank(1, 10), rank(2, 20)), List.of(), 10, 20);
+		when(storeFacade.findPhotoUrls(List.of(10L, 20L), 5)).thenReturn(Map.of(10L, List.of("a", "b")));
+
+		List<RankingListResponse.Item> items = service.list(null, null, null).items();
+
+		assertThat(items.get(0).store().thumbnailUrls()).containsExactly("a", "b");
+		assertThat(items.get(1).store().thumbnailUrls()).isEmpty();
+	}
+
+	@Test
+	@DisplayName("동네 랭킹에도 사진 목록을 담는다")
+	void areaRankingPhotos() {
+		when(mapper.findLatestRankingDate()).thenReturn(TODAY);
+		when(areaService.findStoreIds(15, "홍대", 0, 10)).thenReturn(List.of(10L));
+		when(storeFacade.findCards(List.of(10L))).thenReturn(Map.of(10L, card(10, StoreStatus.OPEN)));
+		when(storeFacade.findPhotoUrls(List.of(10L), 5)).thenReturn(Map.of(10L, List.of("a")));
+
+		RankingListResponse response = service.listByArea(15, "홍대", null, null);
+
+		assertThat(response.items().get(0).store().thumbnailUrls()).containsExactly("a");
 	}
 
 	@Test

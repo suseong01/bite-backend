@@ -59,6 +59,20 @@ public class StoreCardService {
 		return byId;
 	}
 
+	/**
+	 * 가게별 최신 공개 사진 URL 최대 limit 장. 사진이 없는 가게는 결과에 없다. FUNC-RANKING-003
+	 *
+	 * @param storeIds 가게 ID 목록. 비어 있으면 쿼리 없이 빈 맵
+	 */
+	public Map<Long, List<String>> findPhotoUrls(List<Long> storeIds, int limit) {
+		if (storeIds.isEmpty()) {
+			return Map.of();
+		}
+		return storeListMapper.findPhotoKeys(storeIds, limit).stream()
+			.collect(Collectors.groupingBy(StoreThumbnailRow::getStoreId,
+				Collectors.mapping(row -> storageFacade.toUrl(row.getImageKey()), Collectors.toList())));
+	}
+
 	private StoreCardResponse toCard(StoreCardRow row, Map<Long, String> thumbnails, StoreBadgesResponse badges) {
 		String thumbnailKey = thumbnails.get(row.getStoreId());
 		return new StoreCardResponse(

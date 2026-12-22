@@ -146,6 +146,28 @@
         WHERE t.rn = 1
     </select>
 
+    <!-- FUNC-RANKING-003: 가게별 최신 공개 사진 최대 limit 장. 조건·정렬은 findThumbnails 와 같다. -->
+    <select id="findPhotoKeys" resultType="StoreThumbnailRow">
+        SELECT t.store_id, t.image_key
+        FROM (
+            SELECT r.store_id,
+                   p.image_key,
+                   ROW_NUMBER() OVER (PARTITION BY r.store_id
+                                      ORDER BY r.created_at DESC, r.id DESC, p.sort_order ASC, p.id ASC) AS rn
+            FROM review r
+            JOIN review_photo p ON p.review_id = r.id
+            JOIN member m ON m.id = r.member_id
+            WHERE r.status = 'VISIBLE'
+              AND m.status = 'ACTIVE'
+              AND r.store_id IN
+            <foreach collection="storeIds" item="storeId" open="(" separator="," close=")">
+                #{storeId}
+            </foreach>
+        ) t
+        WHERE t.rn &lt;= #{limit}
+        ORDER BY t.store_id, t.rn
+    </select>
+
     <!--
       FUNC-STORE-004: 최신 REALTIME 랭킹일의 가게별 가장 좋은 순위 1개.
       동순위면 범위가 넓은 쪽(전국 > 시도 > 구, 전체 > 분야). category_id 0 은 "전체"(FK 없음)라 LEFT JOIN.
