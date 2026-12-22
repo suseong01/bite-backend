@@ -17,6 +17,7 @@ import com.suseong01.bite.domain.auth.dto.AuthTokenResult;
 import com.suseong01.bite.domain.auth.exception.AuthErrorCode;
 import com.suseong01.bite.domain.auth.mapper.AuthMemberMapper;
 import com.suseong01.bite.domain.auth.mapper.AuthRefreshTokenMapper;
+import com.suseong01.bite.domain.common.facade.CommonStorageFacade;
 import com.suseong01.bite.global.exception.BusinessException;
 import com.suseong01.bite.global.exception.GlobalErrorCode;
 import com.suseong01.bite.global.security.JwtProperties;
@@ -43,6 +44,7 @@ public class AuthTokenService {
 	private final JwtTokenProvider jwtTokenProvider;
 	private final JwtProperties jwtProperties;
 	private final MemberSanctionChecker memberSanctionChecker;
+	private final CommonStorageFacade storageFacade;
 	private final SecureRandom secureRandom = new SecureRandom();
 
 	/**
@@ -150,8 +152,8 @@ public class AuthTokenService {
 		return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
 	}
 
-	// TODO: 저장소 주소 설정이 정해지면 global 유틸로 key 를 URL 로 바꾼다. 지금은 key 를 그대로 둔다.
+	/** 사진이 없으면 null. */
 	private String toProfileImageUrl(String profileImageKey) {
-		return profileImageKey;
+		return profileImageKey == null ? null : storageFacade.toUrl(profileImageKey);
 	}
 }

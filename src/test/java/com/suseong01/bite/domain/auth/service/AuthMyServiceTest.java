@@ -3,16 +3,23 @@ package com.suseong01.bite.domain.auth.service;
 import static com.suseong01.bite.domain.auth.AuthMyTestFixtures.*;
 import static com.suseong01.bite.domain.auth.AuthTestFixtures.*;
 import static org.assertj.core.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
+import com.suseong01.bite.domain.common.facade.CommonStorageFacade;
 import com.suseong01.bite.domain.auth.dto.AuthMyNicknameResponse;
 import com.suseong01.bite.domain.auth.dto.AuthMyProfileResponse;
 import com.suseong01.bite.domain.auth.exception.AuthErrorCode;
@@ -35,13 +42,44 @@ class AuthMyServiceTest {
 	private final PasswordEncoder passwordEncoder = new BCryptPasswordEncoder(4);
 	private final AuthReauthTokenProvider reauthProvider = new AuthReauthTokenProvider(jwtProperties());
 
+	private final CommonStorageFacade storageFacade = mock(CommonStorageFacade.class);
+
 	private AuthMyService service;
 	private FakeMember me;
 
 	@BeforeEach
 	void setUp() {
 		me = myMapper.put(new FakeMember(ID, "bite@example.com", "라멘러버", passwordEncoder.encode(PASSWORD)));
-		service = new AuthMyService(myMapper, refreshMapper, passwordEncoder, reauthProvider);
+		service = new AuthMyService(myMapper, refreshMapper, passwordEncoder, reauthProvider, storageFacade);
+		// 탈퇴는 커밋 후 작업을 등록하므로 트랜잭션 동기화를 켜 둔다.
+		TransactionSynchronizationManager.initSynchronization();
+	}
+
+	@AfterEach
+	void tearDown() {
+		TransactionSynchronizationManager.clearSynchronization();
+	}
+
+	@Test
+	@DisplayName("FUNC-AUTH-013: 프로필 사진은 키가 아니라 전체 URL 로 준다")
+	void profileImageIsFullUrl() {
+		me.profileImageKey = "profiles/7/a.jpg";
+		when(storageFacade.toUrl("profiles/7/a.jpg")).thenReturn("https://cdn.bite.example/profiles/7/a.jpg");
+
+		assertThat(service.getProfile(ID).profileImageUrl())
+			.isEqualTo("https://cdn.bite.example/profiles/7/a.jpg");
+	}
+
+	@Test
+	@DisplayName("FUNC-AUTH-013: 탈퇴하면 커밋 뒤에 프로필 사진을 지운다")
+	void withdrawDeletesProfileImageAfterCommit() {
+		me.profileImageKey = "profiles/7/a.jpg";
+
+		service.withdraw(ID, PASSWORD, null);
+
+		verify(storageFacade, never()).deleteQuietly(any());
+		TransactionSynchronizationManager.getSynchronizations().forEach(TransactionSynchronization::afterCommit);
+		verify(storageFacade).deleteQuietly(List.of("profiles/7/a.jpg"));
 	}
 
 	private void assertError(ThrowingCallable call, ErrorCode expected) {

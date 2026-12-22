@@ -22,6 +22,7 @@ import org.springframework.security.web.method.annotation.AuthenticationPrincipa
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
+import com.suseong01.bite.domain.common.facade.CommonStorageFacade;
 import com.suseong01.bite.domain.auth.service.AuthMyService;
 import com.suseong01.bite.domain.auth.service.AuthReauthTokenProvider;
 import com.suseong01.bite.global.exception.GlobalExceptionHandler;
@@ -43,7 +44,7 @@ class AuthMyControllerTest {
 		FakeAuthMyMapper myMapper = new FakeAuthMyMapper();
 		myMapper.put(new FakeMember(7L, "bite@example.com", "라멘러버", passwordEncoder.encode("bite1234")));
 		AuthMyService service = new AuthMyService(myMapper, new FakeAuthRefreshTokenMapper(), passwordEncoder,
-			reauthProvider);
+			reauthProvider, org.mockito.Mockito.mock(CommonStorageFacade.class));
 
 		SecurityContextHolder.getContext()
 			.setAuthentication(new UsernamePasswordAuthenticationToken(new LoginMember(7L, "USER"), null, List.of()));

@@ -15,6 +15,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
+import com.suseong01.bite.domain.common.facade.CommonStorageFacade;
 import com.suseong01.bite.domain.auth.service.AuthTokenService;
 import com.suseong01.bite.global.exception.GlobalExceptionHandler;
 import com.suseong01.bite.global.security.JwtProperties;
@@ -39,7 +40,8 @@ class AuthTokenControllerTest {
 		memberMapper.put(member(7L, "bite@example.com", passwordEncoder.encode("bite1234"), "ACTIVE"));
 		JwtProperties jwtProperties = jwtProperties();
 		AuthTokenService service = new AuthTokenService(memberMapper, new FakeAuthRefreshTokenMapper(), passwordEncoder,
-			new JwtTokenProvider(jwtProperties), jwtProperties, memberId -> false);
+			new JwtTokenProvider(jwtProperties), jwtProperties, memberId -> false,
+			org.mockito.Mockito.mock(CommonStorageFacade.class));
 
 		mockMvc = MockMvcBuilders.standaloneSetup(
 				new AuthTokenController(service, new AuthRefreshCookieFactory(jwtProperties, true)))

@@ -42,6 +42,12 @@ public interface AuthMyMapper {
 	 */
 	int withdrawMember(@Param("memberId") Long memberId);
 
+	/** FUNC-AUTH-013: 프로필 사진 키를 읽고 행을 잠근다. 사진이 없거나 ACTIVE 회원이 아니면 빈 값. */
+	Optional<String> findProfileImageKeyForUpdate(@Param("memberId") Long memberId);
+
+	/** FUNC-AUTH-013: ACTIVE 회원의 프로필 사진 키를 바꾼다(null 이면 삭제). 0이면 탈퇴했거나 없는 회원이다. */
+	int updateProfileImageKey(@Param("memberId") Long memberId, @Param("profileImageKey") String profileImageKey);
+
 	/** FUNC-AUTH-011: 구글 연결 행을 지운다(같은 구글 계정으로 다시 가입할 수 있게). */
 	int deleteSocialAccountsByMemberId(@Param("memberId") Long memberId);
 

@@ -71,6 +71,7 @@ Content-Type: image/jpeg
 - `FILE_TOO_LARGE`: 10MB 초과
 - `UNSUPPORTED_FILE_TYPE`: jpg, png, webp가 아님
 - `EXTERNAL_API_ERROR`: S3 업로드 실패 (DB는 바꾸지 않음)
+- `MEMBER_NOT_FOUND`: 없거나 탈퇴한 회원
 
 ## 비고
 - 처리 순서: ① 파일 검증 → ② EXIF 제거 → ③ 새 키 `profiles/{memberId}/{uuid}.{ext}`로 S3 업로드 → ④ `member.profile_image_key` 갱신 커밋 → ⑤ 예전 키의 S3 객체 삭제.

@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 
+import com.suseong01.bite.domain.common.facade.CommonStorageFacade;
 import com.suseong01.bite.domain.auth.AuthGoogleTestFixtures.FakeAuthSocialAccountMapper.SavedLink;
 import com.suseong01.bite.domain.auth.dto.AuthGoogleProfile;
 import com.suseong01.bite.domain.auth.dto.AuthMemberRow;
@@ -39,7 +40,8 @@ class AuthGoogleLoginServiceTest {
 	private final Set<Long> sanctionedMembers = new HashSet<>();
 	private final JwtProperties jwtProperties = jwtProperties();
 	private final AuthTokenService tokenService = new AuthTokenService(new FakeAuthMemberMapper(), refreshMapper,
-		new BCryptPasswordEncoder(4), new JwtTokenProvider(jwtProperties), jwtProperties, sanctionedMembers::contains);
+		new BCryptPasswordEncoder(4), new JwtTokenProvider(jwtProperties), jwtProperties, sanctionedMembers::contains,
+		org.mockito.Mockito.mock(CommonStorageFacade.class));
 	private final AuthGoogleAccountService accountService = new AuthGoogleAccountService(memberMapper, socialMapper);
 
 	private void assertError(ThrowingCallable call, ErrorCode expected) {
