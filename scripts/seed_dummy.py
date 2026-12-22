@@ -20,8 +20,11 @@
 
 계산 결과(reviewer_stat·reviewer_expertise·review_weight·store_score)는 `snapshot` 으로 `db/seed_dummy/` 에 저장하며
 (저장소에 포함), 같은 `--scale`·`--seed` 로 `seed` 할 때 리뷰와 함께 자동으로 적재된다(배치를 돌리지 않아도 점수가 보인다).
-적재 전에 시드 리뷰의 (순번, 가게, 별점) 지문이 저장 당시와 같은지 확인하고, 다르면(가게 데이터가 다른 DB 등) 건너뛴다.
+스냅샷에는 "리뷰가 몰리는 가게" id 목록(hot_stores)도 함께 저장한다. `seed` 는 스냅샷이 있으면 가게 테이블 상태(지오코딩 등)와
+상관없이 그 목록으로 리뷰를 만들어, 팀원 DB 마다 같은 리뷰와 같은 점수가 들어가게 한다(목록의 가게가 DB 에 없으면 경고하고 기존 선정 방식).
+적재 전에 시드 리뷰의 (순번, 가게, 별점) 지문이 저장 당시와 같은지 확인하고, 다르면 건너뛴다.
 스냅샷은 저장할 때의 리뷰에 맞춰 계산된 값이라 리뷰 생성 규칙이나 점수 계산식이 바뀌면 다시 저장해야 한다.
+`snapshot` 은 먼저 같은 `--scale`·`--seed` 로 `seed` 를 실행해 둔 상태에서만 쓸 수 있다(그때 쓴 가게 목록을 가져온다).
 
 같은 `--seed` 와 같은 `--anchor-date` 면 같은 데이터가 나온다(기본 anchor 는 오늘이라 날짜는 매일 달라진다).
 """
@@ -57,7 +60,8 @@ SCORE_TABLES = [
 ]
 SCORE_SCOPE = {"reviewer_stat": "member_id", "reviewer_expertise": "member_id", "review_weight": "review_id",
                "store_score": "store_id"}  # 시드 범위를 고르는 조건 종류
-SNAPSHOT_HEADER = "-- seed_dummy scores v1"
+SNAPSHOT_HEADER = "-- seed_dummy scores v2"
+HOT_STORES_PREFIX = "-- hot_stores="  # 리뷰가 몰리는 가게 id 목록을 적는 주석 줄(생성 SQL 첫 줄, 스냅샷 둘째 줄)
 
 # ---------------------------------------------------------------------------
 # 규모·유형 설정
@@ -593,6 +597,47 @@ def load_hot_stores(db: Db, quotas: Dict[int, int], seed: int) -> List[Store]:
     return [Store(int(r[0]), int(r[1]), int(r[2]), int(r[3])) for r in rows]
 
 
+def load_stores_by_ids(db: Db, ids: Sequence[int]) -> List[Store]:
+    """주어진 id 의 가게를 (시도, 카테고리 포함) 읽는다. DB 에 없는 id 는 결과에서 빠진다."""
+    if not ids:
+        return []
+    rows = db.rows(
+        "SELECT s.id, s.region_id, r.parent_id, s.category_id FROM store s JOIN region r ON r.id = s.region_id "
+        f"WHERE s.id IN ({', '.join(str(int(i)) for i in ids)})"
+    )
+    return [Store(int(r[0]), int(r[1]), int(r[2]), int(r[3])) for r in rows]
+
+
+def format_hot_stores_line(ids: Iterable[int]) -> str:
+    """리뷰가 몰리는 가게 id 목록을 한 줄 주석으로 만든다(id 오름차순)."""
+    return HOT_STORES_PREFIX + ",".join(str(i) for i in sorted(ids))
+
+
+def parse_hot_stores_line(line: str) -> Optional[List[int]]:
+    """`format_hot_stores_line` 의 역. 형식이 아니거나 비어 있거나 숫자가 아닌 값이 있으면 None."""
+    line = line.strip()
+    if not line.startswith(HOT_STORES_PREFIX):
+        return None
+    body = line[len(HOT_STORES_PREFIX):]
+    try:
+        ids = [int(x) for x in body.split(",")] if body else []
+    except ValueError:
+        return None
+    return ids or None
+
+
+def read_hot_stores(path: Path, max_lines: int = 5) -> Optional[List[int]]:
+    """파일 앞쪽 몇 줄에서 hot_stores 주석을 찾는다(큰 SQL 파일을 통째로 읽지 않는다). 파일이 없거나 줄이 없으면 None."""
+    if not path.exists():
+        return None
+    with open(path, encoding="utf-8") as fh:
+        for _, line in zip(range(max_lines), fh):
+            ids = parse_hot_stores_line(line)
+            if ids:
+                return ids
+    return None
+
+
 # ---------------------------------------------------------------------------
 # 명령
 # ---------------------------------------------------------------------------
@@ -653,10 +698,15 @@ def cmd_snapshot(args: argparse.Namespace) -> None:
     members = int(db.scalar(f"SELECT COUNT(*) FROM member WHERE email LIKE '{EMAIL_PATTERN}'") or 0)
     if not members:
         sys.exit("[중단] 시드 회원이 없습니다. 먼저 `seed` 를 실행하세요.")
+    hot_ids = read_hot_stores(OUT_DIR / f"seed_{args.scale}_{args.seed}.sql")
+    if not hot_ids:
+        sys.exit(f"[중단] 이 시드가 쓴 가게 목록을 찾지 못했습니다({OUT_DIR}/seed_{args.scale}_{args.seed}.sql). "
+                 f"같은 --scale·--seed 로 `reset` 후 `seed` 를 먼저 실행하세요.")
     mbase, rbase, reviews, fp = review_fingerprint(db)
     bases = {"m": mbase, "r": rbase}
     scope = _seed_scope(db)
-    lines = [f"{SNAPSHOT_HEADER} members={members} reviews={reviews} fp={fp}", "SET NAMES utf8mb4;", "START TRANSACTION;"]
+    lines = [f"{SNAPSHOT_HEADER} members={members} reviews={reviews} fp={fp}", format_hot_stores_line(hot_ids),
+             "SET NAMES utf8mb4;", "START TRANSACTION;"]
     counts: Dict[str, int] = {}
     for table, id_kinds in SCORE_TABLES:
         cols = [r[0] for r in db.rows(
@@ -698,10 +748,22 @@ def cmd_seed(args: argparse.Namespace) -> None:
     if existing:
         sys.exit(f"[중단] 이미 시드 회원이 {existing}명 있습니다. 먼저 `reset` 을 실행하세요.")
 
-    regions = load_regions(db)
-    quotas = compute_quotas(regions, scale.hot_stores)
-    stores = load_hot_stores(db, quotas, args.seed)
-    print(f"리뷰가 몰릴 가게 {len(stores)}곳 선정 (목표 {scale.hot_stores}, 지역 {len(quotas)}곳)")
+    snap = snapshot_path(args.scale, args.seed)
+    stores: List[Store] = []
+    fixed_ids = read_hot_stores(snap)
+    if fixed_ids:
+        stores = load_stores_by_ids(db, fixed_ids)
+        if len(stores) == len(fixed_ids):
+            print(f"스냅샷({snap.name})에 고정된 가게 {len(stores)}곳으로 리뷰를 만듭니다")
+        else:
+            print(f"[경고] 스냅샷의 가게 {len(fixed_ids)}곳 중 {len(fixed_ids) - len(stores)}곳이 DB 에 없어 "
+                  "가게를 새로 선정합니다. 점수 스냅샷은 맞지 않아 적재되지 않을 수 있습니다.")
+            stores = []
+    if not stores:
+        regions = load_regions(db)
+        quotas = compute_quotas(regions, scale.hot_stores)
+        stores = load_hot_stores(db, quotas, args.seed)
+        print(f"리뷰가 몰릴 가게 {len(stores)}곳 선정 (목표 {scale.hot_stores}, 지역 {len(quotas)}곳)")
 
     id_base = {
         "member": int(db.scalar("SELECT COALESCE(MAX(id), 0) + 1 FROM member")),
@@ -714,14 +776,13 @@ def cmd_seed(args: argparse.Namespace) -> None:
 
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     path = OUT_DIR / f"seed_{args.scale}_{args.seed}.sql"
-    path.write_text(to_sql(data), encoding="utf-8")
+    path.write_text(format_hot_stores_line(st.id for st in stores) + "\n" + to_sql(data), encoding="utf-8")
     print(f"SQL 파일: {path} ({path.stat().st_size // 1024:,} KB)")
     if args.dry_run:
         print("--dry-run 이라 DB 에는 넣지 않았습니다.")
         return
     db.execute_file(path)
     print("리뷰 적재 완료.")
-    snap = snapshot_path(args.scale, args.seed)
     if snap.exists():
         if load_snapshot(db, snap):
             print(f"계산 결과 적재 완료 ({snap.name}).")
