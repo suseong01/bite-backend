@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.suseong01.bite.domain.award.mapper.AwardMapper">
+
+    <select id="findLatestRankingDate" resultType="java.time.LocalDate">
+        SELECT MAX(ranking_date) FROM ranking WHERE ranking_type = 'REALTIME'
+    </select>
+
+    <select id="existsByYear" resultType="boolean">
+        SELECT EXISTS (SELECT 1 FROM bite100_award WHERE award_year = #{year})
+    </select>
+
+    <!-- FUNC-AWARD-001: 직전 연도에 같은 지역·분야·가게가 있으면 연속 선정 횟수를 이어 간다. ranking·store 는 읽기 전용 -->
+    <insert id="insertSelections">
+        INSERT INTO bite100_award (award_year, region_id, category_id, store_id, consecutive_years, selected_at)
+        SELECT #{year},
+               r.region_id,
+               r.category_id,
+               r.store_id,
+               COALESCE(prev.consecutive_years, 0) + 1,
+               #{selectedAt}
+        FROM ranking r
+        JOIN store s ON s.id = r.store_id AND s.status &lt;&gt; 'CLOSED'
+        LEFT JOIN bite100_award prev ON prev.award_year = #{year} - 1
+                                    AND prev.region_id = r.region_id
+                                    AND prev.category_id = r.category_id
+                                    AND prev.store_id = r.store_id
+        WHERE r.ranking_type = 'REALTIME'
+          AND r.ranking_date = #{rankingDate}
+          AND r.rank_no &lt;= 100
+    </insert>
+
+    <select id="findYears" resultType="java.lang.Integer">
+        SELECT DISTINCT award_year FROM bite100_award ORDER BY award_year DESC
+    </select>
+
+    <!-- FUNC-AWARD-002: 지역(전국 > 시도 > 시군구) → 분야(전체 > 카테고리 sort_order) 순 -->
+    <select id="findGroups" resultType="AwardGroupRow">
+        SELECT b.region_id,
+               rg.name AS region_name,
+               b.category_id,
+               COALESCE(c.name, '전체') AS category_name,
+               COUNT(b.id) AS store_count
+        FROM bite100_award b
+        JOIN region rg ON rg.id = b.region_id
+        LEFT JOIN category c ON c.id = b.category_id
+        WHERE b.award_year = #{year}
+        <if test="regionId != null">
+            AND b.region_id = #{regionId}
+        </if>
+        <if test="categoryId != null">
+            AND b.category_id = #{categoryId}
+        </if>
+        GROUP BY b.region_id, rg.name, rg.level, rg.sort_order, b.category_id, c.name, c.sort_order
+        ORDER BY CASE rg.level WHEN 'COUNTRY' THEN 0 WHEN 'SIDO' THEN 1 ELSE 2 END,
+                 rg.sort_order,
+                 b.region_id,
+                 (b.category_id &lt;&gt; 0),
+                 c.sort_order,
+                 b.category_id
+    </select>
+
+    <sql id="selectionFilter">
+        FROM bite100_award b
+        JOIN store s ON s.id = b.store_id
+        WHERE b.award_year = #{year}
+          AND b.region_id = #{regionId}
+          AND b.category_id = #{categoryId}
+    </sql>
+
+    <select id="findSelections" resultType="AwardSelectionRow">
+        SELECT b.store_id, b.consecutive_years, b.selected_at
+        <include refid="selectionFilter"/>
+        ORDER BY s.name ASC, s.id DESC
+        LIMIT #{size} OFFSET #{offset}
+    </select>
+
+    <select id="countSelections" resultType="long">
+        SELECT COUNT(*)
+        <include refid="selectionFilter"/>
+    </select>
+
+</mapper>

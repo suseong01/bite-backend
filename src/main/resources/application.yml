@@ -120,3 +120,7 @@ bite-backend:
       window-days: 3
       free-count: 2
       decay: 0.25
+
+# BITE 100 선정일(FUNC-AWARD-001): 매년 1월 2일 04:00 KST 에 직전 연도를 선정한다
+bite100:
+  schedule: "0 0 4 2 1 *"

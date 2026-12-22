@@ -481,6 +481,20 @@ class StoreListMapperTest {
 	}
 
 	@Test
+	@DisplayName("BITE 100 배지의 분야는 카테고리 ID 와 관계없이 전체 → 기본 → 특화 순이다") // AC-AWARD-003-03
+	void bite100BadgesOrderByCategoryKind() {
+		long storeId = store("분야순서가게");
+		int laterBaseId = (int) insertAndGetId("INSERT INTO category (name, kind) VALUES ('목록테스트분야3', 'BASE')");
+		insertBite100(storeId, 2026, sidoId, specialtyId, 1);
+		insertBite100(storeId, 2026, sidoId, laterBaseId, 1);
+		insertBite100(storeId, 2026, sidoId, 0, 1);
+
+		assertThat(mapper.findBite100Badges(List.of(storeId)))
+			.extracting(StoreBite100BadgeRow::getCategoryName)
+			.containsExactly("전체", "목록테스트분야3", "목록테스트특화");
+	}
+
+	@Test
 	@DisplayName("지난 연도에만 선정된 가게는 BITE 100 배지가 없다") // FUNC-AWARD-003
 	void bite100BadgesExcludePastYearOnly() {
 		long pastOnly = store("지난선정가게");
