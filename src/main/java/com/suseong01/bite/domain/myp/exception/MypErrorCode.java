@@ -15,6 +15,9 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public enum MypErrorCode implements ErrorCode {
 
+	// FUNC-MYP-001
+	WISH_ALREADY_EXISTS(HttpStatus.CONFLICT, "이미 저장한 가게입니다."),
+	// FUNC-MYP-002
 	WISH_NOT_FOUND(HttpStatus.NOT_FOUND, "저장한 가게를 찾을 수 없습니다."),
 	// FUNC-MYP-012
 	WISH_LIST_NOT_FOUND(HttpStatus.NOT_FOUND, "저장 목록을 찾을 수 없습니다."),

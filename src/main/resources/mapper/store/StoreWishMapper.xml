@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.suseong01.bite.domain.store.mapper.StoreWishMapper">
+
+    <!-- FUNC-MYP-001: UNIQUE(member_id, store_id) 위반은 서비스가 잡는다 -->
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO wish (member_id, store_id, reason)
+        VALUES (#{memberId}, #{storeId}, #{reason})
+    </insert>
+
+    <select id="findByIdAndMember" resultType="StoreWishRow">
+        SELECT id AS wish_id, store_id, reason, created_at
+        FROM wish
+        WHERE id = #{wishId}
+          AND member_id = #{memberId}
+    </select>
+
+    <!-- 본인 저장 + 기본 카테고리 필터. 조인 별칭은 w(wish), s(store) -->
+    <sql id="mineFilter">
+        WHERE w.member_id = #{memberId}
+        <if test="categoryId != null">
+            AND s.category_id = #{categoryId}
+        </if>
+    </sql>
+
+    <!--
+      FUNC-MYP-003: 저장 목록 한 페이지. 카드 본문은 StoreCardService 가 가게 ID 로 붙인다.
+      정렬은 enum 으로만 분기하고 ${} 를 쓰지 않는다. 평점 null 은 방향과 관계없이 맨 뒤, 같으면 wishId 내림차순.
+    -->
+    <select id="findPage" resultType="StoreWishRow">
+        SELECT w.id AS wish_id, w.store_id, w.reason, w.created_at
+        FROM wish w
+        JOIN store s ON s.id = w.store_id
+        LEFT JOIN store_score ss ON ss.store_id = s.id
+        <include refid="mineFilter"/>
+        ORDER BY
+        <choose>
+            <when test="sortField.name() == 'WEIGHTED_SCORE' and sortDirection.name() == 'ASC'">
+                (ss.weighted_score IS NULL), ss.weighted_score ASC
+            </when>
+            <when test="sortField.name() == 'WEIGHTED_SCORE'">
+                (ss.weighted_score IS NULL), ss.weighted_score DESC
+            </when>
+            <when test="sortDirection.name() == 'ASC'">w.created_at ASC</when>
+            <otherwise>w.created_at DESC</otherwise>
+        </choose>
+        , w.id DESC
+        LIMIT #{size} OFFSET #{offset}
+    </select>
+
+    <select id="count" resultType="long">
+        SELECT COUNT(*)
+        FROM wish w
+        JOIN store s ON s.id = w.store_id
+        <include refid="mineFilter"/>
+    </select>
+
+    <update id="updateReason">
+        UPDATE wish
+        SET reason = #{reason}
+        WHERE id = #{wishId}
+          AND member_id = #{memberId}
+    </update>
+
+    <!-- FUNC-MYP-002: wish_list_item 은 FK CASCADE 로 함께 지워진다 -->
+    <delete id="delete">
+        DELETE FROM wish
+        WHERE id = #{wishId}
+          AND member_id = #{memberId}
+    </delete>
+
+    <!-- FUNC-MYP-004: 폐업 가게도 포함한다 -->
+    <select id="findPins" resultType="StoreWishPinRow">
+        SELECT w.id AS wish_id,
+               s.id AS store_id,
+               s.name,
+               s.lat,
+               s.lng,
+               s.category_id,
+               s.status,
+               w.reason
+        FROM wish w
+        JOIN store s ON s.id = w.store_id
+        <include refid="mineFilter"/>
+          AND s.geocode_status = 'OK'
+          AND s.lat IS NOT NULL
+          AND s.lng IS NOT NULL
+        ORDER BY w.created_at DESC, w.id DESC
+    </select>
+
+    <select id="countWithoutCoordinates" resultType="long">
+        SELECT COUNT(*)
+        FROM wish w
+        JOIN store s ON s.id = w.store_id
+        <include refid="mineFilter"/>
+          AND (s.geocode_status != 'OK' OR s.lat IS NULL OR s.lng IS NULL)
+    </select>
+
+</mapper>

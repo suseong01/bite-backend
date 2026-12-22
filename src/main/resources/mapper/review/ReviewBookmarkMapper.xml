@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.suseong01.bite.domain.review.mapper.ReviewBookmarkMapper">
+
+    <select id="existsBookmarkable" resultType="boolean">
+        SELECT EXISTS (
+            SELECT 1
+            FROM review r
+            JOIN member m ON m.id = r.member_id
+            WHERE r.id = #{reviewId}
+              AND r.status = 'VISIBLE'
+              AND m.status = 'ACTIVE'
+        )
+    </select>
+
+    <!-- FUNC-MYP-005: 멱등 등록. INSERT IGNORE 는 FK 오류까지 삼켜 쓰지 않는다 -->
+    <insert id="insert">
+        INSERT INTO review_bookmark (member_id, review_id)
+        VALUES (#{memberId}, #{reviewId})
+        ON DUPLICATE KEY UPDATE member_id = member_id
+    </insert>
+
+    <select id="findCreatedAt" resultType="java.time.LocalDateTime">
+        SELECT created_at
+        FROM review_bookmark
+        WHERE member_id = #{memberId}
+          AND review_id = #{reviewId}
+    </select>
+
+    <delete id="delete">
+        DELETE FROM review_bookmark
+        WHERE member_id = #{memberId}
+          AND review_id = #{reviewId}
+    </delete>
+
+    <sql id="visibleMine">
+        FROM review_bookmark b
+        JOIN review r ON r.id = b.review_id
+        JOIN member m ON m.id = r.member_id
+        JOIN store s ON s.id = r.store_id
+        WHERE b.member_id = #{memberId}
+          AND r.status = 'VISIBLE'
+          AND m.status = 'ACTIVE'
+    </sql>
+
+    <!-- FUNC-MYP-005: 컬럼은 다른 리뷰 목록의 reviewCard 와 같다 -->
+    <select id="findPage" resultType="ReviewBookmarkRow">
+        SELECT <include refid="com.suseong01.bite.domain.review.mapper.ReviewListMapper.cardColumns"/>,
+               b.created_at AS bookmarked_at
+        <include refid="visibleMine"/>
+        ORDER BY b.created_at DESC, r.id DESC
+        LIMIT #{size} OFFSET #{offset}
+    </select>
+
+    <select id="count" resultType="long">
+        SELECT COUNT(*)
+        <include refid="visibleMine"/>
+    </select>
+
+</mapper>
