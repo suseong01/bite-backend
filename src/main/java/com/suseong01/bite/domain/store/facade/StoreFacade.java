@@ -13,12 +13,17 @@ import com.suseong01.bite.domain.store.dto.StoreSpecialtyBackfillRequest;
 import com.suseong01.bite.domain.store.dto.StoreSpecialtyBackfillResult;
 import com.suseong01.bite.domain.store.dto.StoreSpecialtyCorrection;
 import com.suseong01.bite.domain.store.dto.StoreSyncResult;
+import com.suseong01.bite.domain.store.dto.StoreWishListItem;
+import com.suseong01.bite.domain.store.dto.StoreWishPins;
+import com.suseong01.bite.domain.store.dto.StoreWishRow;
 import com.suseong01.bite.domain.store.service.StoreCardService;
 import com.suseong01.bite.domain.store.service.StorePublicDataSyncService;
 import com.suseong01.bite.domain.store.service.StoreQueryService;
 import com.suseong01.bite.domain.store.service.StoreSpecialtyBackfillService;
 import com.suseong01.bite.domain.store.service.StoreSpecialtyCorrectionService;
 import com.suseong01.bite.domain.store.service.StoreSyncBaselineService;
+import com.suseong01.bite.domain.store.service.StoreWishService;
+import com.suseong01.bite.global.response.PageResponse;
 
 import lombok.RequiredArgsConstructor;
 
@@ -36,6 +41,7 @@ public class StoreFacade {
 	private final StoreCardService storeCardService;
 	private final StoreSpecialtyBackfillService storeSpecialtyBackfillService;
 	private final StoreSpecialtyCorrectionService storeSpecialtyCorrectionService;
+	private final StoreWishService storeWishService;
 
 	/**
 	 * 공공데이터 가게 변경분을 받아 {@code store}에 반영한다.
@@ -103,5 +109,31 @@ public class StoreFacade {
 	 */
 	public Map<Long, List<String>> findPhotoUrls(List<Long> storeIds, int limit) {
 		return storeCardService.findPhotoUrls(storeIds, limit);
+	}
+
+	/** 가고 싶은 곳 저장. 이미 저장했으면 비어 있다. FUNC-MYP-001 */
+	public Optional<StoreWishRow> createWish(Long memberId, Long storeId, String reason) {
+		return storeWishService.create(memberId, storeId, reason);
+	}
+
+	/** 내 저장 목록 한 페이지. FUNC-MYP-003 */
+	public PageResponse<StoreWishListItem> findWishPage(Long memberId, Integer categoryId, String sort, Integer page,
+		Integer size) {
+		return storeWishService.findPage(memberId, categoryId, sort, page, size);
+	}
+
+	/** 내 저장의 메모 수정. 없거나 남의 저장이면 비어 있다. FUNC-MYP-002 */
+	public Optional<StoreWishRow> updateWishReason(Long memberId, Long wishId, String reason) {
+		return storeWishService.updateReason(memberId, wishId, reason);
+	}
+
+	/** 내 저장 해제. 없거나 남의 저장이면 false. FUNC-MYP-002 */
+	public boolean deleteWish(Long memberId, Long wishId) {
+		return storeWishService.delete(memberId, wishId);
+	}
+
+	/** 내 저장 지도 핀. FUNC-MYP-004 */
+	public StoreWishPins findWishPins(Long memberId, Integer categoryId) {
+		return storeWishService.findPins(memberId, categoryId);
 	}
 }

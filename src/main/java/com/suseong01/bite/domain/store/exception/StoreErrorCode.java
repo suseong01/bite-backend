@@ -16,6 +16,8 @@ import lombok.RequiredArgsConstructor;
 public enum StoreErrorCode implements ErrorCode {
 
 	STORE_NOT_FOUND(HttpStatus.NOT_FOUND, "가게를 찾을 수 없습니다."),
+	// FUNC-MYP-001
+	STORE_CLOSED(HttpStatus.CONFLICT, "폐업한 가게입니다."),
 	HISTORY_NOT_FOUND(HttpStatus.NOT_FOUND, "검색 기록을 찾을 수 없습니다.");
 
 	private final HttpStatus status;
