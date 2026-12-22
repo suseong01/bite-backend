@@ -11,6 +11,7 @@ import com.suseong01.bite.domain.ranking.dto.RankingCandidateRow;
 import com.suseong01.bite.domain.ranking.dto.RankingInsertRow;
 import com.suseong01.bite.domain.ranking.dto.RankingKeywordCountRow;
 import com.suseong01.bite.domain.ranking.dto.RankingKeywordInsertRow;
+import com.suseong01.bite.domain.ranking.dto.RankingRankRow;
 import com.suseong01.bite.domain.ranking.dto.RankingTrendStoreRow;
 
 /**
@@ -48,5 +49,26 @@ public interface RankingMapper {
 	void deleteRankingsBefore(@Param("date") LocalDate date);
 
 	void deleteTrendKeywordsBefore(@Param("date") LocalDate date);
+
+	// ---------- 조회(FUNC-RANKING-003) ----------
+
+	/** REALTIME 랭킹의 가장 최근 기준일. 랭킹이 한 번도 없으면 null */
+	LocalDate findLatestRankingDate();
+
+	/** 기준일보다 앞선 가장 최근 REALTIME 기준일. 없으면 null */
+	LocalDate findPreviousRankingDate(@Param("date") LocalDate date);
+
+	/** 기준일·지역·카테고리의 REALTIME 순위를 limit 위까지 순위 오름차순으로 */
+	List<RankingRankRow> findRankings(@Param("date") LocalDate date, @Param("regionId") int regionId,
+		@Param("categoryId") int categoryId, @Param("limit") int limit);
+
+	/** 없는 지역이면 null */
+	String findRegionName(@Param("regionId") int regionId);
+
+	/** 카테고리(0 제외) 이름. 없으면 null */
+	String findCategoryName(@Param("categoryId") int categoryId);
+
+	/** 기준일에 시작한 RANKING 배치 중 성공한 것의 가장 늦은 완료 시각. 없으면 null */
+	LocalDateTime findRankingFinishedAt(@Param("date") LocalDate date);
 
 }

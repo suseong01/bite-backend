@@ -86,6 +86,32 @@
         LIMIT #{condition.size} OFFSET #{condition.offset}
     </select>
 
+    <!--
+      FUNC-RANKING-003: 가게 ID 목록의 카드 행. 랭킹은 기준일 이후 폐업한 가게를 그대로 보여 주므로 status 로 거르지 않는다.
+      카드 모양(이름 조인·점수)은 findPage 와 같다
+    -->
+    <select id="findCardsByIds" resultType="StoreCardRow">
+        SELECT s.id AS store_id,
+               s.name,
+               c.name AS category_name,
+               sc.name AS specialty_name,
+               <include refid="regionNameColumn"/> AS region_name,
+               s.road_address,
+               ss.weighted_score,
+               COALESCE(ss.review_count, 0) AS review_count,
+               s.status
+        FROM store s
+        JOIN category c ON c.id = s.category_id
+        LEFT JOIN category sc ON sc.id = s.specialty_category_id
+        JOIN region r ON r.id = s.region_id
+        LEFT JOIN region p ON p.id = r.parent_id
+        LEFT JOIN store_score ss ON ss.store_id = s.id
+        WHERE s.id IN
+        <foreach collection="storeIds" item="storeId" open="(" separator="," close=")">
+            #{storeId}
+        </foreach>
+    </select>
+
     <!-- FUNC-STORE-004: findPage 와 같은 조건. 이름 조인은 건수에 영향이 없어 뺀다 -->
     <select id="count" resultType="long">
         SELECT COUNT(*)

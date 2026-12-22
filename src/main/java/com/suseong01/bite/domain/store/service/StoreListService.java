@@ -2,17 +2,12 @@ package com.suseong01.bite.domain.store.service;
 
 import java.math.BigDecimal;
 import java.util.List;
-import java.util.Map;
-import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
 
-import com.suseong01.bite.domain.common.facade.CommonStorageFacade;
-import com.suseong01.bite.domain.store.dto.StoreBadgesResponse;
 import com.suseong01.bite.domain.store.dto.StoreCardResponse;
 import com.suseong01.bite.domain.store.dto.StoreCardRow;
 import com.suseong01.bite.domain.store.dto.StoreListCondition;
-import com.suseong01.bite.domain.store.dto.StoreThumbnailRow;
 import com.suseong01.bite.domain.store.mapper.StoreListMapper;
 import com.suseong01.bite.global.exception.BusinessException;
 import com.suseong01.bite.global.response.PageResponse;
@@ -32,8 +27,7 @@ public class StoreListService {
 	private final StoreListValidator validator;
 	private final StoreListMapper storeListMapper;
 	private final StoreSearchHistoryWriter searchHistoryWriter;
-	private final StoreBadgeService badgeService;
-	private final CommonStorageFacade storageFacade;
+	private final StoreCardService cardService;
 
 	/**
 	 * @param memberId 로그인 회원 ID. 비회원이면 null
@@ -48,20 +42,7 @@ public class StoreListService {
 		List<StoreCardRow> rows = storeListMapper.findPage(condition);
 		long totalCount = storeListMapper.count(condition);
 		saveRecentKeyword(memberId, condition);
-		if (rows.isEmpty()) {
-			// 빈 IN () 은 SQL 오류라 부가 정보 쿼리를 부르지 않는다
-			return PageResponse.of(List.of(), condition.page(), condition.size(), totalCount);
-		}
-
-		List<Long> storeIds = rows.stream().map(StoreCardRow::getStoreId).toList();
-		Map<Long, String> thumbnails = storeListMapper.findThumbnails(storeIds).stream()
-			.collect(Collectors.toMap(StoreThumbnailRow::getStoreId, StoreThumbnailRow::getImageKey, (a, b) -> a));
-		Map<Long, StoreBadgesResponse> badges = badgeService.findBadges(storeIds);
-
-		List<StoreCardResponse> items = rows.stream()
-			.map(row -> toCard(row, thumbnails, badges.get(row.getStoreId())))
-			.toList();
-		return PageResponse.of(items, condition.page(), condition.size(), totalCount);
+		return PageResponse.of(cardService.toCards(rows), condition.page(), condition.size(), totalCount);
 	}
 
 	/**
@@ -77,21 +58,5 @@ public class StoreListService {
 		} catch (RuntimeException e) {
 			log.warn("최근 검색어 저장에 실패했습니다. ({})", e.getClass().getSimpleName());
 		}
-	}
-
-	private StoreCardResponse toCard(StoreCardRow row, Map<Long, String> thumbnails, StoreBadgesResponse badges) {
-		String thumbnailKey = thumbnails.get(row.getStoreId());
-		return new StoreCardResponse(
-			row.getStoreId(),
-			row.getName(),
-			row.getCategoryName(),
-			row.getSpecialtyName(),
-			row.getRegionName(),
-			row.getRoadAddress(),
-			thumbnailKey == null ? null : storageFacade.toUrl(thumbnailKey),
-			row.getWeightedScore(),
-			row.getReviewCount(),
-			row.getStatus(),
-			badges);
 	}
 }

@@ -1,12 +1,16 @@
 package com.suseong01.bite.domain.store.facade;
 
 import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import org.springframework.stereotype.Component;
 
+import com.suseong01.bite.domain.store.dto.StoreCardResponse;
 import com.suseong01.bite.domain.store.dto.StoreLocation;
 import com.suseong01.bite.domain.store.dto.StoreSyncResult;
+import com.suseong01.bite.domain.store.service.StoreCardService;
 import com.suseong01.bite.domain.store.service.StorePublicDataSyncService;
 import com.suseong01.bite.domain.store.service.StoreQueryService;
 import com.suseong01.bite.domain.store.service.StoreSyncBaselineService;
@@ -14,8 +18,8 @@ import com.suseong01.bite.domain.store.service.StoreSyncBaselineService;
 import lombok.RequiredArgsConstructor;
 
 /**
- * 다른 도메인(admin 배치)이 쓰는 store 도메인의 공개 진입점.
- * 업무 규칙은 Service 에 있고 여기서는 전달만 한다. FUNC-STORE-001
+ * 다른 도메인(admin 배치, ranking 조회)이 쓰는 store 도메인의 공개 진입점.
+ * 업무 규칙은 Service 에 있고 여기서는 전달만 한다. FUNC-STORE-001, FUNC-RANKING-003
  */
 @Component
 @RequiredArgsConstructor
@@ -24,6 +28,7 @@ public class StoreFacade {
 	private final StorePublicDataSyncService storePublicDataSyncService;
 	private final StoreSyncBaselineService storeSyncBaselineService;
 	private final StoreQueryService storeQueryService;
+	private final StoreCardService storeCardService;
 
 	/**
 	 * 공공데이터 가게 변경분을 받아 {@code store}에 반영한다.
@@ -54,5 +59,15 @@ public class StoreFacade {
 	 */
 	public Optional<StoreLocation> findLocation(Long storeId) {
 		return storeQueryService.findLocation(storeId);
+	}
+
+	/**
+	 * 가게 ID 목록의 가게 카드(storeCard). 가게 목록과 같은 조립 코드를 쓴다. FUNC-RANKING-003
+	 * 폐업 가게도 {@code status=CLOSED} 로 포함하고, 없는 가게는 결과에서 빠진다. 가게 수와 관계없이 쿼리 수가 고정이다.
+	 *
+	 * @param storeIds 가게 ID 목록. 비어 있으면 빈 맵
+	 */
+	public Map<Long, StoreCardResponse> findCards(List<Long> storeIds) {
+		return storeCardService.findCards(storeIds);
 	}
 }

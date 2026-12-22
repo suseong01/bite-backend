@@ -28,6 +28,9 @@ public interface StoreListMapper {
 	 */
 	List<StoreCardRow> findPage(@Param("condition") StoreListCondition condition);
 
+	/** 가게 ID 목록의 카드 행. 목록과 달리 폐업 가게도 거르지 않는다. 없는 ID 는 행이 없다 */
+	List<StoreCardRow> findCardsByIds(@Param("storeIds") List<Long> storeIds);
+
 	/** {@link #findPage} 와 같은 조건의 전체 가게 수 */
 	long count(@Param("condition") StoreListCondition condition);
 

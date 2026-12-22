@@ -121,4 +121,43 @@
         DELETE FROM trend_keyword WHERE trend_date &lt; #{date}
     </delete>
 
+    <!-- FUNC-RANKING-003: 조회 전용. 요청 시점에 순위를 계산하지 않고 배치가 저장한 행만 읽는다 -->
+    <select id="findLatestRankingDate" resultType="java.time.LocalDate">
+        SELECT MAX(ranking_date) FROM ranking WHERE ranking_type = 'REALTIME'
+    </select>
+
+    <select id="findPreviousRankingDate" resultType="java.time.LocalDate">
+        SELECT MAX(ranking_date) FROM ranking WHERE ranking_type = 'REALTIME' AND ranking_date &lt; #{date}
+    </select>
+
+    <!-- ranking PK(ranking_type, ranking_date, region_id, category_id, rank_no) 범위 스캔 -->
+    <select id="findRankings" resultType="RankingRankRow">
+        SELECT rank_no, store_id
+        FROM ranking
+        WHERE ranking_type = 'REALTIME'
+          AND ranking_date = #{date}
+          AND region_id = #{regionId}
+          AND category_id = #{categoryId}
+          AND rank_no &lt;= #{limit}
+        ORDER BY rank_no
+    </select>
+
+    <select id="findRegionName" resultType="string">
+        SELECT name FROM region WHERE id = #{regionId}
+    </select>
+
+    <select id="findCategoryName" resultType="string">
+        SELECT name FROM category WHERE id = #{categoryId}
+    </select>
+
+    <!-- 기준일에 시작한 성공 이력의 가장 늦은 완료 시각(같은 날 다시 실행했으면 마지막 실행) -->
+    <select id="findRankingFinishedAt" resultType="java.time.LocalDateTime">
+        SELECT MAX(finished_at)
+        FROM batch_job_history
+        WHERE job_name = 'RANKING'
+          AND status = 'SUCCESS'
+          AND started_at &gt;= #{date}
+          AND started_at &lt; DATE_ADD(#{date}, INTERVAL 1 DAY)
+    </select>
+
 </mapper>
