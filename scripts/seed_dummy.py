@@ -12,19 +12,19 @@
 필요 패키지: 없음(Python 3.10+ 표준 라이브러리). docker 와 `bite-mysql` 컨테이너(schema.sql·seed_common.sql·가게 적재 완료)가 필요하다.
 항상 프로젝트 루트에서 실행한다.
 
-    python3 scripts/seed_dummy.py seed                    # medium(기본): 회원 2천, 리뷰 약 6만
+    python3 scripts/seed_dummy.py seed                    # (윈도우는 python3 대신 py -3) medium(기본): 회원 2천, 리뷰 약 6만
     python3 scripts/seed_dummy.py seed --scale small      # 빠른 확인
     python3 scripts/seed_dummy.py verify                  # 분포·랭킹 후보 수·배치 결과 요약
-    python3 scripts/seed_dummy.py snapshot                # 지금 DB 의 시드 계산 결과를 파일로 저장
+    python3 scripts/seed_dummy.py snapshot                # 지금 DB 의 시드 데이터 전체를 파일로 저장
     python3 scripts/seed_dummy.py reset                   # 시드 데이터만 삭제
 
-계산 결과(reviewer_stat·reviewer_expertise·review_weight·store_score)는 `snapshot` 으로 `db/seed_dummy/` 에 저장하며
-(저장소에 포함), 같은 `--scale`·`--seed` 로 `seed` 할 때 리뷰와 함께 자동으로 적재된다(배치를 돌리지 않아도 점수가 보인다).
-스냅샷에는 "리뷰가 몰리는 가게" id 목록(hot_stores)도 함께 저장한다. `seed` 는 스냅샷이 있으면 가게 테이블 상태(지오코딩 등)와
-상관없이 그 목록으로 리뷰를 만들어, 팀원 DB 마다 같은 리뷰와 같은 점수가 들어가게 한다(목록의 가게가 DB 에 없으면 경고하고 기존 선정 방식).
-적재 전에 시드 리뷰의 (순번, 가게, 별점) 지문이 저장 당시와 같은지 확인하고, 다르면 건너뛴다.
-스냅샷은 저장할 때의 리뷰에 맞춰 계산된 값이라 리뷰 생성 규칙이나 점수 계산식이 바뀌면 다시 저장해야 한다.
-`snapshot` 은 먼저 같은 `--scale`·`--seed` 로 `seed` 를 실행해 둔 상태에서만 쓸 수 있다(그때 쓴 가게 목록을 가져온다).
+`snapshot` 은 시드 데이터 전체(member·review·review_menu·member_follow 와 점수 4개 테이블 reviewer_stat·reviewer_expertise·
+review_weight·store_score)를 `db/seed_dummy/` 에 한 파일로 저장한다(저장소에 포함, 회원·리뷰 id 는 상대값).
+같은 `--scale`·`--seed` 의 스냅샷이 있으면 `seed` 는 데이터를 생성하지 않고 그 파일을 그대로 적재한다(점수 배치 불필요).
+그래서 팀원 DB 의 가게 데이터가 조금 달라도 같은 리뷰와 같은 점수가 들어간다. 스냅샷에 든 가게가 DB 에 없으면 경고하고
+기존 방식으로 새로 생성한다. 스냅샷이 없거나 형식이 옛것이면 마찬가지로 생성한다.
+점수 4개 테이블은 실제 배치를 돌리지 않고 `seed` 가 개발용으로 단순한 값(build_scores)을 직접 채운다.
+스냅샷 만드는 법(한 명이 한 번): `seed` → `snapshot`. 실제 점수 배치는 운영 로직이라 건드리지 않는다.
 
 같은 `--seed` 와 같은 `--anchor-date` 면 같은 데이터가 나온다(기본 anchor 는 오늘이라 날짜는 매일 달라진다).
 """
@@ -51,16 +51,19 @@ OUT_DIR = Path("data/seed_dummy")  # 생성한 SQL(저장소에 올리지 않음
 SNAPSHOT_DIR = Path("db/seed_dummy")  # 계산 결과 스냅샷(저장소에 포함, 팀원이 함께 사용)
 INSERT_CHUNK = 2000
 DEFAULT_SEED = 20261221
-# 계산 결과 테이블: (테이블, 컬럼 → 상대 id 종류). m=회원 id, r=리뷰 id 는 시작 번호를 빼서 저장하고 적재 때 더한다.
-SCORE_TABLES = [
-    ("reviewer_stat", {"member_id": "m"}),
-    ("reviewer_expertise", {"member_id": "m"}),
-    ("review_weight", {"review_id": "r"}),
-    ("store_score", {}),
+# 스냅샷 테이블(FK 순서): (테이블, 저장할 컬럼 또는 None=전체, 컬럼 → 상대 id 종류, 시드 범위 조건 종류).
+# m=회원 id, r=리뷰 id 는 시작 번호를 빼서 저장하고 적재 때 더한다. review_menu.id 는 자동 증가라 저장하지 않는다.
+SNAPSHOT_TABLES = [
+    ("member", None, {"id": "m"}, "id"),
+    ("review", None, {"id": "r", "member_id": "m"}, "member_id"),
+    ("review_menu", ["review_id", "menu_name"], {"review_id": "r"}, "review_id"),
+    ("member_follow", None, {"follower_id": "m", "following_id": "m"}, "follower_id"),
+    ("reviewer_stat", None, {"member_id": "m"}, "member_id"),
+    ("reviewer_expertise", None, {"member_id": "m"}, "member_id"),
+    ("review_weight", None, {"review_id": "r"}, "review_id"),
+    ("store_score", None, {}, "store_id"),
 ]
-SCORE_SCOPE = {"reviewer_stat": "member_id", "reviewer_expertise": "member_id", "review_weight": "review_id",
-               "store_score": "store_id"}  # 시드 범위를 고르는 조건 종류
-SNAPSHOT_HEADER = "-- seed_dummy scores v2"
+SNAPSHOT_HEADER = "-- seed_dummy snapshot v3"
 HOT_STORES_PREFIX = "-- hot_stores="  # 리뷰가 몰리는 가게 id 목록을 적는 주석 줄(생성 SQL 첫 줄, 스냅샷 둘째 줄)
 
 # ---------------------------------------------------------------------------
@@ -455,6 +458,98 @@ def build_dataset(scale: Scale, stores: Sequence[Store], seed: int, anchor: date
 # ---------------------------------------------------------------------------
 
 
+# ---------------------------------------------------------------------------
+# 더미 점수 (배치를 돌리지 않고 개발용으로 채우는 단순한 값)
+# ---------------------------------------------------------------------------
+
+PRIOR_MEAN = 3.7  # 전체 평균으로 가정하는 별점
+SHRINK_K = 5  # 리뷰 수가 적은 회원 평균을 전체 평균 쪽으로 당기는 강도
+STORE_PRIOR_WEIGHT = 3.0  # 가게 가중 평점에서 전체 평균에 주는 가중치
+MIN_REVIEWS_FOR_WEIGHTED = 5  # 반영 리뷰가 이 수 미만이면 단순 평균
+BURST_FACTOR = 0.3  # 이벤트성 몰림 계정 리뷰의 감쇠
+DIST_BUCKETS = ["1.0-1.4", "1.5-1.9", "2.0-2.4", "2.5-2.9", "3.0-3.4", "3.5-3.9", "4.0-4.4", "4.5-5.0"]
+
+
+def _clamp(x: float, lo: float, hi: float) -> float:
+    return max(lo, min(hi, x))
+
+
+def _num(x: float) -> str:
+    return f"{x:.3f}"
+
+
+def build_scores(data: Dataset, stores: Sequence[Store], anchor: datetime) -> Dict[str, List[str]]:
+    """실제 배치 없이 개발 화면이 돌아가도록 채우는 단순한 점수 행(SQL VALUES 문자열)을 만든다.
+    반영 대상은 ACTIVE 회원이 쓴 VISIBLE 리뷰. 실제 계산식과는 다르다(회원 평균 보정, 유형별 가중, 몰림 감쇠만 흉내)."""
+    category = {s.id: s.category_id for s in stores}
+    members = {m.id: m for m in data.members}
+    counted = [r for r in data.reviews if r.status == "VISIBLE" and members[r.member_id].status == "ACTIVE"]
+    now = _dt(anchor)
+
+    by_member: Dict[int, List[Review]] = {}
+    for r in counted:
+        by_member.setdefault(r.member_id, []).append(r)
+    followers: Dict[int, int] = {}
+    for f in data.follows:
+        if f.following_id in by_member and f.follower_id in members and members[f.follower_id].status == "ACTIVE":
+            followers[f.following_id] = followers.get(f.following_id, 0) + 1
+
+    stat_rows: List[str] = []
+    exp_rows: List[str] = []
+    stat: Dict[int, Tuple[float, float, float, float]] = {}  # member → (bias, discrimination, follower_factor, count)
+    exp_weight: Dict[Tuple[int, int], float] = {}
+    for mid in sorted(by_member):
+        rs = by_member[mid]
+        n = len(rs)
+        ratings = [r.rating for r in rs]
+        avg = sum(ratings) / n
+        shrunk = (n * avg + SHRINK_K * PRIOR_MEAN) / (n + SHRINK_K)
+        bias = _clamp(shrunk - PRIOR_MEAN, -1.0, 1.0)
+        std = math.sqrt(sum((x - avg) ** 2 for x in ratings) / n)
+        discrimination = _clamp(0.2 + 0.8 * min(1.0, std / 0.8), 0.2, 1.0)
+        fcount = followers.get(mid, 0)
+        ffactor = 1.0 + 0.2 * min(1.0, fcount / 50)
+        dist = {b: 0 for b in DIST_BUCKETS}
+        for x in ratings:
+            dist[DIST_BUCKETS[int(_clamp((x - 1.0) // 0.5, 0, 7))]] += 1
+        dist_json = "{" + ",".join(f'"{k}":{v}' for k, v in dist.items()) + "}"
+        stat[mid] = (bias, discrimination, ffactor, n)
+        stat_rows.append(f"({mid}, {n}, {_num(avg)}, {_num(shrunk)}, {_num(bias)}, {fcount}, "
+                         f"{_num(ffactor)}, {_num(discrimination)}, 1.000, 0, '{dist_json}', {now})")
+        per_cat: Dict[int, int] = {}
+        for r in rs:
+            per_cat[category[r.store_id]] = per_cat.get(category[r.store_id], 0) + 1
+        for cat in sorted(per_cat):
+            w = _clamp(0.8 + 0.07 * per_cat[cat], 0.5, 3.0)
+            exp_weight[(mid, cat)] = w
+            exp_rows.append(f"({mid}, {cat}, {per_cat[cat]}, {_num(w)}, {now})")
+
+    weight_rows: List[str] = []
+    per_store: Dict[int, List[Tuple[float, float, float, int]]] = {}  # store → (rating, adjusted, weight, member)
+    for r in sorted(counted, key=lambda x: x.id):
+        bias, disc, ffactor, _ = stat[r.member_id]
+        expertise = exp_weight[(r.member_id, category[r.store_id])]
+        burst = BURST_FACTOR if members[r.member_id].tag == "evt" else 1.0
+        adjusted = _clamp(r.rating - bias, 0.5, 5.0)
+        weight = min(4.0, expertise * disc * ffactor * burst)
+        weight_rows.append(f"({r.id}, {_num(adjusted)}, {_num(weight)}, {_num(burst)}, {now})")
+        per_store.setdefault(r.store_id, []).append((r.rating, adjusted, weight, r.member_id))
+
+    score_rows: List[str] = []
+    for sid in sorted(per_store):
+        items = per_store[sid]
+        n = len(items)
+        wsum = sum(i[2] for i in items)
+        if n < MIN_REVIEWS_FOR_WEIGHTED:
+            score = sum(i[0] for i in items) / n
+        else:
+            score = (sum(i[1] * i[2] for i in items) + STORE_PRIOR_WEIGHT * PRIOR_MEAN) / (wsum + STORE_PRIOR_WEIGHT)
+        score_rows.append(f"({sid}, {_num(_clamp(score, 1.0, 5.0))}, {n}, {len({i[3] for i in items})}, {_num(wsum)}, "
+                          f"{now})")
+    return {"reviewer_stat": stat_rows, "reviewer_expertise": exp_rows, "review_weight": weight_rows,
+            "store_score": score_rows}
+
+
 def sql_str(value: str) -> str:
     """MySQL 문자열 리터럴. 따옴표와 역슬래시를 이스케이프한다."""
     return "'" + value.replace("\\", "\\\\").replace("'", "''") + "'"
@@ -469,8 +564,8 @@ def _chunks(rows: List[str], size: int = INSERT_CHUNK) -> Iterable[List[str]]:
         yield rows[i : i + size]
 
 
-def to_sql(data: Dataset) -> str:
-    """한 트랜잭션으로 member → review → review_menu → member_follow 를 넣는 SQL."""
+def to_sql(data: Dataset, scores: Optional[Dict[str, List[str]]] = None) -> str:
+    """한 트랜잭션으로 member → review → review_menu → member_follow → 점수 테이블을 넣는 SQL."""
     out: List[str] = ["SET NAMES utf8mb4;", "SET autocommit = 0;", "START TRANSACTION;"]
 
     rows = [
@@ -499,6 +594,18 @@ def to_sql(data: Dataset) -> str:
     for chunk in _chunks(rows):
         out.append("INSERT INTO member_follow (follower_id, following_id, created_at) VALUES\n"
                    + ",\n".join(chunk) + ";")
+
+    if scores:
+        columns = {
+            "reviewer_stat": "member_id, review_count, avg_rating, shrunk_avg, bias_offset, follower_count, "
+                             "follower_factor, discrimination, agreement, comparable_count, rating_dist, calculated_at",
+            "reviewer_expertise": "member_id, category_id, review_count, weight, calculated_at",
+            "review_weight": "review_id, adjusted_rating, weight, burst_factor, calculated_at",
+            "store_score": "store_id, weighted_score, review_count, reviewer_count, weight_sum, calculated_at",
+        }
+        for table, cols in columns.items():
+            for chunk in _chunks(scores.get(table, [])):
+                out.append(f"INSERT INTO {table} ({cols}) VALUES\n" + ",\n".join(chunk) + ";")
 
     out.append("COMMIT;")
     return "\n".join(out) + "\n"
@@ -656,18 +763,14 @@ def parse_anchor(value: Optional[str]) -> datetime:
     return min(datetime.combine(day, time(23, 59, 59)), now)
 
 
+def run_hint(command: str) -> str:
+    """안내용 실행 명령. 윈도우는 `py -3`, 그 밖(맥·리눅스)은 `python3`."""
+    launcher = "py -3" if sys.platform == "win32" else "python3"
+    return f"{launcher} scripts/seed_dummy.py {command}"
+
+
 def snapshot_path(scale: str, seed: int) -> Path:
     return SNAPSHOT_DIR / f"scores_{scale}_{seed}.sql"
-
-
-def review_fingerprint(db: Db) -> Tuple[int, int, int, int]:
-    """시드 리뷰의 (회원 시작 id, 리뷰 시작 id, 리뷰 수, 지문). 지문은 리뷰 순번·가게·별점으로만 만들어 id 이동·시각과 무관하다."""
-    row = db.rows(
-        "SELECT MIN(m.id), MIN(r.id), COUNT(r.id), BIT_XOR(CRC32(CONCAT(r.id - b.rb, ':', r.store_id, ':', r.rating))) "
-        f"FROM member m JOIN review r ON r.member_id = m.id JOIN (SELECT MIN(r2.id) AS rb FROM review r2 "
-        f"JOIN member m2 ON m2.id = r2.member_id WHERE m2.email LIKE '{EMAIL_PATTERN}') b "
-        f"WHERE m.email LIKE '{EMAIL_PATTERN}'")[0]
-    return int(row[0]), int(row[1]), int(row[2]), int(row[3])
 
 
 def snapshot_select(table: str, columns: Sequence[str], id_kinds: Dict[str, str], bases: Dict[str, int],
@@ -687,7 +790,9 @@ def _seed_scope(db: Db) -> Dict[str, str]:
     """시드 회원·리뷰·가게에 해당하는 행만 고르는 조건."""
     members = f"(SELECT id FROM member WHERE email LIKE '{EMAIL_PATTERN}')"
     return {
+        "id": f"id IN {members}",
         "member_id": f"member_id IN {members}",
+        "follower_id": f"follower_id IN {members}",
         "review_id": f"review_id IN (SELECT id FROM review WHERE member_id IN {members})",
         "store_id": f"store_id IN (SELECT DISTINCT store_id FROM review WHERE member_id IN {members})",
     }
@@ -695,49 +800,55 @@ def _seed_scope(db: Db) -> Dict[str, str]:
 
 def cmd_snapshot(args: argparse.Namespace) -> None:
     db = Db(args.container)
-    members = int(db.scalar(f"SELECT COUNT(*) FROM member WHERE email LIKE '{EMAIL_PATTERN}'") or 0)
+    members = seed_count(db)
     if not members:
         sys.exit("[중단] 시드 회원이 없습니다. 먼저 `seed` 를 실행하세요.")
-    hot_ids = read_hot_stores(OUT_DIR / f"seed_{args.scale}_{args.seed}.sql")
-    if not hot_ids:
-        sys.exit(f"[중단] 이 시드가 쓴 가게 목록을 찾지 못했습니다({OUT_DIR}/seed_{args.scale}_{args.seed}.sql). "
-                 f"같은 --scale·--seed 로 `reset` 후 `seed` 를 먼저 실행하세요.")
-    mbase, rbase, reviews, fp = review_fingerprint(db)
-    bases = {"m": mbase, "r": rbase}
+    if not int(db.scalar("SELECT COUNT(*) FROM review_weight WHERE review_id IN (SELECT r.id FROM review r "
+                         f"JOIN member m ON m.id = r.member_id WHERE m.email LIKE '{EMAIL_PATTERN}')") or 0):
+        sys.exit("[중단] 저장할 점수가 없습니다. `reset` 후 `seed` 로 더미를 다시 넣은 뒤 하세요.")
+    seed_member = f"m.email LIKE '{EMAIL_PATTERN}'"
+    bases = {
+        "m": int(db.scalar(f"SELECT MIN(m.id) FROM member m WHERE {seed_member}")),
+        "r": int(db.scalar(f"SELECT MIN(r.id) FROM review r JOIN member m ON m.id = r.member_id WHERE {seed_member}")),
+    }
+    hot_ids = [int(r[0]) for r in db.rows(
+        "SELECT DISTINCT r.store_id FROM review r JOIN member m ON m.id = r.member_id "
+        f"WHERE {seed_member} ORDER BY r.store_id")]
     scope = _seed_scope(db)
-    lines = [f"{SNAPSHOT_HEADER} members={members} reviews={reviews} fp={fp}", format_hot_stores_line(hot_ids),
-             "SET NAMES utf8mb4;", "START TRANSACTION;"]
+    body = ["SET NAMES utf8mb4;", "START TRANSACTION;"]
     counts: Dict[str, int] = {}
-    for table, id_kinds in SCORE_TABLES:
-        cols = [r[0] for r in db.rows(
+    for table, columns, id_kinds, scope_kind in SNAPSHOT_TABLES:
+        cols = columns or [r[0] for r in db.rows(
             "SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() "
             f"AND TABLE_NAME = '{table}' ORDER BY ORDINAL_POSITION")]
-        where = scope[SCORE_SCOPE[table]]
-        rows = [r[0] for r in db.rows(snapshot_select(table, cols, id_kinds, bases, where, ", ".join(cols[:1])))]
+        rows = [r[0] for r in db.rows(
+            snapshot_select(table, cols, id_kinds, bases, scope[scope_kind], ", ".join(cols[:2])))]
         counts[table] = len(rows)
         for chunk in _chunks(rows, 1000):
-            lines.append(f"INSERT INTO {table} ({', '.join(cols)}) VALUES\n" + ",\n".join(chunk) + ";")
-    if not counts["review_weight"]:
-        sys.exit("[중단] 저장할 계산 결과가 없습니다. 점수 배치를 한 번 실행한 뒤 다시 하세요.")
-    lines.append("COMMIT;")
+            body.append(f"INSERT INTO {table} ({', '.join(cols)}) VALUES\n" + ",\n".join(chunk) + ";")
+    body.append("COMMIT;")
+    lines = [f"{SNAPSHOT_HEADER} members={counts['member']} reviews={counts['review']}", format_hot_stores_line(hot_ids)]
     SNAPSHOT_DIR.mkdir(parents=True, exist_ok=True)
     path = snapshot_path(args.scale, args.seed)
-    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    path.write_text("\n".join(lines + body) + "\n", encoding="utf-8")
     print(f"저장: {path} ({path.stat().st_size // 1024:,} KB) " + ", ".join(f"{t} {n}" for t, n in counts.items()))
 
 
-def load_snapshot(db: Db, path: Path) -> bool:
-    """스냅샷을 적재한다. 리뷰 구성이 달라 보이면(회원·리뷰 수 불일치) 적재하지 않고 False."""
-    text = path.read_text(encoding="utf-8")
-    first = text.splitlines()[0]
-    m = re.match(re.escape(SNAPSHOT_HEADER) + r" members=(\d+) reviews=(\d+) fp=(\d+)", first)
-    mbase, rbase, reviews, fp = review_fingerprint(db)
-    if not m or (int(m.group(1)), int(m.group(2)), int(m.group(3))) != (seed_count(db), reviews, fp):
-        print(f"[경고] 스냅샷({path.name})이 지금 시드 리뷰와 맞지 않아 적재하지 않았습니다(가게 데이터나 생성 규칙이 다름). "
-              "점수가 필요하면 점수 배치를 돌린 뒤 `snapshot` 으로 다시 저장하세요.")
-        return False
-    db.execute(f"SET @mb = {mbase}, @rb = {rbase};\n" + text)
-    return True
+def read_snapshot_header(path: Path) -> Optional[Tuple[int, int]]:
+    """스냅샷 첫 줄에서 (회원 수, 리뷰 수). 파일이 없거나 현재 형식(v3)이 아니면 None."""
+    if not path.exists():
+        return None
+    with open(path, encoding="utf-8") as fh:
+        first = fh.readline().strip()
+    m = re.fullmatch(re.escape(SNAPSHOT_HEADER) + r" members=(\d+) reviews=(\d+)", first)
+    return (int(m.group(1)), int(m.group(2))) if m else None
+
+
+def load_snapshot(db: Db, path: Path) -> None:
+    """스냅샷(회원·리뷰·메뉴·팔로우·점수)을 그대로 적재한다. 생성도 점수 배치도 필요 없다."""
+    mbase = int(db.scalar("SELECT COALESCE(MAX(id), 0) + 1 FROM member"))
+    rbase = int(db.scalar("SELECT COALESCE(MAX(id), 0) + 1 FROM review"))
+    db.execute(f"SET @mb = {mbase}, @rb = {rbase};\n" + path.read_text(encoding="utf-8"))
 
 
 def cmd_seed(args: argparse.Namespace) -> None:
@@ -749,21 +860,32 @@ def cmd_seed(args: argparse.Namespace) -> None:
         sys.exit(f"[중단] 이미 시드 회원이 {existing}명 있습니다. 먼저 `reset` 을 실행하세요.")
 
     snap = snapshot_path(args.scale, args.seed)
-    stores: List[Store] = []
-    fixed_ids = read_hot_stores(snap)
-    if fixed_ids:
-        stores = load_stores_by_ids(db, fixed_ids)
-        if len(stores) == len(fixed_ids):
-            print(f"스냅샷({snap.name})에 고정된 가게 {len(stores)}곳으로 리뷰를 만듭니다")
-        else:
-            print(f"[경고] 스냅샷의 가게 {len(fixed_ids)}곳 중 {len(fixed_ids) - len(stores)}곳이 DB 에 없어 "
-                  "가게를 새로 선정합니다. 점수 스냅샷은 맞지 않아 적재되지 않을 수 있습니다.")
-            stores = []
-    if not stores:
-        regions = load_regions(db)
-        quotas = compute_quotas(regions, scale.hot_stores)
-        stores = load_hot_stores(db, quotas, args.seed)
-        print(f"리뷰가 몰릴 가게 {len(stores)}곳 선정 (목표 {scale.hot_stores}, 지역 {len(quotas)}곳)")
+    header = read_snapshot_header(snap)
+    if header:
+        fixed_ids = read_hot_stores(snap) or []
+        found = len(load_stores_by_ids(db, fixed_ids))
+        if found == len(fixed_ids):
+            print(f"스냅샷({snap.name}): 회원 {header[0]}, 리뷰 {header[1]} 을 그대로 적재합니다(생성·점수 배치 없음)")
+            if args.dry_run:
+                print("--dry-run 이라 DB 에는 넣지 않았습니다.")
+                return
+            load_snapshot(db, snap)
+            loaded = seed_count(db)
+            if loaded != header[0]:
+                sys.exit(f"[오류] 적재 뒤 시드 회원이 {loaded}명입니다(스냅샷 {header[0]}명). `reset` 후 다시 시도하세요.")
+            print("적재 완료.")
+            print(f"확인: {run_hint('verify')}")
+            return
+        print(f"[경고] 스냅샷의 가게 {len(fixed_ids)}곳 중 {len(fixed_ids) - found}곳이 DB 에 없어 스냅샷을 쓰지 않고 "
+              "새로 생성합니다.")
+    elif snap.exists():
+        print(f"[경고] 스냅샷({snap.name})이 현재 형식({SNAPSHOT_HEADER})이 아니라 쓰지 않고 새로 생성합니다. "
+              "`snapshot` 으로 다시 저장하세요.")
+
+    regions = load_regions(db)
+    quotas = compute_quotas(regions, scale.hot_stores)
+    stores = load_hot_stores(db, quotas, args.seed)
+    print(f"리뷰가 몰릴 가게 {len(stores)}곳 선정 (목표 {scale.hot_stores}, 지역 {len(quotas)}곳)")
 
     id_base = {
         "member": int(db.scalar("SELECT COALESCE(MAX(id), 0) + 1 FROM member")),
@@ -776,19 +898,14 @@ def cmd_seed(args: argparse.Namespace) -> None:
 
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     path = OUT_DIR / f"seed_{args.scale}_{args.seed}.sql"
-    path.write_text(format_hot_stores_line(st.id for st in stores) + "\n" + to_sql(data), encoding="utf-8")
+    path.write_text(to_sql(data, build_scores(data, stores, anchor)), encoding="utf-8")
     print(f"SQL 파일: {path} ({path.stat().st_size // 1024:,} KB)")
     if args.dry_run:
         print("--dry-run 이라 DB 에는 넣지 않았습니다.")
         return
     db.execute_file(path)
-    print("리뷰 적재 완료.")
-    if snap.exists():
-        if load_snapshot(db, snap):
-            print(f"계산 결과 적재 완료 ({snap.name}).")
-    else:
-        print(f"[안내] 계산 결과 스냅샷({snap.name})이 없어 점수는 비어 있습니다. 배치를 돌린 뒤 `snapshot` 으로 저장하세요.")
-    print("확인: python3 scripts/seed_dummy.py verify")
+    print("적재 완료(점수 포함, 배치 불필요). 팀원과 같은 값을 쓰려면 `snapshot` 으로 저장해 올리세요.")
+    print(f"확인: {run_hint('verify')}")
 
 
 def cmd_reset(args: argparse.Namespace) -> None:
