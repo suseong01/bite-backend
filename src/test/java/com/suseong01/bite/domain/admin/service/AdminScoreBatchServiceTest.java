@@ -65,11 +65,41 @@ class AdminScoreBatchServiceTest {
 	}
 
 	@Test
+	@DisplayName("FUNC-COMMON-002: 연쇄 실행에는 특화 보정이 없고, 따로 불러야 SPECIALTY_CATEGORY 로 기록한다")
+	void specialtyIsNotPartOfChain() {
+		when(reviewFacade.runReviewerWeight()).thenReturn(new ReviewScoreBatchResult(1, "a"));
+		when(reviewFacade.runStoreScore()).thenReturn(new ReviewScoreBatchResult(1, "b"));
+		when(rankingFacade.runRanking()).thenReturn(new RankingBatchResult(1, "c"));
+		when(reviewFacade.runSpecialtyCategory()).thenReturn(new ReviewScoreBatchResult(2, "특화 2곳"));
+
+		assertThat(service.runChain(AdminBatchTrigger.SCHEDULER)).isTrue();
+		verify(reviewFacade, never()).runSpecialtyCategory();
+
+		service.runSpecialtyCategory();
+
+		assertThat(mapper.jobs).hasSize(4);
+		assertThat(mapper.jobs.get(3).jobName).isEqualTo("SPECIALTY_CATEGORY");
+		assertThat(mapper.jobs.get(3).status).isEqualTo("SUCCESS");
+		assertThat(mapper.jobs.get(3).processedCnt).isEqualTo(2);
+	}
+
+	@Test
+	@DisplayName("AC-COMMON-002-06: 특화 보정이 실패하면 그 작업만 FAILED 다")
+	void specialtyFailureIsIsolated() {
+		when(reviewFacade.runSpecialtyCategory()).thenThrow(new IllegalStateException("boom"));
+
+		service.runSpecialtyCategory();
+
+		assertThat(mapper.jobs).hasSize(1);
+		assertThat(mapper.jobs.get(0).status).isEqualTo("FAILED");
+	}
+
+	@Test
 	@DisplayName("리뷰어 가중치가 실패하면 FAILED 로 남기고 가게 평점 이력은 만들지 않는다")
 	void stopsAfterFailure() {
 		when(reviewFacade.runReviewerWeight()).thenThrow(new IllegalStateException("boom"));
 
-		service.runChain(AdminBatchTrigger.SCHEDULER);
+		assertThat(service.runChain(AdminBatchTrigger.SCHEDULER)).isFalse();
 
 		assertThat(mapper.jobs).hasSize(1);
 		assertThat(mapper.jobs.get(0).status).isEqualTo("FAILED");

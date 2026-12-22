@@ -14,6 +14,8 @@ public enum AdminBatchJobName {
 	STORE_SCORE,
 	/** 랭킹 후보 선정·랭킹 산출(FUNC-RANKING-001, FUNC-RANKING-002). 가게 평점 계산 뒤에 실행한다 */
 	RANKING,
+	/** 특화 카테고리 리뷰 다수결 보정(FUNC-COMMON-002). 예약 실행에서 랭킹 산출 뒤에만 실행한다 */
+	SPECIALTY_CATEGORY,
 	/** 특화 카테고리 일괄 분류(FUNC-COMMON-002). 운영자가 서버 실행 옵션으로 돌리는 1회성 작업 */
 	SPECIALTY_BACKFILL
 

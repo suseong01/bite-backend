@@ -7,6 +7,7 @@ import org.apache.ibatis.annotations.Param;
 
 import com.suseong01.bite.domain.store.dto.StoreSpecialtyCategoryName;
 import com.suseong01.bite.domain.store.dto.StoreSpecialtyChange;
+import com.suseong01.bite.domain.store.dto.StoreSpecialtyCorrection;
 import com.suseong01.bite.domain.store.dto.StoreSpecialtyRow;
 
 /**
@@ -25,5 +26,8 @@ public interface StoreSpecialtyMapper {
 
 	/** 기본 카테고리가 같고 값이 분류 결과 그대로일 때만 이전 값으로 되돌린다 */
 	int restoreSpecialty(StoreSpecialtyChange change);
+
+	/** 기본 카테고리가 같고 값이 다를 때만 보정 값을 쓴다 */
+	int correctSpecialty(StoreSpecialtyCorrection correction);
 
 }

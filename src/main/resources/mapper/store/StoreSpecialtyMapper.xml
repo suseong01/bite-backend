@@ -35,4 +35,13 @@
         AND category_id = #{categoryId}
         AND specialty_category_id &lt;=&gt; #{specialtyId}
     </update>
+
+    <!-- FUNC-COMMON-002 2차 보정 -->
+    <update id="correctSpecialty">
+        UPDATE store
+        SET specialty_category_id = #{specialtyId}
+        WHERE id = #{storeId}
+        AND category_id = #{categoryId}
+        AND NOT (specialty_category_id &lt;=&gt; #{specialtyId})
+    </update>
 </mapper>

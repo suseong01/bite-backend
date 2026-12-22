@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.suseong01.bite.domain.review.mapper.ReviewSpecialtyMapper">
+
+    <!-- FUNC-COMMON-002 2차 보정: VISIBLE + 작성자 ACTIVE. member·store 는 읽기 전용 조인 -->
+    <select id="findSpecialtyVotes" resultType="ReviewSpecialtyVoteRow">
+        SELECT r.store_id,
+               s.category_id,
+               r.specialty_category_id,
+               COUNT(*) AS vote_count
+        FROM review r
+        JOIN member m ON m.id = r.member_id AND m.status = 'ACTIVE'
+        JOIN store s ON s.id = r.store_id
+        WHERE r.status = 'VISIBLE'
+        AND r.specialty_category_id IS NOT NULL
+        GROUP BY r.store_id, s.category_id, r.specialty_category_id
+        ORDER BY r.store_id, r.specialty_category_id
+    </select>
+</mapper>

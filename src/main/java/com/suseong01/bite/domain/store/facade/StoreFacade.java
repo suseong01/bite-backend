@@ -11,17 +11,19 @@ import com.suseong01.bite.domain.store.dto.StoreCardResponse;
 import com.suseong01.bite.domain.store.dto.StoreLocation;
 import com.suseong01.bite.domain.store.dto.StoreSpecialtyBackfillRequest;
 import com.suseong01.bite.domain.store.dto.StoreSpecialtyBackfillResult;
+import com.suseong01.bite.domain.store.dto.StoreSpecialtyCorrection;
 import com.suseong01.bite.domain.store.dto.StoreSyncResult;
 import com.suseong01.bite.domain.store.service.StoreCardService;
 import com.suseong01.bite.domain.store.service.StorePublicDataSyncService;
 import com.suseong01.bite.domain.store.service.StoreQueryService;
 import com.suseong01.bite.domain.store.service.StoreSpecialtyBackfillService;
+import com.suseong01.bite.domain.store.service.StoreSpecialtyCorrectionService;
 import com.suseong01.bite.domain.store.service.StoreSyncBaselineService;
 
 import lombok.RequiredArgsConstructor;
 
 /**
- * 다른 도메인(admin 배치, ranking 조회)이 쓰는 store 도메인의 공개 진입점.
+ * 다른 도메인(admin 배치, ranking 조회, review 보정)이 쓰는 store 도메인의 공개 진입점.
  * 업무 규칙은 Service 에 있고 여기서는 전달만 한다. FUNC-STORE-001, FUNC-RANKING-003, FUNC-COMMON-002
  */
 @Component
@@ -33,6 +35,7 @@ public class StoreFacade {
 	private final StoreQueryService storeQueryService;
 	private final StoreCardService storeCardService;
 	private final StoreSpecialtyBackfillService storeSpecialtyBackfillService;
+	private final StoreSpecialtyCorrectionService storeSpecialtyCorrectionService;
 
 	/**
 	 * 공공데이터 가게 변경분을 받아 {@code store}에 반영한다.
@@ -61,6 +64,15 @@ public class StoreFacade {
 	 */
 	public StoreSpecialtyBackfillResult backfillSpecialtyCategories(StoreSpecialtyBackfillRequest request) {
 		return storeSpecialtyBackfillService.backfill(request);
+	}
+
+	/**
+	 * 리뷰 다수결로 정한 특화 카테고리를 반영한다(2차 보정). FUNC-COMMON-002
+	 *
+	 * @return 값이 바뀐 가게 수
+	 */
+	public int applySpecialtyCorrections(List<StoreSpecialtyCorrection> corrections) {
+		return storeSpecialtyCorrectionService.apply(corrections);
 	}
 
 	/**

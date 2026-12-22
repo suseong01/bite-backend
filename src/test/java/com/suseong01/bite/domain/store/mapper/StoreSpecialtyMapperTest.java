@@ -15,6 +15,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
 
 import com.suseong01.bite.domain.store.dto.StoreSpecialtyChange;
+import com.suseong01.bite.domain.store.dto.StoreSpecialtyCorrection;
 import com.suseong01.bite.domain.store.dto.StoreSpecialtyRow;
 
 /**
@@ -95,6 +96,19 @@ class StoreSpecialtyMapperTest {
 		assertThat(savedSpecialty()).isEqualTo(specialtyId);
 		assertThat(jdbc.queryForObject("SELECT synced_at FROM store WHERE id = ?", LocalDateTime.class, storeId))
 			.isEqualTo(SYNCED_AT);
+	}
+
+	@Test
+	@DisplayName("보정은 기본 카테고리가 같고 값이 다를 때만 특화를 바꾼다")
+	void corrects() {
+		assertThat(mapper.correctSpecialty(new StoreSpecialtyCorrection(storeId, categoryId + 1000, specialtyId)))
+			.isZero();
+		assertThat(savedSpecialty()).isNull();
+
+		StoreSpecialtyCorrection correction = new StoreSpecialtyCorrection(storeId, categoryId, specialtyId);
+		assertThat(mapper.correctSpecialty(correction)).isEqualTo(1);
+		assertThat(mapper.correctSpecialty(correction)).isZero();
+		assertThat(savedSpecialty()).isEqualTo(specialtyId);
 	}
 
 	@Test

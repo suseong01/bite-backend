@@ -60,6 +60,11 @@ bite-backend:
     store-sync:
       cron: "0 0 2 * * *"
 
+# 특화 카테고리 2차 보정 기준(FUNC-COMMON-002): 유효 선택이 min-votes 건 이상이고 1위가 min-share-percent % 이상
+  specialty:
+    min-votes: 5
+    min-share-percent: 60
+
 # 특화 카테고리 일괄 분류(FUNC-COMMON-002). 평소에는 off 이고, 운영자가 실행 옵션으로만 바꾼다
 # 예: --bite-backend.specialty-backfill.mode=dry-run --bite-backend.batch.store-sync.cron=- --server.port=0
   specialty-backfill:

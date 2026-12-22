@@ -25,6 +25,7 @@ import com.suseong01.bite.domain.store.dto.StoreSpecialtyBackfillRequest;
 import com.suseong01.bite.domain.store.dto.StoreSpecialtyBackfillResult;
 import com.suseong01.bite.domain.store.dto.StoreSpecialtyCategoryName;
 import com.suseong01.bite.domain.store.dto.StoreSpecialtyChange;
+import com.suseong01.bite.domain.store.dto.StoreSpecialtyCorrection;
 import com.suseong01.bite.domain.store.dto.StoreSpecialtyRow;
 import com.suseong01.bite.domain.store.mapper.StoreSpecialtyMapper;
 
@@ -111,6 +112,11 @@ class StoreSpecialtyBackfillServiceTest {
 			store.specialtyId = change.getPreviousId();
 			writes++;
 			return 1;
+		}
+
+		@Override
+		public int correctSpecialty(StoreSpecialtyCorrection correction) {
+			throw new UnsupportedOperationException("일괄 분류는 보정 쿼리를 쓰지 않는다");
 		}
 	}
 
