@@ -42,6 +42,9 @@ class SecurityFilterChainTest {
 	@Autowired
 	JwtProperties jwtProperties;
 
+	@Autowired
+	CorsProperties corsProperties;
+
 	@Test
 	void protectedPathWithoutTokenReturns401() throws Exception {
 		mockMvc.perform(get("/api/protected-check"))
@@ -82,6 +85,39 @@ class SecurityFilterChainTest {
 		mockMvc.perform(get("/api/admin/anything").header("Authorization", "Bearer " + token))
 			.andExpect(status().isForbidden())
 			.andExpect(jsonPath("$.code").value("FORBIDDEN"));
+	}
+
+	@Test
+	void preflightFromAllowedOriginPassesWithoutToken() throws Exception {
+		String origin = corsProperties.allowedOrigins().getFirst();
+
+		mockMvc.perform(options("/api/protected-check").header("Origin", origin)
+			.header("Access-Control-Request-Method", "PATCH")
+			.header("Access-Control-Request-Headers", "authorization, content-type"))
+			.andExpect(status().isOk())
+			.andExpect(header().string("Access-Control-Allow-Origin", origin))
+			.andExpect(header().string("Access-Control-Allow-Credentials", "true"));
+	}
+
+	@Test
+	void unauthorizedResponseKeepsCorsHeaders() throws Exception {
+		// 401 에도 허용 헤더가 있어야 프론트가 에러 코드를 읽고 토큰을 재발급한다
+		String origin = corsProperties.allowedOrigins().getFirst();
+		String token = JwtTestTokens.expired(jwtProperties.secret(), 7L);
+
+		mockMvc.perform(get("/api/protected-check").header("Origin", origin)
+			.header("Authorization", "Bearer " + token))
+			.andExpect(status().isUnauthorized())
+			.andExpect(jsonPath("$.code").value("TOKEN_EXPIRED"))
+			.andExpect(header().string("Access-Control-Allow-Origin", origin));
+	}
+
+	@Test
+	void preflightFromUnknownOriginIsRejected() throws Exception {
+		mockMvc.perform(options("/api/protected-check").header("Origin", "https://unknown.example.com")
+			.header("Access-Control-Request-Method", "GET"))
+			.andExpect(status().isForbidden())
+			.andExpect(header().doesNotExist("Access-Control-Allow-Origin"));
 	}
 
 	@Test

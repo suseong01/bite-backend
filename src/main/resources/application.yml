@@ -29,6 +29,8 @@ mybatis:
 
 server:
   port: 8080
+  # Nginx 가 넘긴 X-Forwarded-* 를 읽어 구글 로그인 리디렉션 주소를 https 로 만든다. 사설 IP 프록시가 보낸 것만 믿는다
+  forward-headers-strategy: native
 
 springdoc:
   swagger-ui:
@@ -43,6 +45,10 @@ bite-backend:
     secret: ${JWT_SECRET}
     access-token-validity: 30m
     refresh-token-validity: 14d
+
+# API 호출을 허용할 프론트 주소. 여러 개면 쉼표로 구분한다
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
 
 # 공공데이터 인허가 API(FUNC-STORE-001)
   public-data:

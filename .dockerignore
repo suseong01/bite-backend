@@ -1,0 +1,17 @@
+# 비밀 값: 이미지에 절대 넣지 않는다
+.env*
+**/*.pem
+**/*.key
+
+# 빌드에 필요 없는 파일
+.git
+.github
+.claude
+.codex
+.idea
+.vscode
+target/
+data/
+db/
+docs/
+scripts/
