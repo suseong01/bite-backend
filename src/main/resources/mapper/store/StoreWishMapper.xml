@@ -26,15 +26,26 @@
     </sql>
 
     <!--
+      FUNC-MYP-003: 가게 이름 검색(findPage·count 전용). 지도 핀 쿼리에는 keyword 파라미터가 없어 mineFilter 에 넣지 않는다.
+      LOCATE 로 부분 일치를 찾아 %·_ 이스케이프가 필요 없다.
+    -->
+    <sql id="keywordFilter">
+        <if test="keyword != null">
+            AND LOCATE(#{keyword}, s.name) &gt; 0
+        </if>
+    </sql>
+
+    <!--
       FUNC-MYP-003: 저장 목록 한 페이지. 카드 본문은 StoreCardService 가 가게 ID 로 붙인다.
       정렬은 enum 으로만 분기하고 ${} 를 쓰지 않는다. 평점 null 은 방향과 관계없이 맨 뒤, 같으면 wishId 내림차순.
     -->
-    <select id="findPage" resultType="StoreWishRow">
-        SELECT w.id AS wish_id, w.store_id, w.reason, w.created_at
+    <select id="findPage" resultType="StoreWishListRow">
+        SELECT w.id AS wish_id, w.store_id, w.reason, w.created_at, s.lat, s.lng
         FROM wish w
         JOIN store s ON s.id = w.store_id
         LEFT JOIN store_score ss ON ss.store_id = s.id
         <include refid="mineFilter"/>
+        <include refid="keywordFilter"/>
         ORDER BY
         <choose>
             <when test="sortField.name() == 'WEIGHTED_SCORE' and sortDirection.name() == 'ASC'">
@@ -55,6 +66,7 @@
         FROM wish w
         JOIN store s ON s.id = w.store_id
         <include refid="mineFilter"/>
+        <include refid="keywordFilter"/>
     </select>
 
     <update id="updateReason">

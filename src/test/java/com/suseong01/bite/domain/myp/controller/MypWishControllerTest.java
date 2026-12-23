@@ -3,6 +3,7 @@ package com.suseong01.bite.domain.myp.controller;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -135,12 +136,15 @@ class MypWishControllerTest {
 	}
 
 	@Test
-	@DisplayName("저장 목록은 storeCard 필드에 wishId·reason·wishedAt 을 붙인다")
+	@DisplayName("저장 목록은 storeCard 필드에 lat·lng·wishId·reason·wishedAt 을 붙인다")
 	void list() throws Exception {
 		StoreCardResponse card = new StoreCardResponse(1024L, "가게", "일식", null, "마포구", "홍대", null, null, null, 0,
 			StoreStatus.CLOSED, null);
-		when(storeFacade.findWishPage(ME, null, null, null, null)).thenReturn(PageResponse.of(
-			List.of(new StoreWishListItem(card, 55L, "메모", LocalDateTime.of(2026, 12, 10, 14, 10, 1))), 0, 20, 1));
+		LocalDateTime wishedAt = LocalDateTime.of(2026, 12, 10, 14, 10, 1);
+		when(storeFacade.findWishPage(ME, null, null, null, null, null)).thenReturn(PageResponse.of(List.of(
+			new StoreWishListItem(card, 55L, "메모", wishedAt, new BigDecimal("37.5563120"),
+				new BigDecimal("126.9236410")),
+			new StoreWishListItem(card, 54L, null, wishedAt, null, null)), 0, 20, 2));
 
 		mockMvc.perform(get("/api/me/wishes"))
 			.andExpect(status().isOk())
@@ -149,7 +153,23 @@ class MypWishControllerTest {
 			.andExpect(jsonPath("$.data.items[0].wishId").value(55))
 			.andExpect(jsonPath("$.data.items[0].reason").value("메모"))
 			.andExpect(jsonPath("$.data.items[0].wishedAt").value("2026-12-10T14:10:01+09:00"))
-			.andExpect(jsonPath("$.data.totalCount").value(1));
+			.andExpect(jsonPath("$.data.items[0].lat").value(37.556312))
+			.andExpect(jsonPath("$.data.items[0].lng").value(126.923641))
+			.andExpect(jsonPath("$.data.items[1].lat").value((Object) null))
+			.andExpect(jsonPath("$.data.items[1].lng").value((Object) null))
+			.andExpect(jsonPath("$.data.totalCount").value(2));
+	}
+
+	@Test
+	@DisplayName("저장 목록의 keyword 는 store 에 그대로 전달한다")
+	void listByKeyword() throws Exception {
+		when(storeFacade.findWishPage(ME, null, "라멘", null, null, null))
+			.thenReturn(PageResponse.of(List.of(), 0, 20, 0));
+
+		mockMvc.perform(get("/api/me/wishes").param("keyword", "라멘"))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.data.totalCount").value(0));
+		verify(storeFacade).findWishPage(ME, null, "라멘", null, null, null);
 	}
 
 	@Test

@@ -14,6 +14,7 @@ import com.suseong01.bite.domain.store.dto.StoreLocation;
 import com.suseong01.bite.domain.store.dto.StoreStatus;
 import com.suseong01.bite.domain.store.dto.StoreWishInsertRow;
 import com.suseong01.bite.domain.store.dto.StoreWishListItem;
+import com.suseong01.bite.domain.store.dto.StoreWishListRow;
 import com.suseong01.bite.domain.store.dto.StoreWishPins;
 import com.suseong01.bite.domain.store.dto.StoreWishRow;
 import com.suseong01.bite.domain.store.dto.StoreWishSortField;
@@ -39,6 +40,7 @@ public class StoreWishService {
 	static final int DEFAULT_SIZE = 20;
 	static final int MAX_SIZE = 50;
 	static final int REASON_MAX = 200;
+	static final int KEYWORD_MAX = 50;
 
 	private final StoreWishMapper wishMapper;
 	private final StoreMapper storeMapper;
@@ -78,26 +80,28 @@ public class StoreWishService {
 	/**
 	 * FUNC-MYP-003. 폐업 가게도 포함한다. 가게 수와 관계없이 쿼리 수가 고정이다.
 	 *
+	 * @param keyword 가게 이름 검색어(부분 일치). 앞뒤 공백 제거 후 빈 문자열이면 검색하지 않는다
 	 * @param sort {@code createdAt}·{@code weightedScore} 와 선택적인 {@code ,asc}·{@code ,desc}. 기본 createdAt,desc
 	 * @throws BusinessException {@code INVALID_INPUT}, {@code INVALID_SORT}
 	 */
-	public PageResponse<StoreWishListItem> findPage(Long memberId, Integer categoryId, String sort, Integer page,
-		Integer size) {
+	public PageResponse<StoreWishListItem> findPage(Long memberId, Integer categoryId, String keyword, String sort,
+		Integer page, Integer size) {
 		requireBaseCategory(categoryId);
+		String word = normalizeKeyword(keyword);
 		Sort parsed = parseSort(sort);
 		int pageNumber = page == null ? DEFAULT_PAGE : page;
 		int pageSize = size == null ? DEFAULT_SIZE : size;
 		if (pageNumber < 0 || pageSize < 1 || pageSize > MAX_SIZE) {
 			throw invalidInput();
 		}
-		List<StoreWishRow> rows = wishMapper.findPage(memberId, categoryId, parsed.field(), parsed.direction(),
-			(long) pageNumber * pageSize, pageSize);
-		long totalCount = wishMapper.count(memberId, categoryId);
+		List<StoreWishListRow> rows = wishMapper.findPage(memberId, categoryId, word, parsed.field(),
+			parsed.direction(), (long) pageNumber * pageSize, pageSize);
+		long totalCount = wishMapper.count(memberId, categoryId, word);
 		Map<Long, StoreCardResponse> cards = storeCardService.findCards(
-			rows.stream().map(StoreWishRow::getStoreId).toList());
+			rows.stream().map(StoreWishListRow::getStoreId).toList());
 		List<StoreWishListItem> items = rows.stream()
 			.map(row -> new StoreWishListItem(cards.get(row.getStoreId()), row.getWishId(), row.getReason(),
-				row.getCreatedAt()))
+				row.getCreatedAt(), row.getLat(), row.getLng()))
 			.toList();
 		return PageResponse.of(items, pageNumber, pageSize, totalCount);
 	}
@@ -157,6 +161,18 @@ public class StoreWishService {
 		}
 		String trimmed = reason.strip();
 		if (trimmed.codePointCount(0, trimmed.length()) > REASON_MAX) {
+			throw invalidInput();
+		}
+		return trimmed.isEmpty() ? null : trimmed;
+	}
+
+	/** 앞뒤 공백을 지우고, 비었으면 null(검색 안 함) */
+	private String normalizeKeyword(String keyword) {
+		if (keyword == null) {
+			return null;
+		}
+		String trimmed = keyword.strip();
+		if (trimmed.codePointCount(0, trimmed.length()) > KEYWORD_MAX) {
 			throw invalidInput();
 		}
 		return trimmed.isEmpty() ? null : trimmed;

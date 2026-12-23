@@ -8,6 +8,7 @@ import org.apache.ibatis.annotations.Param;
 
 import com.suseong01.bite.domain.store.dto.StoreListSortDirection;
 import com.suseong01.bite.domain.store.dto.StoreWishInsertRow;
+import com.suseong01.bite.domain.store.dto.StoreWishListRow;
 import com.suseong01.bite.domain.store.dto.StoreWishPinRow;
 import com.suseong01.bite.domain.store.dto.StoreWishRow;
 import com.suseong01.bite.domain.store.dto.StoreWishSortField;
@@ -23,12 +24,15 @@ public interface StoreWishMapper {
 
 	Optional<StoreWishRow> findByIdAndMember(@Param("wishId") Long wishId, @Param("memberId") Long memberId);
 
-	List<StoreWishRow> findPage(@Param("memberId") Long memberId, @Param("categoryId") Integer categoryId,
-		@Param("sortField") StoreWishSortField sortField,
+	/** {@code keyword} 가 있으면 가게 이름에 그 글자가 든 저장만 */
+	List<StoreWishListRow> findPage(@Param("memberId") Long memberId, @Param("categoryId") Integer categoryId,
+		@Param("keyword") String keyword, @Param("sortField") StoreWishSortField sortField,
 		@Param("sortDirection") StoreListSortDirection sortDirection, @Param("offset") long offset,
 		@Param("size") int size);
 
-	long count(@Param("memberId") Long memberId, @Param("categoryId") Integer categoryId);
+	/** {@link #findPage} 와 같은 조건의 건수 */
+	long count(@Param("memberId") Long memberId, @Param("categoryId") Integer categoryId,
+		@Param("keyword") String keyword);
 
 	/** 조건에 맞은 행 수. 값이 같아도 1 이다 */
 	int updateReason(@Param("wishId") Long wishId, @Param("memberId") Long memberId, @Param("reason") String reason);

@@ -112,12 +112,13 @@ class MypWishListControllerTest {
 	@Test
 	@DisplayName("GET /api/me/wish-lists 는 totalWishCount 와 목록(대표 사진 포함)을 돌려준다")
 	void listAll() throws Exception {
-		when(listService.list(ME)).thenReturn(new MypWishListsResponse(12, List.of(
+		when(listService.list(ME)).thenReturn(new MypWishListsResponse(12, List.of("https://cdn.test/t.webp"), List.of(
 			new MypWishListSummaryResponse(7L, "주말 브런치", null, 3, List.of("https://cdn.test/a.webp"), TIME, TIME))));
 
 		mockMvc.perform(get("/api/me/wish-lists"))
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.data.totalWishCount").value(12))
+			.andExpect(jsonPath("$.data.totalThumbnails[0]").value("https://cdn.test/t.webp"))
 			.andExpect(jsonPath("$.data.items[0].memo").value((Object) null))
 			.andExpect(jsonPath("$.data.items[0].storeCount").value(3))
 			.andExpect(jsonPath("$.data.items[0].thumbnails[0]").value("https://cdn.test/a.webp"));

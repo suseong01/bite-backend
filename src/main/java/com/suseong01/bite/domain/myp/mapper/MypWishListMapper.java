@@ -35,6 +35,12 @@ public interface MypWishListMapper {
 	 */
 	List<MypWishListThumbnailRow> findThumbnails(@Param("memberId") Long memberId);
 
+	/**
+	 * "전체 저장"의 대표 사진 키. 저장 최신순으로 가게별 최신 공개 리뷰 사진 1장씩, 최대 4장이다.
+	 * 사진 없는 가게는 건너뛴다.
+	 */
+	List<String> findTotalThumbnails(@Param("memberId") Long memberId);
+
 	/** 내가 저장(wish)한 가게 전체 수 */
 	long countWishes(@Param("memberId") Long memberId);
 
