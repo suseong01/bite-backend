@@ -32,4 +32,12 @@ public interface StoreDetailMapper {
 	int updateKakaoMatch(@Param("storeId") Long storeId, @Param("status") StoreKakaoMatchStatus status,
 		@Param("placeId") String placeId, @Param("placeUrl") String placeUrl);
 
+	/**
+	 * TourAPI 조회 결과와 조회 시각을 저장한다. 아직 조회하지 않은 가게만 바꾼다. FUNC-STORE-008
+	 *
+	 * @param imageUrl 대표사진 URL. 없으면 null
+	 * @return 바뀐 행 수
+	 */
+	int updateImage(@Param("storeId") Long storeId, @Param("imageUrl") String imageUrl);
+
 }

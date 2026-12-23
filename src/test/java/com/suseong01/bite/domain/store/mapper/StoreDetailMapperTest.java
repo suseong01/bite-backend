@@ -192,6 +192,33 @@ class StoreDetailMapperTest {
 		assertThat(mapper.findDetail(Long.MAX_VALUE)).isNull();
 	}
 
+	// ---------- 대표사진 ----------
+
+	@Test
+	@DisplayName("조회 전 가게는 대표사진과 조회 시각이 null 이고, 저장하면 함께 읽힌다")
+	void savesImage() {
+		long storeId = newOpenStore();
+		assertThat(mapper.findDetail(storeId).getImageCheckedAt()).isNull();
+
+		assertThat(mapper.updateImage(storeId, "https://img.test/1.jpg")).isEqualTo(1);
+
+		StoreDetailRow row = mapper.findDetail(storeId);
+		assertThat(row.getImageUrl()).isEqualTo("https://img.test/1.jpg");
+		assertThat(row.getImageCheckedAt()).isNotNull();
+	}
+
+	@Test
+	@DisplayName("사진이 없어도 조회 시각을 남기고, 이미 조회한 가게는 덮지 않는다")
+	void savesNotFoundOnce() {
+		long storeId = newOpenStore();
+
+		assertThat(mapper.updateImage(storeId, null)).isEqualTo(1);
+		assertThat(mapper.updateImage(storeId, "https://img.test/2.jpg")).isZero();
+
+		assertThat(mapper.findDetail(storeId).getImageUrl()).isNull();
+		assertThat(mapper.findDetail(storeId).getImageCheckedAt()).isNotNull();
+	}
+
 	// ---------- 영업 상태 ----------
 
 	@Test

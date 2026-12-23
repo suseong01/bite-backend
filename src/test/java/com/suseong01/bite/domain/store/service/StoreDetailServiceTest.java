@@ -28,6 +28,7 @@ import com.suseong01.bite.domain.common.facade.CommonStorageFacade;
 import com.suseong01.bite.domain.store.dto.StoreBadgesResponse;
 import com.suseong01.bite.domain.store.dto.StoreDetailResponse;
 import com.suseong01.bite.domain.store.dto.StoreDetailRow;
+import com.suseong01.bite.domain.store.dto.StoreImageSource;
 import com.suseong01.bite.domain.store.dto.StoreKakaoMatchStatus;
 import com.suseong01.bite.domain.store.dto.StoreMyRow;
 import com.suseong01.bite.domain.store.dto.StorePhotoCondition;
@@ -53,6 +54,7 @@ class StoreDetailServiceTest {
 	private StoreRecentViewWriter recentViewWriter;
 	private CommonStorageFacade storageFacade;
 	private StoreKakaoMatchService kakaoMatchService;
+	private StoreImageService imageService;
 	private StoreDetailService service;
 
 	@BeforeEach
@@ -63,10 +65,11 @@ class StoreDetailServiceTest {
 		recentViewWriter = mock(StoreRecentViewWriter.class);
 		storageFacade = mock(CommonStorageFacade.class);
 		kakaoMatchService = mock(StoreKakaoMatchService.class);
+		imageService = mock(StoreImageService.class);
 		CommonFacade commonFacade = mock(CommonFacade.class);
 		when(commonFacade.findAreaName("서울 마포구 서교동 000", "서울 마포구 와우산로 00")).thenReturn("홍대");
 		service = new StoreDetailService(detailMapper, photoMapper, badgeService, recentViewWriter, storageFacade,
-			commonFacade, kakaoMatchService);
+			commonFacade, kakaoMatchService, imageService);
 
 		when(photoMapper.findPhotos(any())).thenReturn(List.of());
 		when(badgeService.findBadges(anyList())).thenReturn(Map.of(STORE_ID, noBadges()));
@@ -200,6 +203,46 @@ class StoreDetailServiceTest {
 		assertThat(response.kakaoPlaceUrl()).isNull();
 		assertThat(response.phone()).isNull();
 		assertThat(response.specialtyName()).isNull();
+	}
+
+	// ---------- 대표사진 ----------
+
+	@Test
+	@DisplayName("리뷰 사진이 있으면 첫 장이 대표사진이고 TourAPI 는 보지 않는다")
+	void reviewPhotoComesFirst() {
+		storeIs(openStore().imageUrl("https://img.test/tour.jpg").build());
+		when(photoMapper.findPhotos(any())).thenReturn(List.of(photo(301L, 880L), photo(302L, 870L)));
+
+		StoreDetailResponse response = service.get(null, STORE_ID);
+
+		assertThat(response.imageUrl()).isEqualTo("https://cdn.bite.example/reviews/880/1.webp");
+		assertThat(response.imageSource()).isEqualTo(StoreImageSource.REVIEW);
+		verify(imageService, never()).find(any());
+	}
+
+	@Test
+	@DisplayName("리뷰 사진이 없으면 TourAPI 사진을 쓰고 photos 는 비어 있다")
+	void tourImageWhenNoReviewPhoto() {
+		StoreDetailRow row = openStore().build();
+		storeIs(row);
+		when(imageService.find(row)).thenReturn("https://img.test/tour.jpg");
+
+		StoreDetailResponse response = service.get(null, STORE_ID);
+
+		assertThat(response.imageUrl()).isEqualTo("https://img.test/tour.jpg");
+		assertThat(response.imageSource()).isEqualTo(StoreImageSource.TOUR_API);
+		assertThat(response.photos()).isEmpty();
+	}
+
+	@Test
+	@DisplayName("둘 다 없으면 imageUrl 과 imageSource 는 null 이다")
+	void noImage() {
+		storeIs(openStore().build());
+
+		StoreDetailResponse response = service.get(null, STORE_ID);
+
+		assertThat(response.imageUrl()).isNull();
+		assertThat(response.imageSource()).isNull();
 	}
 
 	// ---------- 카카오 매칭 ----------

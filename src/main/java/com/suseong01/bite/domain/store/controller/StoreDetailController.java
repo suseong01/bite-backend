@@ -29,7 +29,7 @@ public class StoreDetailController {
 	 * API-STORE-005. 비회원도 호출할 수 있어 loginMember 는 null 일 수 있다(null 이면 my=null 이고 최근 본 가게에 기록하지 않는다).
 	 */
 	@Operation(summary = "가게 상세",
-		description = "가게의 기본 정보, 평점 요약, 대표 리뷰 사진(최대 10장), 배지를 돌려준다. 로그인한 회원이면 my 에 찜·리뷰 상태를 "
+		description = "가게의 기본 정보, 평점 요약, 대표 리뷰 사진(최대 10장), 대표사진, 배지를 돌려준다. 로그인한 회원이면 my 에 찜·리뷰 상태를 "
 			+ "채우고 최근 본 가게에 기록한다(기록에 실패해도 응답은 성공). 폐업 가게도 조회된다.")
 	@GetMapping("/api/stores/{storeId}")
 	public ApiResponse<StoreDetailResponse> detail(

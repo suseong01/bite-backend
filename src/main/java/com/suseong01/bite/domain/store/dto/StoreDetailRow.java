@@ -32,6 +32,10 @@ public class StoreDetailRow {
 	private String kakaoPlaceUrl;
 	/** PENDING 이면 상세 조회 때 매칭한다(FUNC-STORE-012) */
 	private StoreKakaoMatchStatus kakaoMatchStatus;
+	/** TourAPI 대표사진. 없으면 null */
+	private String imageUrl;
+	/** TourAPI 를 정상 조회한 시각. null 이면 상세 조회 때 조회한다 */
+	private LocalDateTime imageCheckedAt;
 	private StoreStatus status;
 	/** 폐업(CLOSED)일 때만 값이 있다 */
 	private LocalDate closedAt;
