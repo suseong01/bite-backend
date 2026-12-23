@@ -53,7 +53,7 @@ public class MypWishListController {
 	/** API-MYP-014 */
 	@Operation(summary = "내 저장 목록 조회",
 		description = "내 저장 목록을 만든 시각 최근 순으로 전부 돌려준다. 목록마다 담긴 가게 수와 대표 사진(최대 4장)이 있고, "
-			+ "totalWishCount 는 \"전체 저장\" 개수(내가 저장한 가게 전체 수)다.")
+			+ "totalWishCount 는 \"전체 저장\" 개수(내가 저장한 가게 전체 수), totalThumbnails 는 그 대표 사진(최대 4장)이다.")
 	@GetMapping("/api/me/wish-lists")
 	public ApiResponse<MypWishListsResponse> list(@AuthenticationPrincipal LoginMember loginMember) {
 		return ApiResponse.ok(wishListService.list(loginMember.memberId()));

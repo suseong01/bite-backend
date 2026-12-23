@@ -49,19 +49,23 @@ public class MypWishController {
 	}
 
 	/** API-MYP-002 */
-	@Operation(summary = "저장한 가게 목록", description = "폐업 가게도 status=CLOSED 로 함께 돌려준다.")
+	@Operation(summary = "저장한 가게 목록",
+		description = "폐업 가게도 status=CLOSED 로 함께 돌려준다. keyword 로 가게 이름을 검색한다. "
+			+ "지도 핀용 lat·lng 를 함께 준다(좌표가 없으면 null).")
 	@GetMapping("/api/me/wishes")
 	public ApiResponse<PageResponse<MypWishItemResponse>> list(
 		@AuthenticationPrincipal LoginMember loginMember,
 		@Parameter(description = "기본 카테고리 ID")
 		@RequestParam(required = false) Integer categoryId,
+		@Parameter(description = "가게 이름 검색어(부분 일치, 최대 50자). 빈 문자열이면 검색 안 함")
+		@RequestParam(required = false) String keyword,
 		@Parameter(description = "createdAt 또는 weightedScore, 뒤에 ,asc/,desc. 기본 createdAt,desc")
 		@RequestParam(required = false) String sort,
 		@Parameter(description = "0부터. 기본 0")
 		@RequestParam(required = false) Integer page,
 		@Parameter(description = "1~50. 기본 20")
 		@RequestParam(required = false) Integer size) {
-		return ApiResponse.ok(wishService.list(loginMember.memberId(), categoryId, sort, page, size));
+		return ApiResponse.ok(wishService.list(loginMember.memberId(), categoryId, keyword, sort, page, size));
 	}
 
 	/** API-MYP-003 */

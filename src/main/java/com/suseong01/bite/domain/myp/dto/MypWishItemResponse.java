@@ -7,7 +7,10 @@ import com.suseong01.bite.domain.store.dto.StoreBadgesResponse;
 import com.suseong01.bite.domain.store.dto.StoreStatus;
 
 /**
- * 저장 목록 항목: storeCard 전체 필드 + 저장 정보. API-MYP-002
+ * 저장 목록 항목: storeCard 전체 필드 + 좌표 + 저장 정보. API-MYP-002
+ *
+ * @param lat 위도(WGS84). 좌표가 없는 가게는 null(지도 핀 제외)
+ * @param lng 경도. 좌표가 없는 가게는 null
  */
 public record MypWishItemResponse(
 	Long storeId,
@@ -17,6 +20,8 @@ public record MypWishItemResponse(
 	String regionName,
 	String areaName,
 	String roadAddress,
+	BigDecimal lat,
+	BigDecimal lng,
 	String thumbnailUrl,
 	BigDecimal weightedScore,
 	int reviewCount,

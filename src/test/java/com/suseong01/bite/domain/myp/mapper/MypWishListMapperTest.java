@@ -245,6 +245,31 @@ class MypWishListMapperTest {
 	}
 
 	@Test
+	@DisplayName("전체 저장 대표 사진은 저장 최신순으로 가게별 최신 공개 사진 4장까지이고 남의 저장은 뺀다 (AC-012-10)")
+	void totalThumbnails() {
+		// 저장 순서: t1(오래됨) < t2 < t3(사진 없음) < t4 < t5 < t6(최근)
+		String[] names = {"t1", "t2", "t3", "t4", "t5", "t6"};
+		for (int i = 0; i < names.length; i++) {
+			long store = insertStore(names[i], categoryId, seoulGuId);
+			jdbc.update("UPDATE wish SET created_at = ? WHERE id = ?", T0.plusMinutes(i),
+				insertWish(me, store, null));
+			if (!names[i].equals("t3")) {
+				addPhoto(store, "old-" + names[i], T0, "VISIBLE");
+				addPhoto(store, "new-" + names[i], T0.plusDays(1), "VISIBLE");
+			}
+			if (names[i].equals("t6")) {
+				addPhoto(store, "hidden-t6", T0.plusDays(2), "HIDDEN");
+			}
+		}
+		long othersStore = insertStore("남의가게", categoryId, seoulGuId);
+		insertWish(other, othersStore, null);
+		addPhoto(othersStore, "others", T0.plusDays(3), "VISIBLE");
+
+		assertThat(listMapper.findTotalThumbnails(me)).containsExactly("new-t6", "new-t5", "new-t4", "new-t2");
+		assertThat(listMapper.findTotalThumbnails(newMember())).isEmpty();
+	}
+
+	@Test
 	@DisplayName("상세는 담은 시각 최근 순이고 좌표·평점·썸네일·지역·상태·메모를 채운다 (AC-012-09)")
 	void detailRows() {
 		long listId = newList(me, "상세 목록");

@@ -25,7 +25,7 @@
 
 1. 로그인 회원의 wish_list를 `wish_list_item`과 `LEFT JOIN ... GROUP BY`로 한 번에 읽어 가게 수를 센다.
 2. 목록 카드의 대표 사진(thumbnails)은 목록에 담은 가게별 최신 공개 리뷰 사진 1장을 한 번에 읽어(`ROW_NUMBER()`) 목록당 최대 4장으로 자른다.
-3. "전체 저장" 개수(totalWishCount)는 `wish`에서 내 행 수를 센다(읽기만).
+3. "전체 저장" 개수(totalWishCount)는 `wish`에서 내 행 수를 센다(읽기만). 대표 사진(totalThumbnails)은 저장한 가게를 저장 최신순으로 보고 가게별 최신 공개 리뷰 사진 1장씩 최대 4장을 읽는다.
 4. createdAt 내림차순, 같으면 listId 내림차순으로 반환한다.
 
 **목록 상세**
@@ -104,7 +104,7 @@
 - AC-MYP-012-06: 목록을 지워도 wish는 그대로 남는다.
 - AC-MYP-012-07: 목록 상세는 categoryId·keyword로 거르고 page를 0부터 센다. keyword는 가게 이름 부분 일치이며 `%`·`_`를 글자 그대로 찾는다.
 - AC-MYP-012-09: 목록 상세의 storeCount는 필터와 무관한 전체 개수이고, 가게 항목은 lat·lng·weightedScore·thumbnailUrl을 포함한다(없으면 null).
-- AC-MYP-012-10: 내 목록 조회는 목록마다 대표 사진을 최대 4장(thumbnails)과 totalWishCount를 돌려준다.
+- AC-MYP-012-10: 내 목록 조회는 목록마다 대표 사진을 최대 4장(thumbnails)과 totalWishCount, "전체 저장" 대표 사진 최대 4장(totalThumbnails)을 돌려준다.
 - AC-MYP-012-08: 담긴 가게의 wish를 해제하면 그 가게가 모든 목록에서 사라진다.
 
 ## 제외 범위

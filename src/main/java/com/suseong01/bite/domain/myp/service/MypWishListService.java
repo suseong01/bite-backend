@@ -66,12 +66,16 @@ public class MypWishListService {
 		return toResponse(requireOwned(row.getId(), memberId));
 	}
 
-	/** 내 목록 전체와 "전체 저장" 개수. 쿼리 수는 목록 수와 관계없이 고정이다(N+1 방지) */
+	/** 내 목록 전체와 "전체 저장" 개수·대표 사진. 쿼리 수는 목록 수와 관계없이 고정이다(N+1 방지) */
 	public MypWishListsResponse list(Long memberId) {
 		List<MypWishListRow> rows = mapper.findAllByMember(memberId);
 		long totalWishCount = mapper.countWishes(memberId);
+		// 목록이 없어도 저장한 가게는 있을 수 있어 아래 반환보다 먼저 읽는다
+		List<String> totalThumbnails = mapper.findTotalThumbnails(memberId).stream()
+			.map(storageFacade::toUrl)
+			.toList();
 		if (rows.isEmpty()) {
-			return new MypWishListsResponse(totalWishCount, List.of());
+			return new MypWishListsResponse(totalWishCount, totalThumbnails, List.of());
 		}
 		Map<Long, List<String>> thumbnails = mapper.findThumbnails(memberId).stream()
 			.collect(Collectors.groupingBy(MypWishListThumbnailRow::getListId,
@@ -81,7 +85,7 @@ public class MypWishListService {
 				row.getStoreCount(), thumbnails.getOrDefault(row.getListId(), List.of()),
 				row.getCreatedAt().atZone(KST).toOffsetDateTime(), row.getUpdatedAt().atZone(KST).toOffsetDateTime()))
 			.toList();
-		return new MypWishListsResponse(totalWishCount, items);
+		return new MypWishListsResponse(totalWishCount, totalThumbnails, items);
 	}
 
 	/**

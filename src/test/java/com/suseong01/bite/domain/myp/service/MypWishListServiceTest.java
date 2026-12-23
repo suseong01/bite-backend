@@ -127,12 +127,14 @@ class MypWishListServiceTest {
 	void listAssemblesCards() {
 		when(mapper.findAllByMember(ME)).thenReturn(List.of(row(2, "B", null, 1), row(1, "A", "메모", 5)));
 		when(mapper.countWishes(ME)).thenReturn(12L);
+		when(mapper.findTotalThumbnails(ME)).thenReturn(List.of("reviews/t.webp"));
 		when(mapper.findThumbnails(ME)).thenReturn(List.of(new MypWishListThumbnailRow(1L, "reviews/a.webp"),
 			new MypWishListThumbnailRow(1L, "reviews/b.webp")));
 
 		MypWishListsResponse response = service.list(ME);
 
 		assertThat(response.totalWishCount()).isEqualTo(12);
+		assertThat(response.totalThumbnails()).containsExactly("https://cdn.test/reviews/t.webp");
 		assertThat(response.items()).hasSize(2);
 		assertThat(response.items().get(0).thumbnails()).isEmpty();
 		assertThat(response.items().get(1).storeCount()).isEqualTo(5);
@@ -141,15 +143,17 @@ class MypWishListServiceTest {
 	}
 
 	@Test
-	@DisplayName("목록이 없어도 전체 저장 개수는 내려주고 사진 쿼리는 부르지 않는다")
+	@DisplayName("목록이 없어도 전체 저장 개수·대표 사진은 내려주고 목록 사진 쿼리는 부르지 않는다")
 	void listWhenEmpty() {
 		when(mapper.findAllByMember(ME)).thenReturn(List.of());
 		when(mapper.countWishes(ME)).thenReturn(3L);
+		when(mapper.findTotalThumbnails(ME)).thenReturn(List.of("reviews/t.webp"));
 
 		MypWishListsResponse response = service.list(ME);
 
 		assertThat(response.items()).isEmpty();
 		assertThat(response.totalWishCount()).isEqualTo(3);
+		assertThat(response.totalThumbnails()).containsExactly("https://cdn.test/reviews/t.webp");
 		verify(mapper, never()).findThumbnails(anyLong());
 	}
 

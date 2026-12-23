@@ -43,9 +43,10 @@ public class MypWishService {
 		return new MypWishResponse(row.getWishId(), row.getStoreId(), row.getReason(), toOffset(row.getCreatedAt()));
 	}
 
-	public PageResponse<MypWishItemResponse> list(Long memberId, Integer categoryId, String sort, Integer page,
-		Integer size) {
-		PageResponse<StoreWishListItem> result = storeFacade.findWishPage(memberId, categoryId, sort, page, size);
+	public PageResponse<MypWishItemResponse> list(Long memberId, Integer categoryId, String keyword, String sort,
+		Integer page, Integer size) {
+		PageResponse<StoreWishListItem> result = storeFacade.findWishPage(memberId, categoryId, keyword, sort, page,
+			size);
 		return new PageResponse<>(result.items().stream().map(this::toItem).toList(), result.page(), result.size(),
 			result.totalCount(), result.hasNext());
 	}
@@ -76,8 +77,9 @@ public class MypWishService {
 	private MypWishItemResponse toItem(StoreWishListItem item) {
 		StoreCardResponse card = item.card();
 		return new MypWishItemResponse(card.storeId(), card.name(), card.categoryName(), card.specialtyName(),
-			card.regionName(), card.areaName(), card.roadAddress(), card.thumbnailUrl(), card.weightedScore(),
-			card.reviewCount(), card.status(), card.badges(), item.wishId(), item.reason(), toOffset(item.createdAt()));
+			card.regionName(), card.areaName(), card.roadAddress(), item.lat(), item.lng(), card.thumbnailUrl(),
+			card.weightedScore(), card.reviewCount(), card.status(), card.badges(), item.wishId(), item.reason(),
+			toOffset(item.createdAt()));
 	}
 
 	private OffsetDateTime toOffset(LocalDateTime time) {

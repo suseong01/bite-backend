@@ -14,6 +14,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 
 import com.suseong01.bite.domain.store.dto.StoreListSortDirection;
 import com.suseong01.bite.domain.store.dto.StoreWishInsertRow;
+import com.suseong01.bite.domain.store.dto.StoreWishListRow;
 import com.suseong01.bite.domain.store.dto.StoreWishPinRow;
 import com.suseong01.bite.domain.store.dto.StoreWishRow;
 import com.suseong01.bite.domain.store.dto.StoreWishSortField;
@@ -121,13 +122,60 @@ class StoreWishMapperTest {
 			.containsExactly(wishLow, wishHigh, wishNone);
 		assertThat(ids(categoryId, StoreWishSortField.CREATED_AT, StoreListSortDirection.ASC))
 			.containsExactly(wishLow, wishNone);
-		assertThat(wishMapper.count(me, null)).isEqualTo(3);
-		assertThat(wishMapper.count(me, categoryId)).isEqualTo(2);
+		assertThat(wishMapper.count(me, null, null)).isEqualTo(3);
+		assertThat(wishMapper.count(me, categoryId, null)).isEqualTo(2);
 	}
 
 	private java.util.List<Long> ids(Integer category, StoreWishSortField field, StoreListSortDirection direction) {
-		return wishMapper.findPage(me, category, field, direction, 0, 20).stream().map(StoreWishRow::getWishId)
+		return wishMapper.findPage(me, category, null, field, direction, 0, 20).stream()
+			.map(StoreWishListRow::getWishId)
 			.toList();
+	}
+
+	private long namedStore(String name, int category) {
+		long storeId = store(category, 37.5);
+		jdbc.update("UPDATE store SET name = ? WHERE id = ?", name, storeId);
+		return storeId;
+	}
+
+	private java.util.List<Long> search(Integer category, String keyword) {
+		return wishMapper.findPage(me, category, keyword, StoreWishSortField.CREATED_AT, StoreListSortDirection.DESC,
+			0, 20).stream().map(StoreWishListRow::getWishId).toList();
+	}
+
+	@Test
+	@DisplayName("keyword 는 본인 저장의 가게 이름 부분 일치이고 %·_ 를 글자 그대로 찾는다 (AC-MYP-003-07)")
+	void keyword() {
+		long ramen = namedStore("라멘집", categoryId);
+		long wishRamen = wish(me, ramen, "2026-12-01 12:00:00");
+		long wishPercent = wish(me, namedStore("100%순살", categoryId), "2026-12-02 12:00:00");
+		long wishUnderscore = wish(me, namedStore("a_b식당", categoryId), "2026-12-03 12:00:00");
+		long wishPlain = wish(me, namedStore("ab식당", otherCategoryId), "2026-12-04 12:00:00");
+		wish(other, ramen, "2026-12-05 12:00:00");
+
+		assertThat(search(null, "라멘")).containsExactly(wishRamen);
+		assertThat(search(null, "%")).containsExactly(wishPercent);
+		assertThat(search(null, "a_b")).containsExactly(wishUnderscore);
+		assertThat(search(null, "식당")).containsExactly(wishPlain, wishUnderscore);
+		assertThat(search(categoryId, "식당")).containsExactly(wishUnderscore);
+		assertThat(search(null, "없는이름")).isEmpty();
+		assertThat(wishMapper.count(me, null, "식당")).isEqualTo(2);
+		assertThat(wishMapper.count(me, categoryId, "식당")).isEqualTo(1);
+	}
+
+	@Test
+	@DisplayName("목록 행은 가게 좌표를 함께 읽고, 좌표 없는 가게는 null 이다 (AC-MYP-003-08)")
+	void pageCoordinates() {
+		wish(me, store(categoryId, 37.5), "2026-12-01 12:00:00");
+		wish(me, store(categoryId, null), "2026-12-02 12:00:00");
+
+		java.util.List<StoreWishListRow> rows = wishMapper.findPage(me, null, null, StoreWishSortField.CREATED_AT,
+			StoreListSortDirection.DESC, 0, 20);
+
+		assertThat(rows.get(0).getLat()).isNull();
+		assertThat(rows.get(0).getLng()).isNull();
+		assertThat(rows.get(1).getLat()).isEqualByComparingTo("37.5");
+		assertThat(rows.get(1).getLng()).isEqualByComparingTo("127.0");
 	}
 
 	@Test

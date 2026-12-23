@@ -117,9 +117,9 @@ public class StoreFacade {
 	}
 
 	/** 내 저장 목록 한 페이지. FUNC-MYP-003 */
-	public PageResponse<StoreWishListItem> findWishPage(Long memberId, Integer categoryId, String sort, Integer page,
-		Integer size) {
-		return storeWishService.findPage(memberId, categoryId, sort, page, size);
+	public PageResponse<StoreWishListItem> findWishPage(Long memberId, Integer categoryId, String keyword, String sort,
+		Integer page, Integer size) {
+		return storeWishService.findPage(memberId, categoryId, keyword, sort, page, size);
 	}
 
 	/** 내 저장의 메모 수정. 없거나 남의 저장이면 비어 있다. FUNC-MYP-002 */

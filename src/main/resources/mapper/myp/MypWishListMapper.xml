@@ -69,6 +69,29 @@
         ORDER BY t.list_id, t.rn
     </select>
 
+    <!--
+      FUNC-MYP-012: "전체 저장" 카드의 대표 사진. 사진 고르는 규칙은 findThumbnails 와 같고,
+      순서만 저장(wish) 시각 최근 순(같으면 wish id 내림차순)이다. 다른 도메인 테이블은 읽기 전용 조인.
+    -->
+    <select id="findTotalThumbnails" resultType="string">
+        SELECT p.image_key
+        FROM wish w
+        JOIN review_photo p ON p.id = (
+            SELECT p2.id
+            FROM review_photo p2
+            JOIN review r ON r.id = p2.review_id
+            JOIN member m ON m.id = r.member_id
+            WHERE r.store_id = w.store_id
+              AND r.status = 'VISIBLE'
+              AND m.status = 'ACTIVE'
+            ORDER BY p2.created_at DESC, p2.id DESC
+            LIMIT 1
+        )
+        WHERE w.member_id = #{memberId}
+        ORDER BY w.created_at DESC, w.id DESC
+        LIMIT 4
+    </select>
+
     <!-- FUNC-MYP-012: "전체 저장" 개수. wish 는 읽기만 한다 -->
     <select id="countWishes" resultType="long">
         SELECT COUNT(*)
