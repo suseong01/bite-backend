@@ -16,6 +16,7 @@ from pathlib import Path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import dummy_data as sd  # noqa: E402
+import dummy_menus  # noqa: E402
 
 ANCHOR = datetime(2026, 12, 21, 12, 0, 0)
 ID_BASE = {"member": 1, "review": 1}
@@ -106,6 +107,55 @@ class SpecialtyStoresTest(unittest.TestCase):
         self.assertIn("PARTITION BY s.specialty_category_id", db.sql)
         self.assertIn("rn <= 20", db.sql)
         self.assertEqual([], sd.load_specialty_stores(None, 0, 5))
+
+
+class StoreSelectionTest(unittest.TestCase):
+    """시군구 최소 가게 수, 최소 리뷰 수, 수상 가게 연결(이슈 #159)."""
+
+    def test_every_region_gets_the_minimum_unless_it_has_fewer_stores(self):
+        regions = [sd.RegionStat(1, 100, "서울특별시", 5000), sd.RegionStat(2, 100, "서울특별시", 4)]
+        quotas = sd.compute_quotas(regions, 5, 10)
+        self.assertEqual((quotas[1], quotas[2]), (10, 4))
+
+    def test_every_store_gets_the_minimum_reviews(self):
+        stores = fake_stores(100)
+        scale = sd.Scale(members=300, hot_stores=len(stores), event_stores=0, min_store_reviews=3)
+        data = sd.build_dataset(scale, stores, 5, ANCHOR, ID_BASE)
+        counts = {s.id: 0 for s in stores}
+        for r in data.reviews:
+            counts[r.store_id] += 1
+        self.assertGreaterEqual(min(counts.values()), 3)
+        pairs = [(r.member_id, r.store_id) for r in data.reviews]
+        self.assertEqual(len(pairs), len(set(pairs)))
+
+    def test_award_store_gets_far_more_reviews(self):
+        stores = fake_stores(100)
+        stores[0] = sd.Store(1, 10, 1, 1, awarded=True)
+        data = sd.build_dataset(sd.Scale(300, len(stores), 0), stores, 5, ANCHOR, ID_BASE)
+        count = sum(r.store_id == 1 for r in data.reviews)
+        self.assertGreater(count, 2 * len(data.reviews) / len(stores))
+
+    def test_award_store_is_found_by_name_and_address(self):
+        class FakeDb:
+            def rows(self, sql):
+                return [["3", "가나", "다른 주소"], ["4", "가나", "서울 나로 1"]]
+
+        rows = [{"store_name": "가나", "address": "서울 나로 1"}]
+        self.assertEqual(sd.resolve_award_stores(FakeDb(), rows), {("가나", "서울 나로 1"): 4})
+
+
+class MenuTest(unittest.TestCase):
+    def test_name_comes_before_specialty_and_category(self):
+        self.assertIn("닭갈비", dummy_menus.menu_board("춘천닭갈비", 1))
+        self.assertIn("돼지국밥", dummy_menus.menu_board("가나돼지국밥", 1, 10))
+        self.assertIn("물냉면", dummy_menus.menu_board("가나옥", 1, 10))
+        self.assertEqual(dummy_menus.menu_board("가나", 99), dummy_menus.CATEGORY_MENUS[9])
+
+    def test_reviews_only_use_menus_of_the_store(self):
+        stores = [sd.Store(i, 10, 1, 1, name="가나횟집") for i in range(1, 40)]
+        data = sd.build_dataset(sd.Scale(100, len(stores), 0), stores, 5, ANCHOR, ID_BASE)
+        board = set(dummy_menus.menu_board("가나횟집", 1))
+        self.assertTrue(all(set(r.menus) <= board for r in data.reviews))
 
 
 class DatasetTest(unittest.TestCase):
