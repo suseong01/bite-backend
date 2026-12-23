@@ -144,6 +144,33 @@ class StoreSelectionTest(unittest.TestCase):
         self.assertEqual(sd.resolve_award_stores(FakeDb(), rows), {("가나", "서울 나로 1"): 4})
 
 
+class AwardSqlTest(unittest.TestCase):
+    ROWS = [{"store_name": "가", "address": "주소", "award_type": "MICHELIN", "grade": "1", "award_year": "2026"}] * 2
+
+    def test_one_row_per_store_type_and_year_and_unknown_store_is_skipped(self):
+        other = dict(self.ROWS[0], store_name="나")
+        self.assertEqual(sd.build_award_rows([*self.ROWS, other], {("가", "주소"): 7}, 3),
+                         ["(7, 'MICHELIN', '1', 2026, 3)"])
+
+    def test_insert_and_reset_only_touch_seed_member_awards(self):
+        data = sd.build_dataset(sd.Scale(50, 20, 0), fake_stores(5), 1, ANCHOR, ID_BASE)
+        self.assertIn("INSERT IGNORE INTO store_award", sd.to_sql(data, awards=["(7, 'MICHELIN', '1', 2026, 1)"]))
+        sql = sd.reset_sql()
+        self.assertIn("DELETE FROM store_award WHERE created_by IN", sql)
+        self.assertLess(sql.index("DELETE FROM store_award"), sql.index("DELETE FROM member WHERE"))
+
+
+class ContentTest(unittest.TestCase):
+    def test_josa_follows_final_consonant(self):
+        self.assertEqual([sd.josa(w, "이", "가") for w in ("짬뽕", "파스타", "BLT")], ["이", "가", "가"])
+
+    def test_low_rating_never_gets_praise(self):
+        rng = __import__("random").Random(1)
+        for _ in range(300):
+            text = sd._content(rng, 2.0, ["파스타"], [])
+            self.assertFalse(any(word in text for word in ("또 들를", "실물이 좋", "추천", "최고")), text)
+
+
 class MenuTest(unittest.TestCase):
     def test_name_comes_before_specialty_and_category(self):
         self.assertIn("닭갈비", dummy_menus.menu_board("춘천닭갈비", 1))
@@ -315,15 +342,30 @@ class PhotoTest(unittest.TestCase):
             self.assertTrue(1 <= len(rows) <= 7, review_id)
             self.assertEqual(list(range(1, len(rows) + 1)), [p.sort_order for p in rows])
 
-    def test_photo_keys_are_unique_in_a_review_and_match_store_category(self):
+    def test_photo_keys_are_unique_in_a_review_and_exist_in_manifest(self):
+        known = self.manifest_keys()
         for review_id, rows in self.by_review.items():
             keys = [p.image_key for p in rows]
             self.assertEqual(len(keys), len(set(keys)), review_id)
-            category = self.category[self.reviews[review_id].store_id]
-            for key in keys:
-                m = re.fullmatch(rf"dummy/{category}/(\d{{2}})\.jpg", key)
-                self.assertIsNotNone(m, key)
-                self.assertTrue(1 <= int(m.group(1)) <= sd.PHOTOS_PER_CATEGORY)
+            self.assertTrue(set(keys) <= known, keys)
+
+    def test_photos_show_the_menu_of_the_review(self):
+        by_menu = sd.menu_photo_keys()
+        for review_id, rows in self.by_review.items():
+            review = self.reviews[review_id]
+            pool = {k for m in (review.menus or [review.subject]) for k in by_menu.get(m, [])}
+            if pool:
+                self.assertTrue({p.image_key for p in rows} <= pool, review.menus)
+
+    def test_every_menu_belongs_to_a_photo_group(self):
+        boards = [*dummy_menus.CATEGORY_MENUS.values(), *dummy_menus.SPECIALTY_MENUS.values(),
+                  *[b for _, b in dummy_menus.NAME_MENUS], *dummy_menus.CUISINE_MENUS.values()]
+        self.assertEqual({m for b in boards for m in b} - set(sd.menu_photo_keys()), set())
+
+    @staticmethod
+    def manifest_keys():
+        import json
+        return {i["key"] for i in json.loads(sd.PHOTO_MANIFEST_PATH.read_text(encoding="utf-8"))["images"]}
 
     def test_photo_belongs_to_review_member_and_store_and_is_taken_before_review(self):
         for p in self.photos:
@@ -341,12 +383,9 @@ class PhotoTest(unittest.TestCase):
         self.assertEqual(self.data.reviews, rebuilt.reviews)  # 사진 생성이 리뷰 난수열을 건드리지 않는다
 
     def test_manifest_has_every_key_the_seed_can_use(self):
-        import json
-        manifest = json.loads((Path(__file__).parent / "dummy_images_manifest.json").read_text(encoding="utf-8"))
-        keys = {i["key"] for i in manifest["images"]}
-        self.assertEqual(manifest["per_category"], sd.PHOTOS_PER_CATEGORY)
-        expected = {sd.photo_key(c, n) for c in sd.CATEGORY_MENUS for n in range(1, sd.PHOTOS_PER_CATEGORY + 1)}
-        self.assertEqual(expected, keys)
+        used = {k for keys in sd.menu_photo_keys().values() for k in keys}
+        used |= {sd.photo_key(c, n) for c in sd.CATEGORY_MENUS for n in range(1, sd.PHOTOS_PER_CATEGORY + 1)}
+        self.assertTrue(used <= self.manifest_keys())
 
     def test_unknown_category_falls_back_to_etc_photos(self):
         self.assertEqual("dummy/9/03.jpg", sd.photo_key(99, 3))
@@ -473,8 +512,8 @@ class SnapshotTest(unittest.TestCase):
 
     def test_snapshot_covers_data_and_scores_in_fk_order(self):
         names = [t[0] for t in sd.SNAPSHOT_TABLES]
-        self.assertEqual(["member", "review", "review_menu", "review_photo", "member_follow", "reviewer_stat",
-                          "reviewer_expertise", "review_weight", "store_score", "ranking", "trend_keyword"], names)
+        self.assertEqual(["member", "review", "review_menu", "review_photo", "member_follow", "store_award",
+                          "reviewer_stat", "reviewer_expertise", "review_weight", "store_score", "ranking", "trend_keyword"], names)
 
     def test_ranking_tables_are_sorted_by_primary_key_for_stable_snapshots(self):
         self.assertEqual("ranking_type, ranking_date, region_id, category_id, rank_no", sd.SNAPSHOT_ORDER_BY["ranking"])
@@ -537,8 +576,8 @@ class HotStoresTest(unittest.TestCase):
             old.write_text("-- seed_dummy scores v1 members=1 reviews=2 fp=3\nSET NAMES utf8mb4;\n", encoding="utf-8")
             self.assertIsNone(sd.read_hot_stores(old))
 
-    def test_snapshot_header_is_v5_so_old_snapshots_do_not_match(self):
-        self.assertTrue(sd.SNAPSHOT_HEADER.endswith("v5"))
+    def test_snapshot_header_is_v6_so_old_snapshots_do_not_match(self):
+        self.assertTrue(sd.SNAPSHOT_HEADER.endswith("v6"))
         with tempfile.TemporaryDirectory() as tmp:
             v4 = Path(tmp) / "v4.sql"  # 사진이 없는 이전 형식은 쓰지 않고 새로 생성한다
             v4.write_text("-- dummy_data snapshot v4 members=425 reviews=7143\nSET NAMES utf8mb4;\n", encoding="utf-8")
