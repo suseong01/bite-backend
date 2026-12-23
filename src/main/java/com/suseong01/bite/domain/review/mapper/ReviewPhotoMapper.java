@@ -62,4 +62,13 @@ public interface ReviewPhotoMapper {
 	/** 리뷰에 연결된 사진(sort_order 순) */
 	List<ReviewPhotoRow> findByReviewId(@Param("reviewId") Long reviewId);
 
+	/** 올린 지 24시간이 지난 미연결 사진 ID. {@code afterId} 보다 큰 것부터 id 순으로 {@code limit} 개. FUNC-REVIEW-002 */
+	List<Long> findExpiredUnattachedIds(@Param("afterId") Long afterId, @Param("limit") int limit);
+
+	/** 미연결 사진 행을 잠그고 S3 키를 돌려준다. 이미 연결·삭제됐거나 다른 트랜잭션이 잡고 있으면 null. FUNC-REVIEW-002 */
+	String lockUnattachedImageKey(@Param("photoId") Long photoId);
+
+	/** 미연결 사진 한 행을 지운다. 리뷰에 연결된 사진은 지우지 않는다. FUNC-REVIEW-002 */
+	int deleteUnattached(@Param("photoId") Long photoId);
+
 }
