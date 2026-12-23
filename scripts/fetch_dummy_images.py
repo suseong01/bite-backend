@@ -32,6 +32,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+import zlib
 from pathlib import Path
 from typing import Dict, List, Optional
 
@@ -44,7 +45,7 @@ OUT_DIR = Path("data/dummy_images")
 PER_CATEGORY = 20  # 분야당 사진 수. dummy_data.py 의 PHOTOS_PER_CATEGORY 와 같아야 한다
 THUMB_WIDTH = 1024
 MIN_WIDTH, MIN_HEIGHT = 800, 600
-REQUEST_GAP_SECONDS = 1.5  # Commons 는 빠른 연속 요청에 429 를 준다
+REQUEST_GAP_SECONDS = 5  # Commons 는 빠른 연속 요청에 429 를 준다
 ALLOWED_LICENSE = re.compile(r"^(CC0|CC BY(-SA)? \d|Public domain|PD[ -])", re.IGNORECASE)
 
 # 시드 분야 id → 사진을 찾을 Commons 카테고리들(여러 개에서 번갈아 뽑아 메뉴가 고르게 섞이게 한다)
@@ -64,6 +65,57 @@ SOURCES: Dict[int, List[str]] = {
     9: ["Sandwiches", "Wraps (food)", "Omelettes", "Dumplings", "Soups", "Pancakes", "Bento", "Lunch boxes",
         "Salads"],
 }
+
+# 사진 묶음(dummy_menus.PHOTO_GROUPS) slug → Commons 카테고리. 분야 사진에 없거나 모자라는 메뉴만 받는다(이슈 #159)
+MENU_SOURCES: Dict[str, List[str]] = {
+    "galbi": ["Galbi", "LA galbi"],
+    "sushi": ["Nigiri sushi", "Sushi"],
+    "beefnoodle": ["Beef noodle soup", "Lu rou fan"],
+    "pizza": ["Pizza margherita", "Pepperoni pizzas"],
+    "steak": ["Beefsteaks"],
+    "risotto": ["Risotto"],
+    "croissant": ["Breads of South Korea"],
+    "chickenburger": ["Chicken sandwiches"],
+    "fries": ["French fries"],
+    "chicken": ["search:후라이드 치킨 Korea", "search:Korean fried chicken"],
+    "salad": ["Salads"],
+    "dumpling": ["search:만두 dumpling Korea", "Jiaozi"],
+    "gukbap": ["Dwaeji-gukbap", "Sundaeguk", "Gukbap"],
+    "sundae": ["search:순대", "search:Sundae sausage Korean"],
+    "suyuk": ["Bossam", "Jokbal"],
+    "naengmyeon": ["Naengmyeon"],
+    "kalguksu": ["Kalguksu", "Sujebi"],
+    "makguksu": ["Makguksu", "Soba"],
+    "guksu": ["search:잔치국수", "search:비빔국수"],
+    "jeon": ["Pajeon", "Jeon (food)"],
+    "samgyeopsal": ["search:삼겹살", "search:samgyeopsal"],
+    "jeyuk": ["search:제육볶음", "search:낙지볶음"],
+    "jjigae": ["search:김치찌개", "search:된장찌개"],
+    "tofu": ["search:순두부찌개", "search:두부 Korean tofu dish"],
+    "dakgalbi": ["search:닭갈비", "search:dakgalbi"],
+    "samgyetang": ["Samgyetang", "Baeksuk"],
+    "gamjatang": ["search:감자탕", "search:해장국"],
+    "gomtang": ["Seolleongtang", "Gomguk"],
+    "chueotang": ["search:추어탕", "search:chueotang"],
+    "maeuntang": ["search:매운탕", "search:maeuntang"],
+    "agujjim": ["Agu-jjim", "Jjim"],
+    "gejang": ["Gejang"],
+    "eel": ["Unadon", "Jangeo-gui"],
+    "gopchang": ["search:곱창", "search:gopchang"],
+    "shellfish": ["search:조개구이", "search:grilled clams Korea"],
+    "juk": ["Juk"],
+    "beef": ["Hanwoo", "Yukhoe"],
+    "duck": ["Roast duck"],
+    "cake": ["Cakes"],
+    "bingsu": ["Patbingsu", "Bingsu"],
+    "pho": ["Pho", "Bún chả"],
+    "thai": ["Phat Thai", "Tom yam"],
+    "yangkkochi": ["Chuan (food)", "Yakitori"],
+    "taco": ["Tacos", "Burritos"],
+    "course": ["Haute cuisine", "Amuse-bouche"],
+    "vegan": ["Vegan food"],
+}
+PER_MENU = 10
 
 
 class Throttle:
@@ -85,7 +137,7 @@ class Throttle:
             except urllib.error.HTTPError as e:
                 if e.code not in (429, 500, 502, 503, 504) or attempt == 5:
                     raise
-                time.sleep(5 * (attempt + 1))
+                time.sleep(30 * (attempt + 1))
             except urllib.error.URLError:
                 if attempt == 5:
                     raise
@@ -98,7 +150,10 @@ def _plain(value: str) -> str:
 
 
 def query_category(net: Throttle, category: str, limit: int = 100) -> List[dict]:
-    cache = CACHE_DIR / (re.sub(r"[^A-Za-z0-9_-]+", "_", category) + ".json")
+    name = re.sub(r"[^A-Za-z0-9_-]+", "_", category)
+    if not category.isascii():  # 한글 검색어는 이름이 겹치지 않게 해시를 붙인다
+        name += f"{zlib.crc32(category.encode('utf-8')):08x}"
+    cache = CACHE_DIR / (name + ".json")
     if cache.exists():
         return json.loads(cache.read_text(encoding="utf-8"))
     found = _query_category(net, category, limit)
@@ -112,14 +167,21 @@ def _query_category(net: Throttle, category: str, limit: int) -> List[dict]:
     found: List[dict] = []
     cont: Dict[str, str] = {}
     while len(found) < limit:
+        if category.startswith("search:"):  # 분류가 없는 음식은 파일 검색으로 찾는다
+            source = {"generator": "search", "gsrsearch": category[len("search:"):], "gsrnamespace": "6",
+                      "gsrlimit": "50"}
+        else:
+            source = {"generator": "categorymembers", "gcmtitle": "Category:" + category, "gcmtype": "file",
+                      "gcmlimit": "50"}
         params = {
-            "action": "query", "format": "json", "generator": "categorymembers",
-            "gcmtitle": "Category:" + category, "gcmtype": "file", "gcmlimit": "50",
+            "action": "query", "format": "json", **source,
             "prop": "imageinfo", "iiprop": "url|mime|size|extmetadata", "iiurlwidth": str(THUMB_WIDTH),
             "iiextmetadatafilter": "LicenseShortName|Artist",
         }
         params.update(cont)
         data = json.loads(net.get(API + "?" + urllib.parse.urlencode(params)))
+        if "error" in data:  # 요청 제한 같은 오류 응답을 "후보 없음"으로 캐시하지 않는다
+            raise RuntimeError(f"Commons 오류: {data['error'].get('code')}")
         for page in (data.get("query", {}).get("pages") or {}).values():
             info = (page.get("imageinfo") or [None])[0]
             if not info or info.get("mime") != "image/jpeg":
@@ -178,6 +240,42 @@ def build_manifest() -> dict:
     }
 
 
+def add_menu_images(manifest: dict, net: Throttle) -> dict:
+    """분야 사진은 그대로 두고(이미 S3 에 올라가 있다) 메뉴 사진 항목만 다시 만든다."""
+    images = [i for i in manifest["images"] if not i["key"].startswith("dummy/menu/")]
+    excluded = set(json.loads(EXCLUDE_PATH.read_text(encoding="utf-8"))) if EXCLUDE_PATH.exists() else set()
+    used_titles = excluded | {i["title"] for i in images}
+    for slug, sources in MENU_SOURCES.items():
+        pools = []
+        for name in sources:
+            for attempt in range(3):
+                try:
+                    pools.append(query_category(net, name))
+                    break
+                except RuntimeError as e:  # 검색 서버가 바쁘면 잠시 뒤 다시 시도한다
+                    if attempt == 2:
+                        print(f"  [건너뜀] {name}: {e}", file=sys.stderr)
+                        pools.append([])
+                    else:
+                        time.sleep(30)
+        picked: List[dict] = []
+        for index in range(max((len(p) for p in pools), default=0)):
+            for pool in pools:
+                if index < len(pool) and len(picked) < PER_MENU and pool[index]["title"] not in used_titles:
+                    used_titles.add(pool[index]["title"])
+                    picked.append(pool[index])
+        print(f"메뉴 {slug}: {len(picked)}장 (후보 {', '.join(str(len(p)) for p in pools)})")
+        images += [{"key": f"dummy/menu/{slug}/{n:02d}.jpg", "category_id": 0, **item}
+                   for n, item in enumerate(picked, 1)]
+    return {**manifest, "images": images}
+
+
+def cmd_menu_manifest(_: argparse.Namespace) -> None:
+    manifest = add_menu_images(load_manifest(), Throttle())
+    MANIFEST_PATH.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print(f"저장: {MANIFEST_PATH} ({len(manifest['images'])}장)")
+
+
 def load_manifest() -> dict:
     return json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))
 
@@ -220,7 +318,8 @@ def cmd_check(_: argparse.Namespace) -> None:
     missing = [i["key"] for i in manifest["images"] if not (OUT_DIR / i["key"]).exists()]
     per: Dict[int, int] = {}
     for i in manifest["images"]:
-        per[i["category_id"]] = per.get(i["category_id"], 0) + 1
+        if i["category_id"]:  # 메뉴 사진(0)은 장수 목표가 없다
+            per[i["category_id"]] = per.get(i["category_id"], 0) + 1
     print("분야별 장수:", ", ".join(f"{k}={v}" for k, v in sorted(per.items())))
     short = [k for k, v in per.items() if v < manifest["per_category"]]
     if missing:
@@ -236,6 +335,7 @@ def main(argv: Optional[List[str]] = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("manifest").set_defaults(func=cmd_manifest)
+    sub.add_parser("menu-manifest").set_defaults(func=cmd_menu_manifest)
     sub.add_parser("download").set_defaults(func=cmd_download)
     sub.add_parser("check").set_defaults(func=cmd_check)
     sys.stdout.reconfigure(encoding="utf-8")

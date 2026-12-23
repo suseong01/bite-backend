@@ -43,17 +43,21 @@ from __future__ import annotations
 
 import argparse
 import bisect
+import csv
 import itertools
+import json
 import math
 import random
 import re
 import subprocess
 import sys
 import zlib
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date, datetime, time, timedelta
 from pathlib import Path
-from typing import Dict, Iterable, List, Optional, Sequence, Tuple
+from typing import Dict, Iterable, List, Optional, Sequence, Set, Tuple
+
+from dummy_menus import CATEGORY_MENUS, PHOTO_GROUPS, menu_board
 
 EMAIL_DOMAIN = "dummy.bite.test"
 EMAIL_PATTERN = f"seed%@{EMAIL_DOMAIN}"
@@ -61,6 +65,9 @@ OUT_DIR = Path("data/dummy")  # 생성한 SQL(저장소에 올리지 않음)
 SNAPSHOT_DIR = Path("db/dummy")  # 계산 결과 스냅샷(저장소에 포함, 팀원이 함께 사용)
 BITE100_SQL = SNAPSHOT_DIR / "bite100_dummy.sql"  # 적재한 랭킹으로 BITE 100 선정 더미를 넣는다
 BITE100_YEAR = 2025  # BITE100_SQL 의 @year 와 같아야 한다
+TOURAPI_MATCH_PATH = OUT_DIR / "tourapi_match.tsv"  # match_tourapi.py 결과
+AWARD_CSV_PATH = Path("scripts/award_stores.csv")  # 미쉐린·블루리본 수상 가게 목록
+PHOTO_MANIFEST_PATH = Path(__file__).resolve().parent / "dummy_images_manifest.json"
 INSERT_CHUNK = 2000
 DEFAULT_SEED = 20261221
 # 스냅샷 테이블(FK 순서): (테이블, 저장할 컬럼 또는 None=전체, 컬럼 → 상대 id 종류, 시드 범위 조건 종류).
@@ -73,6 +80,8 @@ SNAPSHOT_TABLES = [
     ("review_photo", ["review_id", "member_id", "store_id", "image_key", "sort_order", "geo_verified", "taken_at",
                       "created_at"], {"review_id": "r", "member_id": "m"}, "member_id"),
     ("member_follow", None, {"follower_id": "m", "following_id": "m"}, "follower_id"),
+    ("store_award", ["store_id", "award_type", "grade", "award_year", "created_by"], {"created_by": "m"},
+     "created_by"),
     ("reviewer_stat", None, {"member_id": "m"}, "member_id"),
     ("reviewer_expertise", None, {"member_id": "m"}, "member_id"),
     ("review_weight", None, {"review_id": "r"}, "review_id"),
@@ -85,8 +94,9 @@ SNAPSHOT_ORDER_BY = {
     "review_photo": "review_id, sort_order",
     "ranking": "ranking_type, ranking_date, region_id, category_id, rank_no",
     "trend_keyword": "trend_date, region_id, rank_no",
+    "store_award": "store_id, award_type, award_year",
 }
-SNAPSHOT_HEADER = "-- dummy_data snapshot v5"
+SNAPSHOT_HEADER = "-- dummy_data snapshot v6"
 RANKING_DATES_PREFIX = "-- ranking_dates="  # 스냅샷이 넣는 랭킹 기준일 목록(적재 전에 같은 날짜의 기존 행을 지우는 데 쓴다)
 HOT_STORES_PREFIX = "-- hot_stores="  # 리뷰가 몰리는 가게 id 목록을 적는 주석 줄(생성 SQL 첫 줄, 스냅샷 둘째 줄)
 
@@ -101,12 +111,16 @@ class Scale:
     hot_stores: int  # 리뷰가 몰리는 가게 수
     event_stores: int  # 이벤트성 몰림이 일어나는 가게 수
     specialty_stores: int = 0  # 리뷰가 몰리는 가게에 특화 카테고리마다 최소 몇 곳을 넣을지(모자라면 있는 만큼)
+    min_region_stores: int = 0  # 시군구마다 리뷰가 몰리는 가게의 최소 수(가게가 적으면 전부)
+    min_store_reviews: int = 0  # 리뷰가 몰리는 가게마다 최소 리뷰 수
 
 
 SCALES: Dict[str, Scale] = {
     "small": Scale(members=300, hot_stores=500, event_stores=5, specialty_stores=20),
-    "medium": Scale(members=2000, hot_stores=4000, event_stores=30, specialty_stores=60),
-    "large": Scale(members=20000, hot_stores=40000, event_stores=300, specialty_stores=200),
+    "medium": Scale(members=2000, hot_stores=4000, event_stores=30, specialty_stores=60, min_region_stores=10,
+                    min_store_reviews=3),
+    "large": Scale(members=20000, hot_stores=40000, event_stores=300, specialty_stores=200, min_region_stores=10,
+                   min_store_reviews=3),
 }
 EVENT_ACCOUNTS_PER_STORE = 25
 
@@ -139,6 +153,7 @@ MENU_RATE = 0.6
 LOCAL_SHARE = 0.85  # 리뷰 중 자기 지역(시도) 가게에 쓰는 비율
 POPULARITY_EXPONENT = 0.8
 SPECIALTY_POPULARITY_RANK = 0.2  # 특화 가게의 인기도 하한. 가게 수(hot_stores) 대비 이 비율 순위의 인기도(small 은 100위)
+AWARD_POPULARITY_RANK = 0.03  # 수상 가게의 인기도 하한(같은 방식). 리뷰가 수상 가게에 몰린다
 
 # 리뷰 사진(이슈 #101). key 규칙은 fetch_dummy_images.py 의 manifest 와 같다: dummy/<분야 id>/<NN>.jpg
 PHOTOS_PER_CATEGORY = 20  # fetch_dummy_images.py 의 PER_CATEGORY 와 같아야 한다
@@ -157,36 +172,28 @@ OTHER_SIDO_TOTAL = 0.25
 # 리뷰 문구
 # ---------------------------------------------------------------------------
 
-CATEGORY_MENUS: Dict[int, List[str]] = {
-    1: ["김치찌개", "된장찌개", "제육볶음", "비빔밥", "불고기", "갈비탕", "삼겹살", "순두부찌개"],
-    2: ["짜장면", "짬뽕", "탕수육", "마파두부", "깐풍기", "볶음밥"],
-    3: ["초밥", "라멘", "우동", "돈카츠", "사시미", "규동"],
-    4: ["파스타", "스테이크", "리조또", "피자", "샐러드", "브런치"],
-    5: ["떡볶이", "김밥", "순대", "튀김", "어묵", "라볶이"],
-    6: ["아메리카노", "카페라떼", "크루아상", "케이크", "스콘", "바닐라라떼"],
-    7: ["치즈버거", "감자튀김", "치킨버거", "콜라세트", "너겟"],
-    8: ["하이볼", "생맥주", "소주", "모둠안주", "닭발", "오뎅탕"],
-    9: ["오늘의메뉴", "세트메뉴", "샌드위치", "샐러드", "도시락"],
-}
+# {m}=메뉴, {i}=이/가, {n}=은/는 (받침에 맞춰 붙인다). 별점 구간마다 문장과 덧붙임을 따로 둬 내용이 별점과 어긋나지 않게 한다
 POSITIVE = [
     "{m} 정말 맛있었어요. 재방문 의사 100%입니다.",
-    "{m} 시켰는데 간이 딱 맞고 양도 넉넉했어요.",
+    "{m} 시켰는데 맛도 좋고 양도 넉넉했어요.",
     "직원분들이 친절하고 분위기도 좋아서 또 오고 싶어요. {m} 추천합니다.",
-    "웨이팅이 있어도 기다릴 만한 맛이에요. 특히 {m}이 최고였습니다.",
+    "웨이팅이 있어도 기다릴 만한 맛이에요. 특히 {m}{i} 최고였습니다.",
     "가성비 좋고 {m} 맛이 일품이에요. 주변에 소개하고 싶은 곳입니다.",
 ]
 NEUTRAL = [
     "{m} 무난했어요. 특별하진 않지만 나쁘지 않았습니다.",
     "{m} 먹었는데 평범한 맛이에요. 가격은 적당했어요.",
-    "분위기는 괜찮았고 {m}은 보통이었어요. 한 번쯤은 가볼 만합니다.",
-    "{m}은 기대만큼은 아니었지만 서비스는 좋았어요.",
+    "분위기는 괜찮았고 {m}{n} 보통이었어요. 한 번쯤은 가볼 만합니다.",
+    "{m}{n} 기대만큼은 아니었지만 서비스는 좋았어요.",
 ]
 NEGATIVE = [
-    "{m} 기대했는데 아쉬웠어요. 간이 너무 세고 가격 대비 만족도가 낮았어요.",
+    "{m} 기대했는데 아쉬웠어요. 가격 대비 만족도가 낮았어요.",
     "서비스가 느리고 {m}도 별로였습니다. 재방문은 어려울 것 같아요.",
     "{m} 맛이 기대 이하였고 위생이 조금 걱정됐어요.",
 ]
-SUFFIX = ["", " 다음에 또 들를게요.", " 주차는 조금 불편했어요.", " 점심시간엔 붐벼요.", " 사진보다 실물이 좋아요."]
+POSITIVE_SUFFIX = ["", " 다음에 또 들를게요.", " 점심시간엔 붐벼요.", " 사진보다 실물이 좋아요."]
+NEUTRAL_SUFFIX = ["", " 주차는 조금 불편했어요.", " 점심시간엔 붐벼요."]
+NEGATIVE_SUFFIX = ["", " 주차도 불편했어요.", " 기다린 시간이 아까웠어요."]
 ADJECTIVES = ["배고픈", "행복한", "느긋한", "부지런한", "씩씩한", "조용한", "용감한", "다정한", "엉뚱한", "재빠른",
               "푸근한", "깐깐한", "활발한", "차분한", "호기심많은", "든든한", "새벽의", "주말의", "퇴근길", "점심시간"]  # fmt: skip
 NOUNS = ["사자", "고양이", "여우", "곰", "토끼", "펭귄", "다람쥐", "수달", "고래", "참새",
@@ -204,6 +211,9 @@ class Store:
     sido_id: int
     category_id: int
     specialty_category_id: Optional[int] = None  # 특화 카테고리. 없으면 None
+    name: str = ""  # 메뉴판을 정하는 가게 이름
+    awarded: bool = False  # 미쉐린·블루리본 수상 가게
+    cuisine: str = ""  # 수상 가게의 요리 종류. 메뉴판을 정할 때 이름보다 먼저 본다
 
 
 @dataclass
@@ -230,6 +240,7 @@ class Review:
     status: str  # VISIBLE | HIDDEN
     created_at: datetime
     menus: List[str] = field(default_factory=list)
+    subject: str = ""  # 본문에서 말한 메뉴. 사진을 고를 때 쓴다
 
 
 @dataclass
@@ -271,7 +282,7 @@ class RegionStat:
     store_count: int  # OPEN + 좌표 OK 가게 수
 
 
-def compute_quotas(regions: Sequence[RegionStat], hot_total: int) -> Dict[int, int]:
+def compute_quotas(regions: Sequence[RegionStat], hot_total: int, min_per_region: int = 0) -> Dict[int, int]:
     """리뷰가 몰리는 가게를 지역별로 몇 곳 뽑을지 정한다. 서울·경기·부산 등 큰 도시에 몰리고, 시도 안에서는 가게 수의 제곱근에 비례한다."""
     sidos: Dict[int, List[RegionStat]] = {}
     for r in regions:
@@ -296,7 +307,7 @@ def compute_quotas(regions: Sequence[RegionStat], hot_total: int) -> Dict[int, i
         shares = {r.region_id: math.sqrt(r.store_count) for r in rs}
         share_sum = sum(shares.values()) or 1.0
         for r in rs:
-            q = max(1, round(sido_quota * shares[r.region_id] / share_sum))
+            q = max(1, min_per_region, round(sido_quota * shares[r.region_id] / share_sum))
             quotas[r.region_id] = min(q, r.store_count)
     return quotas
 
@@ -362,10 +373,23 @@ def _email(index: int, tag: str) -> str:
     return f"seed{index:05d}.{tag}@{EMAIL_DOMAIN}"
 
 
-def _content(rng: random.Random, rating: float, category_id: int, menus: List[str]) -> str:
-    templates = POSITIVE if rating >= 4.3 else NEUTRAL if rating >= 3.0 else NEGATIVE
-    menu = menus[0] if menus else rng.choice(CATEGORY_MENUS.get(category_id, CATEGORY_MENUS[9]))
-    return (rng.choice(templates).format(m=menu) + rng.choice(SUFFIX))[:1000]
+def josa(word: str, with_final: str, without_final: str) -> str:
+    """마지막 글자에 받침이 있으면 앞의 조사, 없으면 뒤의 조사. 한글이 아니면 받침이 없는 것으로 본다."""
+    last = word[-1:]
+    has_final = "가" <= last <= "힣" and (ord(last) - ord("가")) % 28 != 0
+    return with_final if has_final else without_final
+
+
+def _content(rng: random.Random, rating: float, board: List[str], menus: List[str]) -> str:
+    if rating >= 4.3:
+        templates, suffixes = POSITIVE, POSITIVE_SUFFIX
+    elif rating >= 3.0:
+        templates, suffixes = NEUTRAL, NEUTRAL_SUFFIX
+    else:
+        templates, suffixes = NEGATIVE, NEGATIVE_SUFFIX
+    menu = menus[0] if menus else rng.choice(board)
+    text = rng.choice(templates).format(m=menu, i=josa(menu, "이", "가"), n=josa(menu, "은", "는"))
+    return (text + rng.choice(suffixes))[:1000]
 
 
 def _random_time(rng: random.Random, lo: datetime, hi: datetime) -> datetime:
@@ -398,6 +422,10 @@ def build_dataset(scale: Scale, stores: Sequence[Store], seed: int, anchor: date
     for s in stores:
         if s.specialty_category_id is not None:
             popularity[s.id] = max(popularity[s.id], specialty_floor)
+    award_floor = max(1.0, scale.hot_stores * AWARD_POPULARITY_RANK) ** -POPULARITY_EXPONENT
+    for s in stores:
+        if s.awarded:
+            popularity[s.id] = max(popularity[s.id], award_floor)
 
     by_sido: Dict[int, List[Store]] = {}
     for s in stores:
@@ -448,13 +476,24 @@ def build_dataset(scale: Scale, stores: Sequence[Store], seed: int, anchor: date
 
     def add_review(member: Member, store: Store, rating: float, at: datetime, status: str = "VISIBLE") -> None:
         nonlocal next_review
+        board = menu_board(store.name, store.category_id, store.specialty_category_id, store.cuisine)
         menus: List[str] = []
         if rng.random() < MENU_RATE:
-            menus = rng.sample(CATEGORY_MENUS.get(store.category_id, CATEGORY_MENUS[9]), rng.randint(1, 2))
-        reviews.append(Review(next_review, member.id, store.id, rating, _content(rng, rating, store.category_id, menus),
-                              status, at, menus))
+            menus = rng.sample(board, rng.randint(1, min(2, len(board))))
+        subject = menus[0] if menus else rng.choice(board)
+        reviews.append(Review(next_review, member.id, store.id, rating, _content(rng, rating, board, [subject]),
+                              status, at, menus, subject))
         next_review += 1
         taken.add((member.id, store.id))
+
+    def add_organic_review(member: Member, store: Store) -> None:
+        if member.tag == "fiv":
+            rating = 5.0
+        else:
+            rating = _clamp_rating(quality[store.id] + member.bias + rng.gauss(0, NOISE[member.tag]))
+        at = _random_time(rng, member.created_at + timedelta(hours=1), member.withdrawn_at or anchor)
+        status = "HIDDEN" if rng.random() < HIDDEN_REVIEW_RATE else "VISIBLE"
+        add_review(member, store, rating, at, status)
 
     organic = list(members)
     for m in organic:
@@ -473,14 +512,27 @@ def build_dataset(scale: Scale, stores: Sequence[Store], seed: int, anchor: date
             store = pool.pick(rng)
             if (m.id, store.id) in taken:
                 continue
-            if m.tag == "fiv":
-                rating = 5.0
-            else:
-                rating = _clamp_rating(quality[store.id] + m.bias + rng.gauss(0, NOISE[m.tag]))
-            at = _random_time(rng, m.created_at + timedelta(hours=1), m.withdrawn_at or anchor)
-            status = "HIDDEN" if rng.random() < HIDDEN_REVIEW_RATE else "VISIBLE"
-            add_review(m, store, rating, at, status)
+            add_organic_review(m, store)
             made += 1
+
+    # 최소 리뷰 수: 인기도에서 밀려 비는 가게를 같은 시도 회원의 리뷰로 채운다
+    if scale.min_store_reviews:
+        counts: Dict[int, int] = {}
+        for r in reviews:
+            counts[r.store_id] = counts.get(r.store_id, 0) + 1
+        writers = [m for m in organic if m.tag not in ("lur", "new") and m.status == "ACTIVE"]
+        local: Dict[int, List[Member]] = {}
+        for m in writers:
+            local.setdefault(m.home_sido, []).append(m)
+        for store in stores:
+            missing = scale.min_store_reviews - counts.get(store.id, 0)
+            if missing <= 0:
+                continue
+            candidates = [m for m in local.get(store.sido_id, []) if (m.id, store.id) not in taken]
+            if len(candidates) < missing:
+                candidates = [m for m in writers if (m.id, store.id) not in taken]
+            for m in rng.sample(candidates, min(missing, len(candidates))):
+                add_organic_review(m, store)
 
     # 이벤트성 몰림: 신규 계정이 한 가게에 3일 안에 고득점 리뷰를 단다
     event_targets = rng.sample(order, min(scale.event_stores, len(order)))
@@ -530,11 +582,31 @@ def photo_key(category_id: int, number: int) -> str:
     return f"dummy/{category_id}/{number:02d}.jpg"
 
 
+def menu_photo_keys(path: Path = PHOTO_MANIFEST_PATH) -> Dict[str, List[str]]:
+    """메뉴 → 그 음식 사진의 key. 분야 사진 중 고른 것(PHOTO_GROUPS)과 메뉴용으로 받은 것(dummy/menu/<slug>/)이다."""
+    downloaded: Dict[str, List[str]] = {}
+    for item in json.loads(path.read_text(encoding="utf-8"))["images"]:
+        parts = item["key"].split("/")
+        if parts[1] == "menu":
+            downloaded.setdefault(parts[2], []).append(item["key"])
+    result: Dict[str, List[str]] = {}
+    for slug, (menus, existing) in PHOTO_GROUPS.items():
+        keys = [photo_key(int(c), int(n)) for c, n in (e.split("/") for e in existing)] + downloaded.get(slug, [])
+        for menu in menus:
+            result[menu] = keys
+    return result
+
+
 def build_photos(data: Dataset, stores: Sequence[Store], seed: int) -> List[Photo]:
     """리뷰마다 사진을 붙인다(FUNC-REVIEW-002 의 review_photo 흉내). 같은 입력이면 항상 같은 결과다.
     리뷰·점수 생성(build_dataset)의 난수열과 분리해 사진을 넣어도 기존 리뷰 데이터가 바뀌지 않는다."""
     rng = random.Random(seed ^ PHOTO_SEED_SALT)
-    category_of = {s.id: s.category_id for s in stores}
+    store_of = {s.id: s for s in stores}
+    by_menu = menu_photo_keys()
+
+    def pool_of(menus: Iterable[str]) -> List[str]:
+        return list(dict.fromkeys(key for menu in menus for key in by_menu.get(menu, [])))
+
     counts = [c for c, _ in PHOTO_COUNT_WEIGHTS]
     weights = [w for _, w in PHOTO_COUNT_WEIGHTS]
     photos: List[Photo] = []
@@ -542,12 +614,19 @@ def build_photos(data: Dataset, stores: Sequence[Store], seed: int) -> List[Phot
         if rng.random() >= PHOTO_REVIEW_RATE:
             continue
         n = rng.choices(counts, weights)[0]
-        category_id = category_of.get(review.store_id, PHOTO_FALLBACK_CATEGORY)
+        store = store_of.get(review.store_id)
+        category_id = store.category_id if store else PHOTO_FALLBACK_CATEGORY
+        # 리뷰에 적은 메뉴의 사진, 없으면 그 가게 메뉴판의 사진, 그것도 없으면 분야 사진
+        pool = pool_of(review.menus or [review.subject])
+        if not pool and store:
+            pool = pool_of(menu_board(store.name, store.category_id, store.specialty_category_id, store.cuisine))
+        if not pool:
+            pool = [photo_key(category_id, n) for n in range(1, PHOTOS_PER_CATEGORY + 1)]
         # 사진은 리뷰 직전에 찍어 올린다: 촬영 10~180분 전, 업로드는 리뷰 작성 몇 분 전
         taken_at = review.created_at - timedelta(minutes=rng.randint(10, 180))
-        for order, number in enumerate(rng.sample(range(1, PHOTOS_PER_CATEGORY + 1), n), start=1):
-            photos.append(Photo(review.id, review.member_id, review.store_id, photo_key(category_id, number), order,
-                                taken_at, review.created_at))
+        for order, key in enumerate(rng.sample(pool, min(n, len(pool))), start=1):
+            photos.append(Photo(review.id, review.member_id, review.store_id, key, order, taken_at,
+                                review.created_at))
     return photos
 
 
@@ -816,8 +895,22 @@ def _chunks(rows: List[str], size: int = INSERT_CHUNK) -> Iterable[List[str]]:
         yield rows[i : i + size]
 
 
+def build_award_rows(rows: Sequence[Dict[str, str]], store_ids: Dict[Tuple[str, str], int],
+                     created_by: int) -> List[str]:
+    """수상 목록 행을 store_award 값 문자열로 바꾼다. 같은 가게·종류·연도는 한 번만 넣는다(UNIQUE)."""
+    result: Dict[Tuple[int, str, str], str] = {}
+    for row in rows:
+        sid = store_ids.get((row["store_name"], row["address"]))
+        if sid is None:
+            continue
+        key = (sid, row["award_type"], row["award_year"])
+        result.setdefault(key, f"({sid}, {sql_str(row['award_type'])}, {sql_str(row['grade'])}, "
+                               f"{int(row['award_year'])}, {created_by})")
+    return [result[key] for key in sorted(result)]
+
+
 def to_sql(data: Dataset, scores: Optional[Dict[str, List[str]]] = None,
-           days: Optional[Iterable[date]] = None) -> str:
+           days: Optional[Iterable[date]] = None, awards: Sequence[str] = ()) -> str:
     """한 트랜잭션으로 member → review → review_menu → review_photo → member_follow → 점수·랭킹 테이블을 넣는 SQL.
     `days` 는 랭킹 기준일들이며, 주면 그날의 기존 랭킹 행을 먼저 지운다."""
     out: List[str] = ["SET NAMES utf8mb4;", "SET autocommit = 0;", "START TRANSACTION;"]
@@ -872,6 +965,11 @@ def to_sql(data: Dataset, scores: Optional[Dict[str, List[str]]] = None,
             for chunk in _chunks(scores.get(table, [])):
                 out.append(f"INSERT INTO {table} ({cols}) VALUES\n" + ",\n".join(chunk) + ";")
 
+    # 관리자가 먼저 등록한 같은 수상이 있으면 그대로 둔다
+    for chunk in _chunks(list(awards)):
+        out.append("INSERT IGNORE INTO store_award (store_id, award_type, grade, award_year, created_by) VALUES\n"
+                   + ",\n".join(chunk) + ";")
+
     out.append("COMMIT;")
     return "\n".join(out) + "\n"
 
@@ -890,6 +988,7 @@ def reset_sql() -> str:
     stmts.append(f"DELETE FROM bite100_award WHERE award_year = {BITE100_YEAR} AND store_id IN {seed_stores};")
     stmts.append(f"DELETE FROM store_score WHERE store_id IN {seed_stores};")
     for table, column in [
+        ("store_award", "created_by"),  # 더미 회원이 등록한 수상만. 관리자가 등록한 것은 남는다
         ("reviewer_stat", "member_id"), ("reviewer_expertise", "member_id"), ("review_bookmark", "member_id"),
         ("review_like", "member_id"), ("review_photo", "member_id"), ("review_report", "reporter_id"),
         ("member_pin_color", "member_id"), ("menu_favorite", "member_id"), ("recent_view", "member_id"),
@@ -963,16 +1062,53 @@ def load_regions(db: Db) -> List[RegionStat]:
 
 
 def _to_store(row: Sequence[str]) -> Store:
-    """(id, region_id, sido_id, category_id, specialty_category_id) 행을 가게로 바꾼다. mysql 은 NULL 을 글자로 출력한다."""
-    return Store(int(row[0]), int(row[1]), int(row[2]), int(row[3]), None if row[4] == "NULL" else int(row[4]))
+    """(id, region_id, sido_id, category_id, specialty_category_id[, name]) 행을 가게로 바꾼다.
+    mysql 은 NULL 을 글자로 출력한다."""
+    return Store(int(row[0]), int(row[1]), int(row[2]), int(row[3]), None if row[4] == "NULL" else int(row[4]),
+                 row[5] if len(row) > 5 else "")
 
 
-def load_hot_stores(db: Db, quotas: Dict[int, int], seed: int) -> List[Store]:
+def read_tourapi_store_ids(path: Path) -> List[int]:
+    """match_tourapi.py 결과에서 store id 목록. 파일이 없으면 빈 목록."""
+    if not path.exists():
+        return []
+    with open(path, encoding="utf-8") as fh:
+        next(fh, None)
+        return [int(line.split("\t", 1)[0]) for line in fh if line.strip()]
+
+
+def read_award_csv(path: Path) -> List[Dict[str, str]]:
+    with open(path, encoding="utf-8", newline="") as fh:
+        return list(csv.DictReader(fh))
+
+
+def read_award_rows(path: Path) -> List[Dict[str, str]]:
+    """수상 목록에서 가게와 연결해 둔(store_name·address 가 있는) 행."""
+    return [row for row in read_award_csv(path) if row["store_name"] and row["address"]]
+
+
+def resolve_award_stores(db: Db, rows: Sequence[Dict[str, str]]) -> Dict[Tuple[str, str], int]:
+    """(가게 이름, 도로명주소) → 이 DB 의 store id. 가게 id 는 DB 마다 다를 수 있어 이름과 주소로 찾는다."""
+    if not rows:
+        return {}
+    names = ", ".join(sorted({sql_str(r["store_name"]) for r in rows}))
+    wanted = {(r["store_name"], r["address"]) for r in rows}
+    found: Dict[Tuple[str, str], int] = {}
+    for sid, name, address in db.rows("SELECT id, name, road_address FROM store WHERE status IN ('OPEN', 'SUSPENDED') "
+                                      f"AND geocode_status = 'OK' AND name IN ({names}) ORDER BY id"):
+        if (name, address) in wanted:
+            found.setdefault((name, address), int(sid))
+    return found
+
+
+def load_hot_stores(db: Db, quotas: Dict[int, int], seed: int, preferred: Sequence[int] = ()) -> List[Store]:
+    """지역마다 쿼터만큼 뽑는다. `preferred`(관광공사 등록 가게 등)를 먼저 뽑고 모자라면 나머지에서 채운다."""
     case = " ".join(f"WHEN {rid} THEN {q}" for rid, q in sorted(quotas.items()))
+    first = f"s.id IN ({', '.join(str(int(i)) for i in preferred)}) DESC, " if preferred else ""
     rows = db.rows(
-        "SELECT id, region_id, sido_id, category_id, specialty_category_id FROM ("
-        "SELECT s.id, s.region_id, r.parent_id AS sido_id, s.category_id, s.specialty_category_id, "
-        f"ROW_NUMBER() OVER (PARTITION BY s.region_id ORDER BY CRC32(CONCAT(s.id, '-', {int(seed)}))) AS rn "
+        "SELECT id, region_id, sido_id, category_id, specialty_category_id, name FROM ("
+        "SELECT s.id, s.region_id, r.parent_id AS sido_id, s.category_id, s.specialty_category_id, s.name, "
+        f"ROW_NUMBER() OVER (PARTITION BY s.region_id ORDER BY {first}CRC32(CONCAT(s.id, '-', {int(seed)}))) AS rn "
         "FROM store s JOIN region r ON r.id = s.region_id "
         "WHERE s.status = 'OPEN' AND s.geocode_status = 'OK' AND r.level = 'SIGUNGU') t "
         f"WHERE rn <= CASE region_id {case} ELSE 0 END"
@@ -985,8 +1121,8 @@ def load_specialty_stores(db: Db, per_specialty: int, seed: int) -> List[Store]:
     if per_specialty <= 0:
         return []
     rows = db.rows(
-        "SELECT id, region_id, sido_id, category_id, specialty_category_id FROM ("
-        "SELECT s.id, s.region_id, r.parent_id AS sido_id, s.category_id, s.specialty_category_id, "
+        "SELECT id, region_id, sido_id, category_id, specialty_category_id, name FROM ("
+        "SELECT s.id, s.region_id, r.parent_id AS sido_id, s.category_id, s.specialty_category_id, s.name, "
         "ROW_NUMBER() OVER (PARTITION BY s.specialty_category_id "
         f"ORDER BY CRC32(CONCAT(s.id, '-', {int(seed)})), s.id) AS rn "
         "FROM store s JOIN region r ON r.id = s.region_id "
@@ -1001,7 +1137,7 @@ def load_stores_by_ids(db: Db, ids: Sequence[int]) -> List[Store]:
     if not ids:
         return []
     rows = db.rows(
-        "SELECT s.id, s.region_id, r.parent_id, s.category_id, s.specialty_category_id "
+        "SELECT s.id, s.region_id, r.parent_id, s.category_id, s.specialty_category_id, s.name "
         "FROM store s JOIN region r ON r.id = s.region_id "
         f"WHERE s.id IN ({', '.join(str(int(i)) for i in ids)})"
     )
@@ -1114,6 +1250,7 @@ def _seed_scope(db: Db) -> Dict[str, str]:
         "id": f"id IN {members}",
         "member_id": f"member_id IN {members}",
         "follower_id": f"follower_id IN {members}",
+        "created_by": f"created_by IN {members}",
         "review_id": f"review_id IN (SELECT id FROM review WHERE member_id IN {members})",
         "store_id": f"store_id IN (SELECT DISTINCT store_id FROM review WHERE member_id IN {members})",
         "trend_date": "trend_date IN (SELECT ranking_date FROM ranking WHERE store_id IN "
@@ -1153,7 +1290,8 @@ def cmd_snapshot(args: argparse.Namespace) -> None:
                             SNAPSHOT_ORDER_BY.get(table, ", ".join(cols[:2]))))]
         counts[table] = len(rows)
         for chunk in _chunks(rows, 1000):
-            body.append(f"INSERT INTO {table} ({', '.join(cols)}) VALUES\n" + ",\n".join(chunk) + ";")
+            insert = "INSERT IGNORE" if table == "store_award" else "INSERT"
+            body.append(f"{insert} INTO {table} ({', '.join(cols)}) VALUES\n" + ",\n".join(chunk) + ";")
     if not counts["review_photo"]:
         sys.exit("[중단] 저장할 리뷰 사진이 없습니다. `reset` 후 `seed` 로 더미를 다시 넣은 뒤 하세요.")
     body.append("COMMIT;")
@@ -1224,13 +1362,29 @@ def cmd_seed(args: argparse.Namespace) -> None:
               "`snapshot` 으로 다시 저장하세요.")
 
     regions = load_regions(db)
-    quotas = compute_quotas(regions, scale.hot_stores)
-    stores = load_hot_stores(db, quotas, args.seed)
+    quotas = compute_quotas(regions, scale.hot_stores, scale.min_region_stores)
+    tourapi_ids = read_tourapi_store_ids(TOURAPI_MATCH_PATH)
+    if not tourapi_ids:
+        print(f"[경고] {TOURAPI_MATCH_PATH} 가 없어 관광공사 등록 가게를 먼저 뽑지 않습니다. "
+              "`match_tourapi.py` 를 먼저 실행하세요.")
+    award_rows = read_award_rows(AWARD_CSV_PATH)
+    award_stores = resolve_award_stores(db, award_rows)
+    missing = sorted({(r["store_name"], r["address"]) for r in award_rows} - set(award_stores))
+    for name, address in missing:
+        print(f"[경고] 수상 가게를 DB 에서 찾지 못했습니다: {name} / {address}")
+    award_ids: Set[int] = set(award_stores.values())
+    stores = load_hot_stores(db, quotas, args.seed, sorted(award_ids | set(tourapi_ids)))
+    picked = {s.id for s in stores}
+    stores += load_stores_by_ids(db, sorted(award_ids - picked))
+    cuisines = {award_stores[key]: row["cuisine"] for row in award_rows
+                if (key := (row["store_name"], row["address"])) in award_stores and row["cuisine"]}
+    stores = [replace(s, awarded=True, cuisine=cuisines.get(s.id, "")) if s.id in award_ids else s for s in stores]
     regional = len(stores)
     stores = add_specialty_stores(stores, load_specialty_stores(db, scale.specialty_stores, args.seed),
                                   scale.specialty_stores)
     print(f"리뷰가 몰릴 가게 {len(stores)}곳 선정 (목표 {scale.hot_stores}, 지역 {len(quotas)}곳, "
-          f"특화 보충 {len(stores) - regional}곳)")
+          f"특화 보충 {len(stores) - regional}곳, 관광공사 {len({s.id for s in stores} & set(tourapi_ids))}곳, "
+          f"수상 {len(award_ids)}곳)")
     if not any(s.specialty_category_id for s in stores):
         print("[경고] 특화 카테고리가 분류된 가게가 없어 특화 랭킹이 비게 됩니다. 가게 특화 분류(#102)를 먼저 적용하세요.")
 
@@ -1254,7 +1408,12 @@ def cmd_seed(args: argparse.Namespace) -> None:
     scores.update(build_rankings(data, stores, store_stats, anchor))
     print(f"랭킹 {len(scores['ranking'])}행, 트렌드 키워드 {len(scores['trend_keyword'])}행 "
           f"(기준일 {', '.join(str(d) for d in ranking_dates(anchor))})")
-    path.write_text(to_sql(data, scores, ranking_dates(anchor)), encoding="utf-8")
+    creator = next(m.id for m in data.members if m.status == "ACTIVE")
+    awards = build_award_rows(award_rows, award_stores, creator)
+    unlinked = list(dict.fromkeys(f"{r['sido']} {r['name']}" for r in read_award_csv(AWARD_CSV_PATH)
+                                  if (r["store_name"], r["address"]) not in award_stores))
+    print(f"수상 이력 {len(awards)}건. store 에 연결하지 못한 수상 가게 {len(unlinked)}개: {', '.join(unlinked)}")
+    path.write_text(to_sql(data, scores, ranking_dates(anchor), awards), encoding="utf-8")
     print(f"SQL 파일: {path} ({path.stat().st_size // 1024:,} KB)")
     if args.dry_run:
         print("--dry-run 이라 DB 에는 넣지 않았습니다.")
@@ -1286,6 +1445,10 @@ def cmd_verify(args: argparse.Namespace) -> None:
         f"(SELECT COUNT(*) FROM review r JOIN member m ON m.id = r.member_id WHERE {seed} AND r.status = 'HIDDEN') "
         f"AS hidden, (SELECT COUNT(*) FROM member_follow f JOIN member m ON m.id = f.follower_id WHERE {seed}) "
         "AS follows"))
+    print("== 더미 회원이 등록한 수상 이력")
+    print(db.table(
+        "SELECT a.award_type, a.grade, COUNT(*) AS n FROM store_award a JOIN member m ON m.id = a.created_by "
+        f"WHERE {seed} GROUP BY a.award_type, a.grade ORDER BY a.award_type, a.grade"))
     print("== 리뷰 사진 (사진 있는 리뷰 비율 목표 95% 이상, 리뷰당 1~7장)")
     print(db.table(
         f"SELECT COUNT(DISTINCT r.id) AS reviews, COUNT(DISTINCT p.review_id) AS with_photo, "
