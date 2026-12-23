@@ -121,4 +121,31 @@
         ORDER BY sort_order
     </select>
 
+    <!-- FUNC-REVIEW-002: 미연결 사진 정리 대상. idx_photo_cleanup(review_id, created_at) -->
+    <select id="findExpiredUnattachedIds" resultType="long">
+        SELECT id
+        FROM review_photo
+        WHERE review_id IS NULL
+          AND created_at &lt; NOW() - INTERVAL 24 HOUR
+          AND id &gt; #{afterId}
+        ORDER BY id
+        LIMIT #{limit}
+    </select>
+
+    <!-- FUNC-REVIEW-002: S3 객체를 지우는 동안 리뷰에 연결되지 않게 행을 잠근다 -->
+    <select id="lockUnattachedImageKey" resultType="string">
+        SELECT image_key
+        FROM review_photo
+        WHERE id = #{photoId}
+          AND review_id IS NULL
+        FOR UPDATE SKIP LOCKED
+    </select>
+
+    <!-- FUNC-REVIEW-002 -->
+    <delete id="deleteUnattached">
+        DELETE FROM review_photo
+        WHERE id = #{photoId}
+          AND review_id IS NULL
+    </delete>
+
 </mapper>

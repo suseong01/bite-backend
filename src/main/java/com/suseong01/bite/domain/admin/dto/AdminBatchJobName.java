@@ -17,6 +17,8 @@ public enum AdminBatchJobName {
 	SPECIALTY_CATEGORY,
 	/** 특화 카테고리 일괄 분류(FUNC-COMMON-002). 운영자가 서버 실행 옵션으로 돌리는 1회성 작업 */
 	SPECIALTY_BACKFILL,
+	/** 미연결 사진 정리(FUNC-REVIEW-002). 예약 실행의 마지막에 스케줄러만 실행한다 */
+	PHOTO_CLEANUP,
 	/** BITE 100 선정(FUNC-AWARD-001). 매년 정해진 날 스케줄러가 실행하고 관리자도 수동 실행한다 */
 	BITE100
 

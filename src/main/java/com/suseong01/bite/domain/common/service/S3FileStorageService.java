@@ -59,6 +59,18 @@ public class S3FileStorageService {
 	}
 
 	/**
+	 * 객체 하나를 삭제한다. 없는 키는 S3 가 성공으로 처리한다. 실패를 알아야 하는 곳(미연결 사진 정리)에서 쓴다.
+	 */
+	public void delete(String key) {
+		try {
+			s3Client.deleteObject(b -> b.bucket(storageProperties.bucket()).key(key));
+		} catch (SdkException e) {
+			log.error("[S3_DELETE_FAILED] key={}", key, e);
+			throw new BusinessException(GlobalErrorCode.SERVICE_UNAVAILABLE);
+		}
+	}
+
+	/**
 	 * 저장 키를 응답용 전체 URL 로 만든다.
 	 */
 	public String toUrl(String key) {

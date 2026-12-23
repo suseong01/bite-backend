@@ -73,6 +73,21 @@ class FakeReviewPhotoMapper implements ReviewPhotoMapper {
 		throw new UnsupportedOperationException();
 	}
 
+	@Override
+	public List<Long> findExpiredUnattachedIds(Long afterId, int limit) {
+		throw new UnsupportedOperationException();
+	}
+
+	@Override
+	public String lockUnattachedImageKey(Long photoId) {
+		throw new UnsupportedOperationException();
+	}
+
+	@Override
+	public int deleteUnattached(Long photoId) {
+		throw new UnsupportedOperationException();
+	}
+
 	private static void setId(ReviewPhotoInsertRow row, long id) {
 		try {
 			var field = ReviewPhotoInsertRow.class.getDeclaredField("id");

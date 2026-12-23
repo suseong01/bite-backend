@@ -27,6 +27,11 @@ public class CommonStorageFacade {
 		s3FileStorageService.deleteQuietly(keys);
 	}
 
+	/** 객체 하나를 삭제한다. S3 장애는 {@code SERVICE_UNAVAILABLE} */
+	public void delete(String key) {
+		s3FileStorageService.delete(key);
+	}
+
 	/** 저장 키를 응답용 전체 URL 로 만든다 */
 	public String toUrl(String key) {
 		return s3FileStorageService.toUrl(key);

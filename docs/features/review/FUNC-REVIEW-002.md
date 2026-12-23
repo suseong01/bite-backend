@@ -37,7 +37,7 @@
 ## 데이터 및 상태 처리
 - 생성: review_photo(review_id NULL, member_id, store_id, image_key, sort_order NULL, geo_verified 0/1, taken_at)
 - 저장: S3 객체(EXIF 제거본). GPS 좌표는 어디에도 저장하지 않는다.
-- 정리: review_id가 NULL이고 24시간 지난 사진은 배치가 S3 객체부터 지우고 행을 지운다.
+- 정리: review_id가 NULL이고 24시간 지난 사진은 배치(`PHOTO_CLEANUP`)가 S3 객체부터 지우고 행을 지운다. 매일 02:00 예약 배치의 마지막에 앞 단계의 성공 여부와 상관없이 실행하고, S3 삭제에 실패한 사진은 행을 남겨 다음 배치에서 다시 시도한다.
 
 ## 권한 및 UI 처리
 - 회원만 실행한다. 올린 사진은 본인이 같은 가게 리뷰에만 쓸 수 있다(다르면 리뷰 작성 시 PHOTO_NOT_FOUND).

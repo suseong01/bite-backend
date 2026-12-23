@@ -15,6 +15,7 @@ import lombok.RequiredArgsConstructor;
  * 랭킹까지 성공하면 마지막으로 특화 카테고리를 리뷰 다수결로 보정한다(FUNC-COMMON-002).
  * 시각은 bite-backend.batch.store-sync.cron(기본 02:00 KST). FUNC-STORE-001, FUNC-RANKING-002, FUNC-RANKING-006, FUNC-RANKING-007
  * 이미 RUNNING 이면 건너뛰고, 동기화가 실패하면 뒤 단계는 실행하지 않는다(어제 계산 결과가 그대로 남는다).
+ * 미연결 사진 정리(FUNC-REVIEW-002)는 앞 단계와 데이터가 무관하므로 결과와 상관없이 마지막에 항상 실행한다.
  */
 @Component
 @RequiredArgsConstructor
@@ -22,6 +23,7 @@ public class AdminStoreSyncScheduler {
 
 	private final AdminStoreSyncBatchService batchService;
 	private final AdminScoreBatchService scoreBatchService;
+	private final AdminPhotoCleanupBatchService photoCleanupBatchService;
 
 	@Scheduled(cron = "${bite-backend.batch.store-sync.cron:0 0 2 * * *}", zone = "Asia/Seoul")
 	public void run() {
@@ -30,5 +32,6 @@ public class AdminStoreSyncScheduler {
 			&& scoreBatchService.runChain(AdminBatchTrigger.SCHEDULER)) {
 			scoreBatchService.runSpecialtyCategory();
 		}
+		photoCleanupBatchService.run();
 	}
 }

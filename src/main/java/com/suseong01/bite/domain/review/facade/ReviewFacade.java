@@ -10,10 +10,12 @@ import com.suseong01.bite.domain.review.dto.ReviewMapArea;
 import com.suseong01.bite.domain.review.dto.ReviewMapCluster;
 import com.suseong01.bite.domain.review.dto.ReviewMapPins;
 import com.suseong01.bite.domain.review.dto.ReviewMapSummary;
+import com.suseong01.bite.domain.review.dto.ReviewPhotoCleanupResult;
 import com.suseong01.bite.domain.review.dto.ReviewRatingStats;
 import com.suseong01.bite.domain.review.dto.ReviewScoreBatchResult;
 import com.suseong01.bite.domain.review.service.ReviewBookmarkService;
 import com.suseong01.bite.domain.review.service.ReviewMapService;
+import com.suseong01.bite.domain.review.service.ReviewPhotoCleanupService;
 import com.suseong01.bite.domain.review.service.ReviewRatingStatService;
 import com.suseong01.bite.domain.review.service.ReviewSpecialtyCategoryService;
 import com.suseong01.bite.domain.review.service.ReviewerWeightService;
@@ -37,6 +39,7 @@ public class ReviewFacade {
 	private final ReviewBookmarkService reviewBookmarkService;
 	private final ReviewMapService reviewMapService;
 	private final ReviewRatingStatService reviewRatingStatService;
+	private final ReviewPhotoCleanupService reviewPhotoCleanupService;
 
 	/** 리뷰어 통계·분야 전문도·리뷰 반영도를 다시 계산해 저장한다. 실패하면 이전 결과가 유지된다 */
 	public ReviewScoreBatchResult runReviewerWeight() {
@@ -51,6 +54,11 @@ public class ReviewFacade {
 	/** 리뷰 다수결로 가게의 특화 카테고리를 보정한다(2차 보정). FUNC-COMMON-002 */
 	public ReviewScoreBatchResult runSpecialtyCategory() {
 		return reviewSpecialtyCategoryService.run();
+	}
+
+	/** 올린 지 24시간이 지난 미연결 사진을 S3 와 DB 에서 지운다. FUNC-REVIEW-002 */
+	public ReviewPhotoCleanupResult runPhotoCleanup() {
+		return reviewPhotoCleanupService.run();
 	}
 
 	/** 리뷰 북마크(멱등). 처음 북마크한 시각을 돌려준다. FUNC-MYP-005 */
