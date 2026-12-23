@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.suseong01.bite.domain.myp.mapper.MypWishListMapper">
+
+    <!-- FUNC-MYP-012: 목록 만들기. UNIQUE(member_id, name) 위반은 DuplicateKeyException 으로 올라간다 -->
+    <insert id="insert" parameterType="MypWishListInsertRow" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO wish_list (member_id, name, memo)
+        VALUES (#{memberId}, #{name}, #{memo})
+    </insert>
+
+    <!-- FUNC-MYP-012: 내 목록 한 건. 소유 확인은 member_id 조건. 가게 수는 스칼라 서브쿼리 -->
+    <select id="findByIdAndMember" resultType="MypWishListRow">
+        SELECT l.id AS list_id,
+               l.name,
+               l.memo,
+               (SELECT COUNT(*) FROM wish_list_item i WHERE i.list_id = l.id) AS store_count,
+               l.created_at,
+               l.updated_at
+        FROM wish_list l
+        WHERE l.id = #{listId}
+          AND l.member_id = #{memberId}
+    </select>
+
+    <!-- FUNC-MYP-012: 내 목록 전체와 가게 수를 LEFT JOIN + GROUP BY 한 번에(N+1 방지) -->
+    <select id="findAllByMember" resultType="MypWishListRow">
+        SELECT l.id AS list_id,
+               l.name,
+               l.memo,
+               COUNT(i.wish_id) AS store_count,
+               l.created_at,
+               l.updated_at
+        FROM wish_list l
+        LEFT JOIN wish_list_item i ON i.list_id = l.id
+        WHERE l.member_id = #{memberId}
+        GROUP BY l.id, l.name, l.memo, l.created_at, l.updated_at
+        ORDER BY l.created_at DESC, l.id DESC
+    </select>
+
+    <!--
+      FUNC-MYP-012: 목록 카드의 대표 사진. wish·review·member·review_photo 는 읽기 전용 조인.
+      담은 가게마다 공개(VISIBLE) 리뷰(작성자 ACTIVE)의 사진 중 가장 최근 1장을 고르고(사진 없는 가게는 조인에서 빠진다),
+      목록마다 담은 시각 최근 순(같으면 wish_id 내림차순)으로 번호를 매겨 4장까지만 읽는다.
+    -->
+    <select id="findThumbnails" resultType="MypWishListThumbnailRow">
+        SELECT t.list_id, t.image_key
+        FROM (
+            SELECT i.list_id,
+                   p.image_key,
+                   ROW_NUMBER() OVER (PARTITION BY i.list_id ORDER BY i.created_at DESC, i.wish_id DESC) AS rn
+            FROM wish_list l
+            JOIN wish_list_item i ON i.list_id = l.id
+            JOIN wish w ON w.id = i.wish_id
+            JOIN review_photo p ON p.id = (
+                SELECT p2.id
+                FROM review_photo p2
+                JOIN review r ON r.id = p2.review_id
+                JOIN member m ON m.id = r.member_id
+                WHERE r.store_id = w.store_id
+                  AND r.status = 'VISIBLE'
+                  AND m.status = 'ACTIVE'
+                ORDER BY p2.created_at DESC, p2.id DESC
+                LIMIT 1
+            )
+            WHERE l.member_id = #{memberId}
+        ) t
+        WHERE t.rn &lt;= 4
+        ORDER BY t.list_id, t.rn
+    </select>
+
+    <!--
+      FUNC-MYP-012: "전체 저장" 카드의 대표 사진. 사진 고르는 규칙은 findThumbnails 와 같고,
+      순서만 저장(wish) 시각 최근 순(같으면 wish id 내림차순)이다. 다른 도메인 테이블은 읽기 전용 조인.
+    -->
+    <select id="findTotalThumbnails" resultType="string">
+        SELECT p.image_key
+        FROM wish w
+        JOIN review_photo p ON p.id = (
+            SELECT p2.id
+            FROM review_photo p2
+            JOIN review r ON r.id = p2.review_id
+            JOIN member m ON m.id = r.member_id
+            WHERE r.store_id = w.store_id
+              AND r.status = 'VISIBLE'
+              AND m.status = 'ACTIVE'
+            ORDER BY p2.created_at DESC, p2.id DESC
+            LIMIT 1
+        )
+        WHERE w.member_id = #{memberId}
+        ORDER BY w.created_at DESC, w.id DESC
+        LIMIT 4
+    </select>
+
+    <!-- FUNC-MYP-012: "전체 저장" 개수. wish 는 읽기만 한다 -->
+    <select id="countWishes" resultType="long">
+        SELECT COUNT(*)
+        FROM wish
+        WHERE member_id = #{memberId}
+    </select>
+
+    <!-- FUNC-MYP-012: 보낸 필드만 갱신(name·memo 중 하나 이상). updated_at 은 DB 의 ON UPDATE 가 바꾼다 -->
+    <update id="update">
+        UPDATE wish_list
+        <set>
+            <if test="nameSent">name = #{name},</if>
+            <if test="memoSent">memo = #{memo},</if>
+        </set>
+        WHERE id = #{listId}
+          AND member_id = #{memberId}
+    </update>
+
+    <!-- FUNC-MYP-012: 목록 삭제. wish_list_item 은 CASCADE, wish 는 건드리지 않는다 -->
+    <delete id="delete">
+        DELETE FROM wish_list
+        WHERE id = #{listId}
+          AND member_id = #{memberId}
+    </delete>
+
+</mapper>

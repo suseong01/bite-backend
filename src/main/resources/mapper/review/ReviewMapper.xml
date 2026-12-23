@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.suseong01.bite.domain.review.mapper.ReviewMapper">
+
+    <!-- FUNC-REVIEW-001: status 는 DB 기본값(VISIBLE). 현재 위치 좌표는 저장하지 않는다 -->
+    <insert id="insertReview" parameterType="ReviewInsertRow" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO review (member_id, store_id, rating, content, specialty_category_id, location_verified_by)
+        VALUES (#{memberId}, #{storeId}, #{rating}, #{content}, #{specialtyCategoryId}, #{locationVerifiedBy})
+    </insert>
+
+    <!-- FUNC-REVIEW-001 -->
+    <insert id="insertMenus">
+        INSERT INTO review_menu (review_id, menu_name)
+        VALUES
+        <foreach collection="menus" item="menu" separator=",">
+            (#{reviewId}, #{menu})
+        </foreach>
+    </insert>
+
+    <!-- FUNC-REVIEW-001: 응답 조립용. member·store 는 읽기 전용 조인 -->
+    <select id="findCreatedById" resultType="ReviewCreatedRow">
+        SELECT r.id AS review_id,
+               r.rating,
+               r.content,
+               r.specialty_category_id,
+               r.location_verified_by,
+               r.created_at,
+               m.id AS member_id,
+               m.nickname,
+               m.profile_image_key,
+               s.id AS store_id,
+               s.name AS store_name
+        FROM review r
+        JOIN member m ON m.id = r.member_id
+        JOIN store s ON s.id = r.store_id
+        WHERE r.id = #{reviewId}
+    </select>
+
+    <!--
+      FUNC-REVIEW-003: 상세 조회. member·store·category·review_weight 는 읽기 전용 조인.
+      숨김·탈퇴 회원 리뷰도 읽어 오고(member_withdrawn 으로 구분) 노출 여부는 서비스가 정한다.
+    -->
+    <select id="findDetailById" resultType="ReviewDetailRow">
+        SELECT r.id AS review_id,
+               r.rating,
+               r.content,
+               r.specialty_category_id,
+               c.name AS specialty_category_name,
+               r.location_verified_by,
+               r.status,
+               r.created_at,
+               r.updated_at,
+               w.weight,
+               m.id AS member_id,
+               m.nickname,
+               m.profile_image_key,
+               (m.status = 'WITHDRAWN') AS member_withdrawn,
+               s.id AS store_id,
+               s.name AS store_name
+        FROM review r
+        JOIN member m ON m.id = r.member_id
+        JOIN store s ON s.id = r.store_id
+        LEFT JOIN category c ON c.id = r.specialty_category_id
+        LEFT JOIN review_weight w ON w.review_id = r.id
+        WHERE r.id = #{reviewId}
+    </select>
+
+    <!-- FUNC-REVIEW-003, FUNC-REVIEW-004: 소유·공개 여부 판단용 최소 조회. member 는 읽기 전용 조인 -->
+    <select id="findOwner" resultType="ReviewOwnerRow">
+        SELECT r.id AS review_id,
+               r.member_id,
+               r.store_id,
+               r.status,
+               (m.status = 'WITHDRAWN') AS member_withdrawn
+        FROM review r
+        JOIN member m ON m.id = r.member_id
+        WHERE r.id = #{reviewId}
+    </select>
+
+    <!--
+      FUNC-REVIEW-003: 수정. location_verified_by·created_at·status 는 건드리지 않는다.
+      값이 그대로여도 수정 시각이 바뀌도록 updated_at 을 명시한다
+    -->
+    <update id="updateReview">
+        UPDATE review
+        SET rating = #{rating},
+            content = #{content},
+            specialty_category_id = #{specialtyCategoryId},
+            updated_at = CURRENT_TIMESTAMP
+        WHERE id = #{reviewId}
+          AND member_id = #{memberId}
+    </update>
+
+    <!-- FUNC-REVIEW-003 -->
+    <delete id="deleteMenus">
+        DELETE FROM review_menu
+        WHERE review_id = #{reviewId}
+    </delete>
+
+    <!-- FUNC-REVIEW-004: 물리 삭제. review_menu·review_photo·review_bookmark·review_report·review_weight 는 FK CASCADE -->
+    <delete id="deleteByIdAndMember">
+        DELETE FROM review
+        WHERE id = #{reviewId}
+          AND member_id = #{memberId}
+    </delete>
+
+    <!-- FUNC-REVIEW-003 -->
+    <select id="existsBookmark" resultType="boolean">
+        SELECT EXISTS (
+            SELECT 1
+            FROM review_bookmark
+            WHERE member_id = #{memberId}
+              AND review_id = #{reviewId}
+        )
+    </select>
+
+    <!-- FUNC-REVIEW-001: 입력 순서(id 순) -->
+    <select id="findMenuNames" resultType="string">
+        SELECT menu_name
+        FROM review_menu
+        WHERE review_id = #{reviewId}
+        ORDER BY id
+    </select>
+
+    <!-- FUNC-REVIEW-001: reviewer_expertise ⨝ category 읽기 전용 조인 -->
+    <select id="findExpertCategoryNames" resultType="string">
+        SELECT c.name
+        FROM reviewer_expertise e
+        JOIN category c ON c.id = e.category_id
+        WHERE e.member_id = #{memberId}
+        ORDER BY e.review_count DESC, c.sort_order, c.id
+    </select>
+
+</mapper>

@@ -1,0 +1,159 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.suseong01.bite.domain.review.mapper.ReviewScoreMapper">
+
+    <!-- FUNC-RANKING-006: 반영 리뷰 = review.status VISIBLE + 작성자 ACTIVE. member·store 는 읽기 전용 조인 -->
+    <select id="findCountedReviews" resultType="ReviewScoreInputRow">
+        SELECT r.id AS review_id,
+               r.member_id,
+               r.store_id,
+               s.category_id,
+               r.rating,
+               r.created_at
+        FROM review r
+        JOIN member m ON m.id = r.member_id AND m.status = 'ACTIVE'
+        JOIN store s ON s.id = r.store_id
+        WHERE r.status = 'VISIBLE'
+    </select>
+
+    <!-- FUNC-RANKING-006: 팔로워가 ACTIVE 이고 반영 리뷰를 1건 이상 쓴 행만 센다. member_follow 는 읽기 전용 -->
+    <select id="findFollowerCounts" resultType="ReviewFollowerCountRow">
+        SELECT mf.following_id AS member_id,
+               COUNT(*) AS follower_count
+        FROM member_follow mf
+        JOIN member fm ON fm.id = mf.follower_id AND fm.status = 'ACTIVE'
+        WHERE EXISTS (SELECT 1 FROM review fr WHERE fr.member_id = mf.follower_id AND fr.status = 'VISIBLE')
+        GROUP BY mf.following_id
+    </select>
+
+    <!-- FUNC-RANKING-006 -->
+    <insert id="upsertReviewerStats">
+        INSERT INTO reviewer_stat (member_id, review_count, avg_rating, shrunk_avg, bias_offset, follower_count,
+                                   follower_factor, discrimination, agreement, comparable_count, rating_dist,
+                                   calculated_at)
+        VALUES
+        <foreach collection="rows" item="row" separator=",">
+            (#{row.memberId}, #{row.reviewCount}, #{row.avgRating}, #{row.shrunkAvg}, #{row.biasOffset},
+             #{row.followerCount}, #{row.followerFactor}, #{row.discrimination}, #{row.agreement},
+             #{row.comparableCount}, #{row.ratingDist}, #{calculatedAt})
+        </foreach>
+        ON DUPLICATE KEY UPDATE
+            review_count = VALUES(review_count),
+            avg_rating = VALUES(avg_rating),
+            shrunk_avg = VALUES(shrunk_avg),
+            bias_offset = VALUES(bias_offset),
+            follower_count = VALUES(follower_count),
+            follower_factor = VALUES(follower_factor),
+            discrimination = VALUES(discrimination),
+            agreement = VALUES(agreement),
+            comparable_count = VALUES(comparable_count),
+            rating_dist = VALUES(rating_dist),
+            calculated_at = VALUES(calculated_at)
+    </insert>
+
+    <!-- FUNC-RANKING-006 -->
+    <insert id="upsertReviewerExpertise">
+        INSERT INTO reviewer_expertise (member_id, category_id, review_count, weight, calculated_at)
+        VALUES
+        <foreach collection="rows" item="row" separator=",">
+            (#{row.memberId}, #{row.categoryId}, #{row.reviewCount}, #{row.weight}, #{calculatedAt})
+        </foreach>
+        ON DUPLICATE KEY UPDATE
+            review_count = VALUES(review_count),
+            weight = VALUES(weight),
+            calculated_at = VALUES(calculated_at)
+    </insert>
+
+    <!-- FUNC-RANKING-006 -->
+    <insert id="upsertReviewWeights">
+        INSERT INTO review_weight (review_id, adjusted_rating, weight, burst_factor, calculated_at)
+        VALUES
+        <foreach collection="rows" item="row" separator=",">
+            (#{row.reviewId}, #{row.adjustedRating}, #{row.weight}, #{row.burstFactor}, #{calculatedAt})
+        </foreach>
+        ON DUPLICATE KEY UPDATE
+            adjusted_rating = VALUES(adjusted_rating),
+            weight = VALUES(weight),
+            burst_factor = VALUES(burst_factor),
+            calculated_at = VALUES(calculated_at)
+    </insert>
+
+    <!-- FUNC-RANKING-006 3-5 -->
+    <delete id="deleteStaleReviewerStats">
+        DELETE FROM reviewer_stat WHERE calculated_at &lt; #{runAt}
+    </delete>
+
+    <delete id="deleteStaleReviewerExpertise">
+        DELETE FROM reviewer_expertise WHERE calculated_at &lt; #{runAt}
+    </delete>
+
+    <delete id="deleteStaleReviewWeights">
+        DELETE FROM review_weight WHERE calculated_at &lt; #{runAt}
+    </delete>
+
+    <!-- FUNC-RANKING-007: 전체 평균 μg 를 이번 실행에서 다시 계산 -->
+    <select id="findCountedReviewAverage" resultType="java.lang.Double">
+        SELECT AVG(r.rating)
+        FROM review r
+        JOIN member m ON m.id = r.member_id AND m.status = 'ACTIVE'
+        WHERE r.status = 'VISIBLE'
+    </select>
+
+    <!-- FUNC-RANKING-007: review_weight 가 없는 리뷰(배치 사이에 새로 쓴 리뷰)는 건수·단순 평균에만 들어간다 -->
+    <sql id="storeScoreAggregate">
+        SELECT r.store_id,
+               COUNT(*) AS review_count,
+               COUNT(DISTINCT r.member_id) AS reviewer_count,
+               COALESCE(SUM(w.weight), 0) AS weight_sum,
+               COALESCE(SUM(w.weight * w.adjusted_rating), 0) AS weighted_sum,
+               AVG(r.rating) AS raw_avg
+        FROM review r
+        JOIN member m ON m.id = r.member_id AND m.status = 'ACTIVE'
+        LEFT JOIN review_weight w ON w.review_id = r.id
+        WHERE r.status = 'VISIBLE'
+    </sql>
+
+    <select id="findStoreScoreAggregates" resultType="ReviewStoreScoreAggregateRow">
+        <include refid="storeScoreAggregate"/>
+        GROUP BY r.store_id
+    </select>
+
+    <!-- FUNC-RANKING-007 실시간 갱신 -->
+    <select id="lockStore" resultType="java.lang.Long">
+        SELECT id FROM store WHERE id = #{storeId} FOR UPDATE
+    </select>
+
+    <select id="findStoreScoreAggregate" resultType="ReviewStoreScoreAggregateRow">
+        <include refid="storeScoreAggregate"/>
+          AND r.store_id = #{storeId}
+        GROUP BY r.store_id
+    </select>
+
+    <delete id="deleteStoreScore">
+        DELETE FROM store_score WHERE store_id = #{storeId}
+    </delete>
+
+    <!-- FUNC-RANKING-007 -->
+    <insert id="upsertStoreScores">
+        INSERT INTO store_score (store_id, weighted_score, review_count, reviewer_count, weight_sum, calculated_at)
+        VALUES
+        <foreach collection="rows" item="row" separator=",">
+            (#{row.storeId}, #{row.weightedScore}, #{row.reviewCount}, #{row.reviewerCount}, #{row.weightSum},
+             #{calculatedAt})
+        </foreach>
+        ON DUPLICATE KEY UPDATE
+            weighted_score = VALUES(weighted_score),
+            review_count = VALUES(review_count),
+            reviewer_count = VALUES(reviewer_count),
+            weight_sum = VALUES(weight_sum),
+            calculated_at = VALUES(calculated_at)
+    </insert>
+
+    <!-- FUNC-RANKING-007 6단계 -->
+    <delete id="deleteStaleStoreScores">
+        DELETE FROM store_score WHERE calculated_at &lt; #{runAt}
+    </delete>
+
+</mapper>

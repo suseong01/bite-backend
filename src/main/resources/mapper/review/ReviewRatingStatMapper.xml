@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.suseong01.bite.domain.review.mapper.ReviewRatingStatMapper">
+
+    <!-- FUNC-MYP-011 -->
+    <select id="findMyRatingCounts" resultType="ReviewRatingCountRow">
+        SELECT rating, COUNT(*) AS review_count
+        FROM review
+        WHERE member_id = #{memberId}
+          AND status = 'VISIBLE'
+        GROUP BY rating
+    </select>
+
+    <!-- 캐시가 빈 경우의 BITE 평균. 대상은 배치(ReviewScoreMapper.findCountedReviews)와 같다 -->
+    <select id="findAverageRating" resultType="java.math.BigDecimal">
+        SELECT AVG(r.rating)
+        FROM review r
+        JOIN member m ON m.id = r.member_id AND m.status = 'ACTIVE'
+        WHERE r.status = 'VISIBLE'
+    </select>
+
+</mapper>

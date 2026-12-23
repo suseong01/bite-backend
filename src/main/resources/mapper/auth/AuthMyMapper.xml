@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.suseong01.bite.domain.auth.mapper.AuthMyMapper">
+
+    <!-- FUNC-AUTH-008: 개수는 조회할 때마다 센다. 리뷰는 VISIBLE 만, 팔로우는 상대가 ACTIVE 인 행만 센다 -->
+    <select id="findProfileById" resultType="AuthMyProfileRow">
+        SELECT m.id,
+        m.email,
+        m.nickname,
+        m.profile_image_key,
+        m.role,
+        (m.password_hash IS NOT NULL) AS has_password,
+        EXISTS (SELECT 1
+        FROM social_account sa
+        WHERE sa.member_id = m.id
+        AND sa.provider = 'GOOGLE') AS has_google,
+        (SELECT COUNT(*)
+        FROM review r
+        WHERE r.member_id = m.id
+        AND r.status = 'VISIBLE') AS review_count,
+        (SELECT COUNT(*)
+        FROM member_follow f
+        JOIN member fm ON fm.id = f.follower_id
+        WHERE f.following_id = m.id
+        AND fm.status = 'ACTIVE') AS follower_count,
+        (SELECT COUNT(*)
+        FROM member_follow f
+        JOIN member fm ON fm.id = f.following_id
+        WHERE f.follower_id = m.id
+        AND fm.status = 'ACTIVE') AS following_count
+        FROM member m
+        WHERE m.id = #{memberId}
+        AND m.status = 'ACTIVE'
+    </select>
+
+    <select id="findNicknameById" resultType="string">
+        SELECT nickname
+        FROM member
+        WHERE id = #{memberId}
+        AND status = 'ACTIVE'
+    </select>
+
+    <select id="existsNicknameOfOthers" resultType="boolean">
+        SELECT EXISTS (SELECT 1
+        FROM member
+        WHERE nickname = #{nickname}
+        AND id &lt;&gt; #{memberId})
+    </select>
+
+    <update id="updateNickname">
+        UPDATE member
+        SET nickname = #{nickname}
+        WHERE id = #{memberId}
+        AND status = 'ACTIVE'
+    </update>
+
+    <select id="findCredentialById" resultType="AuthMyCredentialRow">
+        SELECT id, password_hash
+        FROM member
+        WHERE id = #{memberId}
+        AND status = 'ACTIVE'
+    </select>
+
+    <!-- &lt;=&gt; 는 NULL 도 비교하는 "같다". 최초 설정(NULL)이면 NULL 일 때만, 변경이면 읽어 둔 해시와 같을 때만 바꾼다 -->
+    <update id="updatePasswordHash">
+        UPDATE member
+        SET password_hash = #{newHash}
+        WHERE id = #{memberId}
+        AND status = 'ACTIVE'
+        AND password_hash &lt;=&gt; #{expectedHash,jdbcType=VARCHAR}
+    </update>
+
+    <!-- FUNC-AUTH-011: 행은 남기고 개인정보만 지운다. 이메일·닉네임은 id 로 만든 값이라 서로 겹치지 않는다 -->
+    <update id="withdrawMember">
+        UPDATE member
+        SET status = 'WITHDRAWN',
+        withdrawn_at = NOW(),
+        email = CONCAT('withdrawn_', id, '@deleted.bite'),
+        nickname = CONCAT('탈퇴회원_', id),
+        password_hash = NULL,
+        profile_image_key = NULL
+        WHERE id = #{memberId}
+        AND status = 'ACTIVE'
+    </update>
+
+    <!-- FUNC-AUTH-013: 동시에 바꾸는 요청이 같은 예전 키를 읽지 않게 잠근다 -->
+    <select id="findProfileImageKeyForUpdate" resultType="string">
+        SELECT profile_image_key
+        FROM member
+        WHERE id = #{memberId}
+        AND status = 'ACTIVE'
+        FOR UPDATE
+    </select>
+
+    <update id="updateProfileImageKey">
+        UPDATE member
+        SET profile_image_key = #{profileImageKey,jdbcType=VARCHAR}
+        WHERE id = #{memberId}
+        AND status = 'ACTIVE'
+    </update>
+
+    <delete id="deleteSocialAccountsByMemberId">
+        DELETE FROM social_account
+        WHERE member_id = #{memberId}
+    </delete>
+
+    <delete id="deleteRefreshTokensByMemberId">
+        DELETE FROM refresh_token
+        WHERE member_id = #{memberId}
+    </delete>
+
+</mapper>

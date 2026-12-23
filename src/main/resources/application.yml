@@ -1,3 +1,152 @@
 spring:
+  config:
+    import: optional:file:.env[.properties]
   application:
-    name: bite-back
+    name: bite-backend
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:bite}?serverTimezone=Asia/Seoul&characterEncoding=UTF-8
+    username: ${DB_USERNAME:bite}
+    password: ${DB_PASSWORD:}
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 100MB
+  security:
+    oauth2:
+      client:
+        registration:
+          google:
+            client-id: ${GOOGLE_CLIENT_ID:not-set}
+            client-secret: ${GOOGLE_CLIENT_SECRET:not-set}
+            scope: openid,profile,email
+
+mybatis:
+  mapper-locations: classpath:mapper/**/*.xml
+  type-aliases-package: com.suseong01.bite.domain.*.dto
+  configuration:
+    map-underscore-to-camel-case: true
+
+server:
+  port: 8080
+  # Nginx 가 넘긴 X-Forwarded-* 를 읽어 구글 로그인 리디렉션 주소를 https 로 만든다. 사설 IP 프록시가 보낸 것만 믿는다
+  forward-headers-strategy: native
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    tags-sorter: alpha
+    operations-sorter: method
+  default-consumes-media-type: application/json
+  default-produces-media-type: application/json
+
+bite-backend:
+  jwt:
+    secret: ${JWT_SECRET}
+    access-token-validity: 30m
+    refresh-token-validity: 14d
+
+# API 호출을 허용할 프론트 주소. 여러 개면 쉼표로 구분한다
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
+
+# 공공데이터 인허가 API(FUNC-STORE-001)
+  public-data:
+    service-key: ${PUBLIC_DATA_API_KEY:}
+    general-restaurant-url: https://apis.data.go.kr/1741000/general_restaurants/info
+    rest-restaurant-url: https://apis.data.go.kr/1741000/rest_cafes/info
+    bakery-url: https://apis.data.go.kr/1741000/bakeries/info
+    page-size: 100
+    max-attempts: 3
+    retry-delay: 2s
+
+# 카카오 장소 매칭(FUNC-STORE-012). 키가 없으면 매칭하지 않는다
+  kakao:
+    rest-api-key: ${KAKAO_REST_API_KEY:}
+    keyword-search-url: https://dapi.kakao.com/v2/local/search/keyword.json
+    connect-timeout: 1s
+    read-timeout: 2s
+    radius-meters: 200
+
+# 가게 대표사진(FUNC-STORE-008, 한국관광공사 TourAPI). 키가 없으면 조회하지 않는다
+  tour-api:
+    service-key: ${TOUR_API_SERVICE_KEY:}
+    location-url: https://apis.data.go.kr/B551011/KorService2/locationBasedList2
+    connect-timeout: 1s
+    read-timeout: 2s
+    radius-meters: 50
+    card-wait-timeout: 2s
+    card-daily-limit: 700
+
+# 배치(FUNC-STORE-001, FUNC-ADMIN-005)
+  batch:
+    stale-running-timeout: 3h
+    store-sync:
+      cron: "0 0 2 * * *"
+
+# 특화 카테고리 2차 보정 기준(FUNC-COMMON-002): 유효 선택이 min-votes 건 이상이고 1위가 min-share-percent % 이상
+  specialty:
+    min-votes: 5
+    min-share-percent: 60
+
+# 특화 카테고리 일괄 분류(FUNC-COMMON-002). 평소에는 off 이고, 운영자가 실행 옵션으로만 바꾼다
+# 예: --bite-backend.specialty-backfill.mode=dry-run --bite-backend.batch.store-sync.cron=- --server.port=0
+  specialty-backfill:
+    mode: "off"
+
+# 랭킹 후보 기준(FUNC-RANKING-001). 바꾸면 다음 배치부터 적용된다
+  ranking:
+    min-review-count: 10
+    min-reviewer-count: 8
+
+  auth:
+    frontend-base-url: ${FRONTEND_BASE_URL:http://localhost:5173}
+
+# S3 사진 저장(FUNC-REVIEW-002). 자격증명은 코드에 두지 않고 AWS 기본 자격증명 체인으로 해결한다
+  storage:
+    s3:
+      bucket: ${S3_BUCKET:}
+      region: ${AWS_REGION:ap-northeast-2}
+      public-base-url: ${S3_PUBLIC_BASE_URL:}
+      # 같은 버킷을 쓰는 환경을 구분하는 키 접두사. 로컬은 local/, 배포는 비워 둔다
+      key-prefix: ${S3_KEY_PREFIX:}
+
+# 리뷰(FUNC-REVIEW-002): 사진 EXIF 촬영 위치가 가게 반경 안인지 판정하는 기준 거리
+  review:
+    geo-radius-meters: 500
+
+# 별점 가중치 계수(FUNC-RANKING-006·007). 키 이름과 기본값은 FUNC-RANKING-006 "설정 키" 절. 시드 데이터를 보고 여기서 조정한다
+  score:
+    shrinkage-k: 5
+    prior-weight: 5
+    min-weighted-review-count: 5
+    weight-cap: 4.0
+    follower:
+      max-bonus: 0.2
+      count-scale: 2
+      review-half-count: 8
+    discrimination:
+      prior-weight: 2
+      min: 0.2
+      max: 1.0
+    agreement:
+      min: 0.8
+      max: 1.1
+      min-comparable-count: 5
+    bias:
+      prior-weight: 3
+      min-reference-weight-sum: 2.0
+    expertise:
+      min-weight: 0.5
+      max-weight: 3.0
+      time-constant: 10
+    burst:
+      min-rating: 4.8
+      max-author-review-count: 3
+      window-days: 3
+      free-count: 2
+      decay: 0.25
+
+# BITE 100 선정일(FUNC-AWARD-001): 매년 1월 2일 04:00 KST 에 직전 연도를 선정한다
+bite100:
+  schedule: "0 0 4 2 1 *"

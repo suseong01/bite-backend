@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.suseong01.bite.domain.common.mapper.CategoryMapper">
+
+	<!-- FUNC-COMMON-001, API-COMMON-001: 카테고리 전체 (마스터 데이터라 페이징 없음) -->
+	<select id="selectAll" resultType="CommonCategoryRow">
+		SELECT id, name, kind, parent_id, sort_order
+		FROM category
+		ORDER BY sort_order ASC, id ASC
+	</select>
+
+</mapper>

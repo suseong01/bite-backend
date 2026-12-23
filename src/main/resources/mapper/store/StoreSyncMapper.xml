@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.suseong01.bite.domain.store.mapper.StoreSyncMapper">
+
+    <select id="findBySourceKey" resultType="StoreSyncCurrentRow">
+        SELECT id, road_address, jibun_address, status, closed_at, location_fixed_at, specialty_category_id
+        FROM store
+        WHERE source_key = #{sourceKey}
+    </select>
+
+    <!-- geocode_status 컬럼 기본값이 OK라서 항상 명시한다 -->
+    <insert id="insertStore">
+        INSERT INTO store (source_key, name, category_id, region_id, road_address, jibun_address, phone,
+                           status, closed_at, src_x, src_y, lat, lng, geocode_status,
+                           kakao_match_status, source_modified_at, synced_at, specialty_category_id)
+        VALUES (#{sourceKey}, #{name}, #{categoryId}, #{regionId}, #{roadAddress}, #{jibunAddress}, #{phone},
+                #{status}, #{closedAt}, #{srcX}, #{srcY}, #{lat}, #{lng}, #{geocodeStatus},
+                'PENDING', #{sourceModifiedAt}, #{syncedAt}, #{specialtyCategoryId})
+    </insert>
+
+    <!-- 관리자가 좌표를 고친 가게(updateLocation=false)는 원본 좌표 src_x·src_y만 갱신한다.
+         특화 카테고리는 값이 바뀔 때만 쓴다(그 사이 리뷰 보정이 바꾼 값을 같은 값으로 되돌려 쓰지 않는다) -->
+    <update id="updateStore">
+        UPDATE store
+        SET name = #{name},
+            category_id = #{categoryId},
+            <if test="updateSpecialty">
+            specialty_category_id = #{specialtyCategoryId},
+            </if>
+            region_id = #{regionId},
+            road_address = #{roadAddress},
+            jibun_address = #{jibunAddress},
+            phone = #{phone},
+            status = #{status},
+            closed_at = #{closedAt},
+            src_x = #{srcX},
+            src_y = #{srcY},
+            <if test="updateLocation">
+            lat = #{lat},
+            lng = #{lng},
+            geocode_status = #{geocodeStatus},
+            </if>
+            <if test="kakaoMatchPending">
+            kakao_match_status = 'PENDING',
+            </if>
+            source_modified_at = #{sourceModifiedAt},
+            synced_at = #{syncedAt}
+        WHERE id = #{id}
+    </update>
+
+    <!-- FUNC-STORE-001 3단계: 성공 이력이 없을 때 변경분 기준(초기 적재 데이터가 있으면 그 이후만 받는다) -->
+    <select id="findLastSourceModifiedAt" resultType="java.time.LocalDateTime">
+        SELECT MAX(source_modified_at)
+        FROM store
+    </select>
+
+    <select id="existsClosureReport" resultType="boolean">
+        SELECT EXISTS (
+            SELECT 1
+            FROM store_report
+            WHERE store_id = #{storeId}
+            AND report_type = 'CLOSED'
+            AND status = #{status}
+        )
+    </select>
+
+    <update id="acceptPendingClosureReports">
+        UPDATE store_report
+        SET status = 'ACCEPTED',
+            handled_at = #{now}
+        WHERE store_id = #{storeId}
+        AND report_type = 'CLOSED'
+        AND status = 'PENDING'
+    </update>
+</mapper>
