@@ -1,9 +1,8 @@
 {
   "note": "더미 시드 전용 사진 목록. 출처 Wikimedia Commons, 라이선스·작가는 항목별로 표기. 이슈 #101",
-  "per_category": 20,
   "images": [
     {
-      "key": "dummy/1/01.jpg",
+      "key": "dummy/menu/galbitang/51.jpg",
       "category_id": 1,
       "title": "File:Beef Galbitang - Kmoon Korean Kitchen 2026-11-09.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:Beef_Galbitang_-_Kmoon_Korean_Kitchen_2026-11-09.jpg",
@@ -12,7 +11,7 @@
       "license": "CC0"
     },
     {
-      "key": "dummy/1/02.jpg",
+      "key": "dummy/menu/korean/51.jpg",
       "category_id": 1,
       "title": "File:2016.06.11.105029 Japchae Heidelberg.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:2016.06.11.105029_Japchae_Heidelberg.jpg",
@@ -21,7 +20,7 @@
       "license": "CC0"
     },
     {
-      "key": "dummy/1/03.jpg",
+      "key": "dummy/menu/bibimbap/51.jpg",
       "category_id": 1,
       "title": "File:2003 1114CZ (2699639951).jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:2003_1114CZ_(2699639951).jpg",
@@ -30,7 +29,7 @@
       "license": "CC BY-SA 2.0"
     },
     {
-      "key": "dummy/1/04.jpg",
+      "key": "dummy/menu/bulgogi/51.jpg",
       "category_id": 1,
       "title": "File:6685Baliuag Bulacan Landmarks during the 2020 coronavirus pandemic 07.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:6685Baliuag_Bulacan_Landmarks_during_the_2020_coronavirus_pandemic_07.jpg",
@@ -39,7 +38,7 @@
       "license": "CC0"
     },
     {
-      "key": "dummy/1/05.jpg",
+      "key": "dummy/menu/galbitang/52.jpg",
       "category_id": 1,
       "title": "File:Galbi-tang 1.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:Galbi-tang_1.jpg",
@@ -48,7 +47,7 @@
       "license": "CC BY 2.0"
     },
     {
-      "key": "dummy/1/06.jpg",
+      "key": "dummy/menu/hanjeongsik/51.jpg",
       "category_id": 1,
       "title": "File:2016년 5월 31일 한국 요리 DSC01415.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:2016%EB%85%84_5%EC%9B%94_31%EC%9D%BC_%ED%95%9C%EA%B5%AD_%EC%9A%94%EB%A6%AC_DSC01415.jpg",
@@ -57,7 +56,7 @@
       "license": "CC0"
     },
     {
-      "key": "dummy/1/07.jpg",
+      "key": "dummy/menu/bulgogi/52.jpg",
       "category_id": 1,
       "title": "File:6685Baliuag Bulacan Landmarks during the 2020 coronavirus pandemic 08.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:6685Baliuag_Bulacan_Landmarks_during_the_2020_coronavirus_pandemic_08.jpg",
@@ -66,7 +65,7 @@
       "license": "CC0"
     },
     {
-      "key": "dummy/1/08.jpg",
+      "key": "dummy/menu/galbitang/53.jpg",
       "category_id": 1,
       "title": "File:Galbi-tang 2.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:Galbi-tang_2.jpg",
@@ -75,7 +74,7 @@
       "license": "CC BY 2.0"
     },
     {
-      "key": "dummy/1/09.jpg",
+      "key": "dummy/menu/hanjeongsik/52.jpg",
       "category_id": 1,
       "title": "File:2016년 5월 31일 한국 요리 DSC01420.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:2016%EB%85%84_5%EC%9B%94_31%EC%9D%BC_%ED%95%9C%EA%B5%AD_%EC%9A%94%EB%A6%AC_DSC01420.jpg",
@@ -84,7 +83,7 @@
       "license": "CC0"
     },
     {
-      "key": "dummy/1/10.jpg",
+      "key": "dummy/menu/bibimbap/52.jpg",
       "category_id": 1,
       "title": "File:20150508최광모DSC09689.JPG",
       "page_url": "https://commons.wikimedia.org/wiki/File:20150508%EC%B5%9C%EA%B4%91%EB%AA%A8DSC09689.JPG",
@@ -93,7 +92,7 @@
       "license": "CC0"
     },
     {
-      "key": "dummy/1/11.jpg",
+      "key": "dummy/menu/bulgogi/53.jpg",
       "category_id": 1,
       "title": "File:Beef Bulgogi Set - Let's Bap AUD9 (4359189190).jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:Beef_Bulgogi_Set_-_Let%27s_Bap_AUD9_(4359189190).jpg",
@@ -102,7 +101,7 @@
       "license": "CC BY-SA 2.0"
     },
     {
-      "key": "dummy/1/12.jpg",
+      "key": "dummy/menu/galbitang/54.jpg",
       "category_id": 1,
       "title": "File:Galbitang 갈비탕 beeniru.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:Galbitang_%EA%B0%88%EB%B9%84%ED%83%95_beeniru.jpg",
@@ -111,7 +110,7 @@
       "license": "CC BY-SA 3.0"
     },
     {
-      "key": "dummy/1/13.jpg",
+      "key": "dummy/menu/hanjeongsik/53.jpg",
       "category_id": 1,
       "title": "File:2016년 5월 31일 한국 요리 DSC01430.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:2016%EB%85%84_5%EC%9B%94_31%EC%9D%BC_%ED%95%9C%EA%B5%AD_%EC%9A%94%EB%A6%AC_DSC01430.jpg",
@@ -120,7 +119,7 @@
       "license": "CC0"
     },
     {
-      "key": "dummy/1/14.jpg",
+      "key": "dummy/menu/bibimbap/53.jpg",
       "category_id": 1,
       "title": "File:2016 Jinhae Naval Port Festival 003.JPG",
       "page_url": "https://commons.wikimedia.org/wiki/File:2016_Jinhae_Naval_Port_Festival_003.JPG",
@@ -129,7 +128,7 @@
       "license": "CC BY-SA 4.0"
     },
     {
-      "key": "dummy/1/15.jpg",
+      "key": "dummy/menu/galbi/51.jpg",
       "category_id": 1,
       "title": "File:Beef Bulgogi(BBQ).jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:Beef_Bulgogi(BBQ).jpg",
@@ -138,7 +137,7 @@
       "license": "CC BY-SA 4.0"
     },
     {
-      "key": "dummy/1/16.jpg",
+      "key": "dummy/menu/korean/52.jpg",
       "category_id": 1,
       "title": "File:Korean soup-Galbi-nakji-yeonpo-tang.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:Korean_soup-Galbi-nakji-yeonpo-tang.jpg",
@@ -147,7 +146,7 @@
       "license": "CC BY 2.0"
     },
     {
-      "key": "dummy/1/17.jpg",
+      "key": "dummy/menu/korean/53.jpg",
       "category_id": 1,
       "title": "File:2020-08-16 things places in south korea IMG 0386.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:2020-08-16_things_places_in_south_korea_IMG_0386.jpg",
@@ -156,7 +155,7 @@
       "license": "CC0"
     },
     {
-      "key": "dummy/1/18.jpg",
+      "key": "dummy/menu/jjajang/51.jpg",
       "category_id": 1,
       "title": "File:202407051251 IMG 5116.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:202407051251_IMG_5116.jpg",
@@ -165,7 +164,7 @@
       "license": "CC BY-SA 4.0"
     },
     {
-      "key": "dummy/1/19.jpg",
+      "key": "dummy/menu/bibimbap/54.jpg",
       "category_id": 1,
       "title": "File:Beef bulgogi - Cambridge, MA.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:Beef_bulgogi_-_Cambridge,_MA.jpg",
@@ -174,7 +173,7 @@
       "license": "CC0"
     },
     {
-      "key": "dummy/1/20.jpg",
+      "key": "dummy/menu/galbitang/55.jpg",
       "category_id": 1,
       "title": "File:Korean soup-Galbitang-01.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:Korean_soup-Galbitang-01.jpg",
@@ -183,7 +182,7 @@
       "license": "CC BY-SA 2.0"
     },
     {
-      "key": "dummy/2/01.jpg",
+      "key": "dummy/menu/jjajang/52.jpg",
       "category_id": 2,
       "title": "File:2015-05-30 17.37.52 최광모.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:2015-05-30_17.37.52_%EC%B5%9C%EA%B4%91%EB%AA%A8.jpg",
@@ -192,7 +191,7 @@
       "license": "CC0"
     },
     {
-      "key": "dummy/2/02.jpg",
+      "key": "dummy/menu/jjamppong/51.jpg",
       "category_id": 2,
       "title": "File:20151003짬뽕DSC03036.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:20151003%EC%A7%AC%EB%BD%95DSC03036.jpg",
@@ -201,7 +200,7 @@
       "license": "CC0"
     },
     {
-      "key": "dummy/2/03.jpg",
+      "key": "dummy/menu/tangsuyuk/51.jpg",
       "category_id": 2,
       "title": "File:20150816최광모RX10DSC01965.JPG",
       "page_url": "https://commons.wikimedia.org/wiki/File:20150816%EC%B5%9C%EA%B4%91%EB%AA%A8RX10DSC01965.JPG",
@@ -210,7 +209,7 @@
       "license": "CC0"
     },
     {
-      "key": "dummy/2/04.jpg",
+      "key": "dummy/menu/friedrice/51.jpg",
       "category_id": 2,
       "title": "File:2020-03-03 18 51 39 Fried rice from the Vienna, Virginia-based Hunan Delight Restaurant, in the Franklin Farm section of Oak Hill, Fairfax County, Virginia.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:2020-03-03_18_51_39_Fried_rice_from_the_Vienna,_Virginia-based_Hunan_Delight_Restaurant,_in_the_Franklin_Farm_section_of_Oak_Hill,_Fairfax_County,_Virginia.jpg",
@@ -219,7 +218,7 @@
       "license": "CC BY-SA 4.0"
     },
     {
-      "key": "dummy/2/05.jpg",
+      "key": "dummy/menu/jjamppong/52.jpg",
       "category_id": 2,
       "title": "File:2016년 7월 21일 만사성 DSC03761.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:2016%EB%85%84_7%EC%9B%94_21%EC%9D%BC_%EB%A7%8C%EC%82%AC%EC%84%B1_DSC03761.jpg",
@@ -228,7 +227,7 @@
       "license": "CC BY-SA 4.0"
     },
     {
-      "key": "dummy/2/06.jpg",
+      "key": "dummy/menu/tangsuyuk/52.jpg",
       "category_id": 2,
       "title": "File:A plate of Tangsuyuk from Hunan Deli.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:A_plate_of_Tangsuyuk_from_Hunan_Deli.jpg",
@@ -237,7 +236,7 @@
       "license": "CC BY-SA 4.0"
     },
     {
-      "key": "dummy/2/07.jpg",
+      "key": "dummy/menu/mapa/51.jpg",
       "category_id": 2,
       "title": "File:20260426 Mapo doufu Restaurant Kyoto Seikaen anagoria.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:20260426_Mapo_doufu_Restaurant_Kyoto_Seikaen_anagoria.jpg",
@@ -246,7 +245,7 @@
       "license": "CC BY-SA 4.0"
     },
     {
-      "key": "dummy/2/08.jpg",
+      "key": "dummy/menu/friedrice/52.jpg",
       "category_id": 2,
       "title": "File:A Golden fried rice at Lunchbox.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:A_Golden_fried_rice_at_Lunchbox.jpg",
@@ -255,7 +254,7 @@
       "license": "CC BY-SA 4.0"
     },
     {
-      "key": "dummy/2/09.jpg",
+      "key": "dummy/menu/jjajang/53.jpg",
       "category_id": 2,
       "title": "File:Dzadzangmjon.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:Dzadzangmjon.jpg",
@@ -264,7 +263,7 @@
       "license": "CC BY-SA 4.0"
     },
     {
-      "key": "dummy/2/10.jpg",
+      "key": "dummy/menu/chinese/51.jpg",
       "category_id": 2,
       "title": "File:Bok jjam.JPG",
       "page_url": "https://commons.wikimedia.org/wiki/File:Bok_jjam.JPG",
@@ -273,7 +272,7 @@
       "license": "CC BY-SA 3.0"
     },
     {
-      "key": "dummy/2/11.jpg",
+      "key": "dummy/menu/tangsuyuk/53.jpg",
       "category_id": 2,
       "title": "File:Beoseot-tangsuyuk.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:Beoseot-tangsuyuk.jpg",
@@ -282,7 +281,7 @@
       "license": "CC0"
     },
     {
-      "key": "dummy/2/12.jpg",
+      "key": "dummy/menu/mapa/52.jpg",
       "category_id": 2,
       "title": "File:Authentic Mapo Tofu.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:Authentic_Mapo_Tofu.jpg",
@@ -291,7 +290,7 @@
       "license": "CC BY-SA 4.0"
     },
     {
-      "key": "dummy/2/13.jpg",
+      "key": "dummy/menu/chinese/52.jpg",
       "category_id": 2,
       "title": "File:A bilao of salted egg, seafood, porkchop and fried rice.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:A_bilao_of_salted_egg,_seafood,_porkchop_and_fried_rice.jpg",
@@ -300,7 +299,7 @@
       "license": "CC BY-SA 4.0"
     },
     {
-      "key": "dummy/2/14.jpg",
+      "key": "dummy/menu/chinese/53.jpg",
       "category_id": 2,
       "title": "File:Haemul-jajangmyeon.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:Haemul-jajangmyeon.jpg",
@@ -309,7 +308,7 @@
       "license": "CC BY 2.0"
     },
     {
-      "key": "dummy/2/15.jpg",
+      "key": "dummy/menu/jjamppong/53.jpg",
       "category_id": 2,
       "title": "File:Jeonbok-haemul-jjamppong 1.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:Jeonbok-haemul-jjamppong_1.jpg",
@@ -318,7 +317,7 @@
       "license": "CC BY-SA 4.0"
     },
     {
-      "key": "dummy/2/16.jpg",
+      "key": "dummy/menu/chinese/54.jpg",
       "category_id": 2,
       "title": "File:Dakgaejang(Spicy Chicken Soup) and Fried Chicken, Korean Food.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:Dakgaejang(Spicy_Chicken_Soup)_and_Fried_Chicken,_Korean_Food.jpg",
@@ -327,7 +326,7 @@
       "license": "CC0"
     },
     {
-      "key": "dummy/2/17.jpg",
+      "key": "dummy/menu/mapa/53.jpg",
       "category_id": 2,
       "title": "File:Beijing Garden - Ma-Po Doufu (5276044644).jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:Beijing_Garden_-_Ma-Po_Doufu_(5276044644).jpg",
@@ -336,7 +335,7 @@
       "license": "CC BY-SA 2.0"
     },
     {
-      "key": "dummy/2/18.jpg",
+      "key": "dummy/menu/jjajang/54.jpg",
       "category_id": 2,
       "title": "File:Jajang Noodle.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:Jajang_Noodle.jpg",
@@ -345,7 +344,7 @@
       "license": "CC BY 3.0"
     },
     {
-      "key": "dummy/2/19.jpg",
+      "key": "dummy/menu/jjamppong/54.jpg",
       "category_id": 2,
       "title": "File:Jeonbok-haemul-jjamppong 2.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:Jeonbok-haemul-jjamppong_2.jpg",
@@ -354,7 +353,7 @@
       "license": "CC BY-SA 4.0"
     },
     {
-      "key": "dummy/2/20.jpg",
+      "key": "dummy/menu/chinese/55.jpg",
       "category_id": 2,
       "title": "File:Gimpitang.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:Gimpitang.jpg",
@@ -363,7 +362,7 @@
       "license": "CC BY 4.0"
     },
     {
-      "key": "dummy/3/01.jpg",
+      "key": "dummy/menu/japanese/51.jpg",
       "category_id": 3,
       "title": "File:\"Hama Chili\" consisting of yellowtail in ponzu sauce with Thai chili and orange supreme.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:%22Hama_Chili%22_consisting_of_yellowtail_in_ponzu_sauce_with_Thai_chili_and_orange_supreme.jpg",
@@ -372,7 +371,7 @@
       "license": "CC BY-SA 4.0"
     },
     {
-      "key": "dummy/3/02.jpg",
+      "key": "dummy/menu/ramen/51.jpg",
       "category_id": 3,
       "title": "File:2013.02.27.ramen.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:2013.02.27.ramen.jpg",
@@ -381,7 +380,7 @@
       "license": "CC BY-SA 2.0"
     },
     {
-      "key": "dummy/3/03.jpg",
+      "key": "dummy/menu/katsu/51.jpg",
       "category_id": 3,
       "title": "File:\"Amai-Yuwaku\" Special Loin Pork Cutlet Set.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:%22Amai-Yuwaku%22_Special_Loin_Pork_Cutlet_Set.jpg",
@@ -390,7 +389,7 @@
       "license": "CC BY-SA 4.0"
     },
     {
-      "key": "dummy/3/04.jpg",
+      "key": "dummy/menu/udon/51.jpg",
       "category_id": 3,
       "title": "File:\"Nagata in Ko-no-Ko\", Zentsuji (8409092278).jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:%22Nagata_in_Ko-no-Ko%22,_Zentsuji_(8409092278).jpg",
@@ -399,7 +398,7 @@
       "license": "CC BY 2.0"
     },
     {
-      "key": "dummy/3/05.jpg",
+      "key": "dummy/menu/sashimi/51.jpg",
       "category_id": 3,
       "title": "File:140321 Azumaen Unzen Nagasaki pref Japan03s.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:140321_Azumaen_Unzen_Nagasaki_pref_Japan03s.jpg",
@@ -408,7 +407,7 @@
       "license": "CC BY 2.5"
     },
     {
-      "key": "dummy/3/06.jpg",
+      "key": "dummy/menu/japanese/52.jpg",
       "category_id": 3,
       "title": "File:0734jfRefined Bridal Exhibit Fashion Show Robinsons Place Malolosfvf 35.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:0734jfRefined_Bridal_Exhibit_Fashion_Show_Robinsons_Place_Malolosfvf_35.jpg",
@@ -417,7 +416,7 @@
       "license": "CC0"
     },
     {
-      "key": "dummy/3/07.jpg",
+      "key": "dummy/menu/ramen/52.jpg",
       "category_id": 3,
       "title": "File:2021-01-31 19-06-09 ILCE-7C DSC02428 DxO (50996748471).jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:2021-01-31_19-06-09_ILCE-7C_DSC02428_DxO_(50996748471).jpg",
@@ -426,7 +425,7 @@
       "license": "CC BY-SA 2.0"
     },
     {
-      "key": "dummy/3/08.jpg",
+      "key": "dummy/menu/katsu/52.jpg",
       "category_id": 3,
       "title": "File:\"Amai-Yuwaku\" Special Loin Pork Cutlet1.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:%22Amai-Yuwaku%22_Special_Loin_Pork_Cutlet1.jpg",
@@ -435,7 +434,7 @@
       "license": "CC BY-SA 4.0"
     },
     {
-      "key": "dummy/3/09.jpg",
+      "key": "dummy/menu/japanese/53.jpg",
       "category_id": 3,
       "title": "File:2009 Tsurutontan cream shrimps udon.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:2009_Tsurutontan_cream_shrimps_udon.jpg",
@@ -444,7 +443,7 @@
       "license": "CC0"
     },
     {
-      "key": "dummy/3/10.jpg",
+      "key": "dummy/menu/sashimi/52.jpg",
       "category_id": 3,
       "title": "File:141230 Sashimi in Shibuya - Flickr - odako1.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:141230_Sashimi_in_Shibuya_-_Flickr_-_odako1.jpg",
@@ -453,7 +452,7 @@
       "license": "CC BY-SA 2.0"
     },
     {
-      "key": "dummy/3/11.jpg",
+      "key": "dummy/menu/japanese/54.jpg",
       "category_id": 3,
       "title": "File:4 perisa Sushi bersama kotak sushi.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:4_perisa_Sushi_bersama_kotak_sushi.jpg",
@@ -462,7 +461,7 @@
       "license": "CC BY-SA 4.0"
     },
     {
-      "key": "dummy/3/12.jpg",
+      "key": "dummy/menu/ramen/53.jpg",
       "category_id": 3,
       "title": "File:2ramenkarienakdapurummalia.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:2ramenkarienakdapurummalia.jpg",
@@ -471,7 +470,7 @@
       "license": "CC BY-SA 4.0"
     },
     {
-      "key": "dummy/3/13.jpg",
+      "key": "dummy/menu/katsu/53.jpg",
       "category_id": 3,
       "title": "File:\"Amai-Yuwaku\" Special Loin Pork Cutlet12.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:%22Amai-Yuwaku%22_Special_Loin_Pork_Cutlet12.jpg",
@@ -480,7 +479,7 @@
       "license": "CC BY-SA 4.0"
     },
     {
-      "key": "dummy/3/14.jpg",
+      "key": "dummy/menu/udon/52.jpg",
       "category_id": 3,
       "title": "File:20260301 蟹うどん.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:20260301_%E8%9F%B9%E3%81%86%E3%81%A9%E3%82%93.jpg",
@@ -489,7 +488,7 @@
       "license": "CC0"
     },
     {
-      "key": "dummy/3/15.jpg",
+      "key": "dummy/menu/sashimi/53.jpg",
       "category_id": 3,
       "title": "File:2010년 9월 제16기 소방간부후보생 최광모 개인 사진 694 최광모 iPhone 3GS.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:2010%EB%85%84_9%EC%9B%94_%EC%A0%9C16%EA%B8%B0_%EC%86%8C%EB%B0%A9%EA%B0%84%EB%B6%80%ED%9B%84%EB%B3%B4%EC%83%9D_%EC%B5%9C%EA%B4%91%EB%AA%A8_%EA%B0%9C%EC%9D%B8_%EC%82%AC%EC%A7%84_694_%EC%B5%9C%EA%B4%91%EB%AA%A8_iPhone_3GS.jpg",
@@ -498,7 +497,7 @@
       "license": "CC0"
     },
     {
-      "key": "dummy/3/16.jpg",
+      "key": "dummy/menu/japanese/55.jpg",
       "category_id": 3,
       "title": "File:At Manchester 2024 001.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:At_Manchester_2024_001.jpg",
@@ -507,7 +506,7 @@
       "license": "CC BY-SA 4.0"
     },
     {
-      "key": "dummy/3/17.jpg",
+      "key": "dummy/menu/japanese/56.jpg",
       "category_id": 3,
       "title": "File:(매장) 히바린 (5).jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:(%EB%A7%A4%EC%9E%A5)_%ED%9E%88%EB%B0%94%EB%A6%B0_(5).jpg",
@@ -516,7 +515,7 @@
       "license": "CC BY-SA 4.0"
     },
     {
-      "key": "dummy/3/18.jpg",
+      "key": "dummy/menu/udon/53.jpg",
       "category_id": 3,
       "title": "File:A bowl of duck udon in Arashiyama, Kyoto, Japan.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:A_bowl_of_duck_udon_in_Arashiyama,_Kyoto,_Japan.jpg",
@@ -525,7 +524,7 @@
       "license": "CC BY-SA 4.0"
     },
     {
-      "key": "dummy/3/19.jpg",
+      "key": "dummy/menu/sushi/51.jpg",
       "category_id": 3,
       "title": "File:Another sushi.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:Another_sushi.jpg",
@@ -534,7 +533,7 @@
       "license": "CC BY-SA 3.0"
     },
     {
-      "key": "dummy/3/20.jpg",
+      "key": "dummy/menu/beefnoodle/51.jpg",
       "category_id": 3,
       "title": "File:Beef Ramen in Moscow.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:Beef_Ramen_in_Moscow.jpg",
@@ -543,7 +542,7 @@
       "license": "CC BY 4.0"
     },
     {
-      "key": "dummy/4/01.jpg",
+      "key": "dummy/menu/pasta/51.jpg",
       "category_id": 4,
       "title": "File:-2019-11-18 Linguine pancetta and mushroom carbonara, Trimingham (1).JPG",
       "page_url": "https://commons.wikimedia.org/wiki/File:-2019-11-18_Linguine_pancetta_and_mushroom_carbonara,_Trimingham_(1).JPG",
@@ -552,7 +551,7 @@
       "license": "CC BY-SA 4.0"
     },
     {
-      "key": "dummy/4/02.jpg",
+      "key": "dummy/menu/western/51.jpg",
       "category_id": 4,
       "title": "File:Gnocchi mac and cheese, Crabby Joe's, London, Ontario, 2026-08-01 01.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:Gnocchi_mac_and_cheese,_Crabby_Joe%27s,_London,_Ontario,_2026-08-01_01.jpg",
@@ -561,7 +560,7 @@
       "license": "CC BY-SA 4.0"
     },
     {
-      "key": "dummy/4/03.jpg",
+      "key": "dummy/menu/western/52.jpg",
       "category_id": 4,
       "title": "File:(20260503 124952783 HDR) Syrian pasta.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:(20260503_124952783_HDR)_Syrian_pasta.jpg",
@@ -570,7 +569,7 @@
       "license": "CC BY-SA 4.0"
     },
     {
-      "key": "dummy/4/04.jpg",
+      "key": "dummy/menu/pasta/52.jpg",
       "category_id": 4,
       "title": "File:After morning exercise.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:After_morning_exercise.jpg",
@@ -579,7 +578,7 @@
       "license": "CC BY-SA 4.0"
     },
     {
-      "key": "dummy/4/05.jpg",
+      "key": "dummy/menu/risotto/51.jpg",
       "category_id": 4,
       "title": "File:Asparagus Risotto 001.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:Asparagus_Risotto_001.jpg",
@@ -588,7 +587,7 @@
       "license": "CC BY-SA 2.0"
     },
     {
-      "key": "dummy/4/06.jpg",
+      "key": "dummy/menu/pasta/53.jpg",
       "category_id": 4,
       "title": "File:-2019-11-18 Linguine pancetta and mushroom carbonara, Trimingham (3).JPG",
       "page_url": "https://commons.wikimedia.org/wiki/File:-2019-11-18_Linguine_pancetta_and_mushroom_carbonara,_Trimingham_(3).JPG",
@@ -597,7 +596,7 @@
       "license": "CC BY-SA 4.0"
     },
     {
-      "key": "dummy/4/07.jpg",
+      "key": "dummy/menu/western/53.jpg",
       "category_id": 4,
       "title": "File:Gnocchi mac and cheese, Crabby Joe's, London, Ontario, 2026-08-01 02.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:Gnocchi_mac_and_cheese,_Crabby_Joe%27s,_London,_Ontario,_2026-08-01_02.jpg",
@@ -606,7 +605,7 @@
       "license": "CC BY-SA 4.0"
     },
     {
-      "key": "dummy/4/08.jpg",
+      "key": "dummy/menu/pasta/54.jpg",
       "category_id": 4,
       "title": "File:001lr JWGB.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:001lr_JWGB.jpg",
@@ -615,7 +614,7 @@
       "license": "CC BY-SA 3.0"
     },
     {
-      "key": "dummy/4/09.jpg",
+      "key": "dummy/menu/pasta/55.jpg",
       "category_id": 4,
       "title": "File:Asakuma Komaki 20211031-07.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:Asakuma_Komaki_20211031-07.jpg",
@@ -624,7 +623,7 @@
       "license": "CC BY-SA 4.0"
     },
     {
-      "key": "dummy/4/10.jpg",
+      "key": "dummy/menu/western/54.jpg",
       "category_id": 4,
       "title": "File:Chicken lasagna with bread.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:Chicken_lasagna_with_bread.jpg",
@@ -633,7 +632,7 @@
       "license": "CC BY-SA 4.0"
     },
     {
-      "key": "dummy/4/11.jpg",
+      "key": "dummy/menu/pizza/51.jpg",
       "category_id": 4,
       "title": "File:1بيتزا بالجبن.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:1%D8%A8%D9%8A%D8%AA%D8%B2%D8%A7_%D8%A8%D8%A7%D9%84%D8%AC%D8%A8%D9%86.jpg",
@@ -642,7 +641,7 @@
       "license": "CC BY 4.0"
     },
     {
-      "key": "dummy/4/12.jpg",
+      "key": "dummy/menu/pasta/56.jpg",
       "category_id": 4,
       "title": "File:05001bjfKare-kare Carbonara in Bulacanfvf.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:05001bjfKare-kare_Carbonara_in_Bulacanfvf.jpg",
@@ -651,7 +650,7 @@
       "license": "CC0"
     },
     {
-      "key": "dummy/4/13.jpg",
+      "key": "dummy/menu/western/55.jpg",
       "category_id": 4,
       "title": "File:Gnocchi mac and cheese, Crabby Joe's, London, Ontario, 2026-08-01 03.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:Gnocchi_mac_and_cheese,_Crabby_Joe%27s,_London,_Ontario,_2026-08-01_03.jpg",
@@ -660,7 +659,7 @@
       "license": "CC BY-SA 4.0"
     },
     {
-      "key": "dummy/4/14.jpg",
+      "key": "dummy/menu/western/56.jpg",
       "category_id": 4,
       "title": "File:09106jfSan Jose Poblacion Church Balanga City Hall Bataanfvf 18.JPG",
       "page_url": "https://commons.wikimedia.org/wiki/File:09106jfSan_Jose_Poblacion_Church_Balanga_City_Hall_Bataanfvf_18.JPG",
@@ -669,7 +668,7 @@
       "license": "Public domain"
     },
     {
-      "key": "dummy/4/15.jpg",
+      "key": "dummy/menu/western/57.jpg",
       "category_id": 4,
       "title": "File:Bife de carne con tallarines argentinos.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:Bife_de_carne_con_tallarines_argentinos.jpg",
@@ -678,7 +677,7 @@
       "license": "CC BY-SA 4.0"
     },
     {
-      "key": "dummy/4/16.jpg",
+      "key": "dummy/menu/steak/51.jpg",
       "category_id": 4,
       "title": "File:02021 0906 (3) Entrecote Steak.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:02021_0906_(3)_Entrecote_Steak.jpg",
@@ -687,7 +686,7 @@
       "license": "CC BY-SA 4.0"
     },
     {
-      "key": "dummy/4/17.jpg",
+      "key": "dummy/menu/pizza/52.jpg",
       "category_id": 4,
       "title": "File:3 small plates - The Bright Helm 2024-09-02.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:3_small_plates_-_The_Bright_Helm_2024-09-02.jpg",
@@ -696,7 +695,7 @@
       "license": "CC0"
     },
     {
-      "key": "dummy/4/18.jpg",
+      "key": "dummy/menu/risotto/52.jpg",
       "category_id": 4,
       "title": "File:Asparagus lemongrass risotto (42274465435).jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:Asparagus_lemongrass_risotto_(42274465435).jpg",
@@ -705,7 +704,7 @@
       "license": "CC BY 2.0"
     },
     {
-      "key": "dummy/4/19.jpg",
+      "key": "dummy/menu/pasta/57.jpg",
       "category_id": 4,
       "title": "File:05001cjfKare-kare Carbonara in Bulacanfvf.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:05001cjfKare-kare_Carbonara_in_Bulacanfvf.jpg",
@@ -714,7 +713,7 @@
       "license": "CC0"
     },
     {
-      "key": "dummy/4/20.jpg",
+      "key": "dummy/menu/western/58.jpg",
       "category_id": 4,
       "title": "File:At New York City 2023 150.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:At_New_York_City_2023_150.jpg",
@@ -723,7 +722,7 @@
       "license": "CC BY-SA 4.0"
     },
     {
-      "key": "dummy/5/01.jpg",
+      "key": "dummy/menu/tteokbokki/51.jpg",
       "category_id": 5,
       "title": "File:2015년 10월 25일 과천시 굴다리시장 형태네집 떡볶이.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:2015%EB%85%84_10%EC%9B%94_25%EC%9D%BC_%EA%B3%BC%EC%B2%9C%EC%8B%9C_%EA%B5%B4%EB%8B%A4%EB%A6%AC%EC%8B%9C%EC%9E%A5_%ED%98%95%ED%83%9C%EB%84%A4%EC%A7%91_%EB%96%A1%EB%B3%B6%EC%9D%B4.jpg",
@@ -732,7 +731,7 @@
       "license": "CC0"
     },
     {
-      "key": "dummy/5/02.jpg",
+      "key": "dummy/menu/gimbap/51.jpg",
       "category_id": 5,
       "title": "File:2015년 3월 8일 당근이 많이 들어간 김밥.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:2015%EB%85%84_3%EC%9B%94_8%EC%9D%BC_%EB%8B%B9%EA%B7%BC%EC%9D%B4_%EB%A7%8E%EC%9D%B4_%EB%93%A4%EC%96%B4%EA%B0%84_%EA%B9%80%EB%B0%A5.jpg",
@@ -741,7 +740,7 @@
       "license": "CC BY-SA 4.0"
     },
     {
-      "key": "dummy/5/03.jpg",
+      "key": "dummy/menu/tteokbokki/52.jpg",
       "category_id": 5,
       "title": "File:2015년 10월 25일 과천시 굴다리시장 형태네집 떡볶이2.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:2015%EB%85%84_10%EC%9B%94_25%EC%9D%BC_%EA%B3%BC%EC%B2%9C%EC%8B%9C_%EA%B5%B4%EB%8B%A4%EB%A6%AC%EC%8B%9C%EC%9E%A5_%ED%98%95%ED%83%9C%EB%84%A4%EC%A7%91_%EB%96%A1%EB%B3%B6%EC%9D%B42.jpg",
@@ -750,7 +749,7 @@
       "license": "CC0"
     },
     {
-      "key": "dummy/5/04.jpg",
+      "key": "dummy/menu/gimbap/52.jpg",
       "category_id": 5,
       "title": "File:202408191835 IMG 1993.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:202408191835_IMG_1993.jpg",
@@ -759,7 +758,7 @@
       "license": "CC BY-SA 4.0"
     },
     {
-      "key": "dummy/5/05.jpg",
+      "key": "dummy/menu/snack/51.jpg",
       "category_id": 5,
       "title": "File:2020-03-11 12.23.34 오뎅 떡볶이 소스.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:2020-03-11_12.23.34_%EC%98%A4%EB%8E%85_%EB%96%A1%EB%B3%B6%EC%9D%B4_%EC%86%8C%EC%8A%A4.jpg",
@@ -768,7 +767,7 @@
       "license": "CC0"
     },
     {
-      "key": "dummy/5/06.jpg",
+      "key": "dummy/menu/gimbap/53.jpg",
       "category_id": 5,
       "title": "File:Beef kimbap from a DC lunch counter.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:Beef_kimbap_from_a_DC_lunch_counter.jpg",
@@ -777,7 +776,7 @@
       "license": "CC0"
     },
     {
-      "key": "dummy/5/07.jpg",
+      "key": "dummy/menu/gimbap/54.jpg",
       "category_id": 5,
       "title": "File:Bulgogi gimbap at Okja Restaurant, Milan, 2022 01.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:Bulgogi_gimbap_at_Okja_Restaurant,_Milan,_2022_01.jpg",
@@ -786,7 +785,7 @@
       "license": "CC BY-SA 4.0"
     },
     {
-      "key": "dummy/5/08.jpg",
+      "key": "dummy/menu/eomuk/51.jpg",
       "category_id": 5,
       "title": "File:Assorted Eomuk.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:Assorted_Eomuk.jpg",
@@ -795,7 +794,7 @@
       "license": "CC BY-SA 4.0"
     },
     {
-      "key": "dummy/5/09.jpg",
+      "key": "dummy/menu/gimbap/55.jpg",
       "category_id": 5,
       "title": "File:Bulgogi gimbap at Okja Restaurant, Milan, 2022 02.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:Bulgogi_gimbap_at_Okja_Restaurant,_Milan,_2022_02.jpg",
@@ -804,7 +803,7 @@
       "license": "CC BY-SA 4.0"
     },
     {
-      "key": "dummy/5/10.jpg",
+      "key": "dummy/menu/eomuk/52.jpg",
       "category_id": 5,
       "title": "File:Busan-eomuk.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:Busan-eomuk.jpg",
@@ -813,7 +812,7 @@
       "license": "CC BY 2.0"
     },
     {
-      "key": "dummy/5/11.jpg",
+      "key": "dummy/menu/tteokbokki/53.jpg",
       "category_id": 5,
       "title": "File:2020-03-11 12.25.16 분식집 떡볶이.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:2020-03-11_12.25.16_%EB%B6%84%EC%8B%9D%EC%A7%91_%EB%96%A1%EB%B3%B6%EC%9D%B4.jpg",
@@ -822,7 +821,7 @@
       "license": "CC0"
     },
     {
-      "key": "dummy/5/12.jpg",
+      "key": "dummy/menu/gimbap/56.jpg",
       "category_id": 5,
       "title": "File:Bulgogi gimbap at Okja Restaurant, Milan, 2022 03.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:Bulgogi_gimbap_at_Okja_Restaurant,_Milan,_2022_03.jpg",
@@ -831,7 +830,7 @@
       "license": "CC BY-SA 4.0"
     },
     {
-      "key": "dummy/5/13.jpg",
+      "key": "dummy/menu/snack/52.jpg",
       "category_id": 5,
       "title": "File:Eomuk Croquettes.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:Eomuk_Croquettes.jpg",
@@ -840,7 +839,7 @@
       "license": "CC BY-SA 4.0"
     },
     {
-      "key": "dummy/5/14.jpg",
+      "key": "dummy/menu/tteokbokki/54.jpg",
       "category_id": 5,
       "title": "File:2020-04-09 14.48.23 엄청난떡볶이 떡볶이.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:2020-04-09_14.48.23_%EC%97%84%EC%B2%AD%EB%82%9C%EB%96%A1%EB%B3%B6%EC%9D%B4_%EB%96%A1%EB%B3%B6%EC%9D%B4.jpg",
@@ -849,7 +848,7 @@
       "license": "CC0"
     },
     {
-      "key": "dummy/5/15.jpg",
+      "key": "dummy/menu/gimbap/57.jpg",
       "category_id": 5,
       "title": "File:Chamchigimbap at Hana Restaurant, Milan, 2023.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:Chamchigimbap_at_Hana_Restaurant,_Milan,_2023.jpg",
@@ -858,7 +857,7 @@
       "license": "CC BY-SA 4.0"
     },
     {
-      "key": "dummy/5/16.jpg",
+      "key": "dummy/menu/snack/53.jpg",
       "category_id": 5,
       "title": "File:Fishcake soup.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:Fishcake_soup.jpg",
@@ -867,7 +866,7 @@
       "license": "CC0"
     },
     {
-      "key": "dummy/5/17.jpg",
+      "key": "dummy/menu/snack/54.jpg",
       "category_id": 5,
       "title": "File:Bagged Tteokbokki.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:Bagged_Tteokbokki.jpg",
@@ -876,7 +875,7 @@
       "license": "CC BY 2.0"
     },
     {
-      "key": "dummy/5/18.jpg",
+      "key": "dummy/menu/snack/55.jpg",
       "category_id": 5,
       "title": "File:Feltekert kimbap.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:Feltekert_kimbap.jpg",
@@ -885,7 +884,7 @@
       "license": "CC BY-SA 2.0"
     },
     {
-      "key": "dummy/5/19.jpg",
+      "key": "dummy/menu/tteokbokki/55.jpg",
       "category_id": 5,
       "title": "File:Fishcake 어묵F.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:Fishcake_%EC%96%B4%EB%AC%B5F.jpg",
@@ -894,7 +893,7 @@
       "license": "CC BY-SA 4.0"
     },
     {
-      "key": "dummy/5/20.jpg",
+      "key": "dummy/menu/snack/56.jpg",
       "category_id": 5,
       "title": "File:Bunsik stall.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:Bunsik_stall.jpg",
@@ -903,7 +902,7 @@
       "license": "CC BY-SA 2.0"
     },
     {
-      "key": "dummy/6/01.jpg",
+      "key": "dummy/menu/coffee/51.jpg",
       "category_id": 6,
       "title": "File:A cup of coffee on a bench.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:A_cup_of_coffee_on_a_bench.jpg",
@@ -912,7 +911,7 @@
       "license": "CC BY-SA 4.0"
     },
     {
-      "key": "dummy/6/02.jpg",
+      "key": "dummy/menu/croissant/51.jpg",
       "category_id": 6,
       "title": "File:00 Croissant. Yum.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:00_Croissant._Yum.jpg",
@@ -921,7 +920,7 @@
       "license": "CC BY 2.0"
     },
     {
-      "key": "dummy/6/03.jpg",
+      "key": "dummy/menu/cafe/51.jpg",
       "category_id": 6,
       "title": "File:\"Pastissets\", repostería tradicional de panadería, municipio Vilafranca, comarca Els Ports.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:%22Pastissets%22,_reposter%C3%ADa_tradicional_de_panader%C3%ADa,_municipio_Vilafranca,_comarca_Els_Ports.jpg",
@@ -930,7 +929,7 @@
       "license": "CC BY 4.0"
     },
     {
-      "key": "dummy/6/04.jpg",
+      "key": "dummy/menu/scone/51.jpg",
       "category_id": 6,
       "title": "File:20110703-18-scones (5974058792).jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:20110703-18-scones_(5974058792).jpg",
@@ -939,7 +938,7 @@
       "license": "CC BY 2.0"
     },
     {
-      "key": "dummy/6/05.jpg",
+      "key": "dummy/menu/coffee/52.jpg",
       "category_id": 6,
       "title": "File:A person holds a cup of cappuccino featuring intricate latte art, sitting at a café table.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:A_person_holds_a_cup_of_cappuccino_featuring_intricate_latte_art,_sitting_at_a_caf%C3%A9_table.jpg",
@@ -948,7 +947,7 @@
       "license": "CC BY 2.0"
     },
     {
-      "key": "dummy/6/06.jpg",
+      "key": "dummy/menu/cafe/52.jpg",
       "category_id": 6,
       "title": "File:\"Rollets de Vilafranca\", repostería tradicional de panadería, municipio Vilafranca, comarca Els Ports.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:%22Rollets_de_Vilafranca%22,_reposter%C3%ADa_tradicional_de_panader%C3%ADa,_municipio_Vilafranca,_comarca_Els_Ports.jpg",
@@ -957,7 +956,7 @@
       "license": "CC BY 4.0"
     },
     {
-      "key": "dummy/6/07.jpg",
+      "key": "dummy/menu/scone/52.jpg",
       "category_id": 6,
       "title": "File:A Scone and Iced Green Tea.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:A_Scone_and_Iced_Green_Tea.jpg",
@@ -966,7 +965,7 @@
       "license": "CC0"
     },
     {
-      "key": "dummy/6/08.jpg",
+      "key": "dummy/menu/cafe/53.jpg",
       "category_id": 6,
       "title": "File:A person holds a glass filled with a warm, creamy drink in a cafe.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:A_person_holds_a_glass_filled_with_a_warm,_creamy_drink_in_a_cafe.jpg",
@@ -975,7 +974,7 @@
       "license": "CC BY 2.0"
     },
     {
-      "key": "dummy/6/09.jpg",
+      "key": "dummy/menu/croissant/52.jpg",
       "category_id": 6,
       "title": "File:500px photo (188685533).jpeg",
       "page_url": "https://commons.wikimedia.org/wiki/File:500px_photo_(188685533).jpeg",
@@ -984,7 +983,7 @@
       "license": "CC BY 3.0"
     },
     {
-      "key": "dummy/6/10.jpg",
+      "key": "dummy/menu/cafe/54.jpg",
       "category_id": 6,
       "title": "File:\"Rosegons i Pastissets\", repostería tradicional, municipio Vilafranca del Cid, comarca Els Ports.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:%22Rosegons_i_Pastissets%22,_reposter%C3%ADa_tradicional,_municipio_Vilafranca_del_Cid,_comarca_Els_Ports.jpg",
@@ -993,7 +992,7 @@
       "license": "CC BY 4.0"
     },
     {
-      "key": "dummy/6/11.jpg",
+      "key": "dummy/menu/scone/53.jpg",
       "category_id": 6,
       "title": "File:Almond Maple Scones with drizzled icing.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:Almond_Maple_Scones_with_drizzled_icing.jpg",
@@ -1002,7 +1001,7 @@
       "license": "CC BY 2.0"
     },
     {
-      "key": "dummy/6/12.jpg",
+      "key": "dummy/menu/coffee/53.jpg",
       "category_id": 6,
       "title": "File:A white mug filled with warm coffee.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:A_white_mug_filled_with_warm_coffee.jpg",
@@ -1011,7 +1010,7 @@
       "license": "CC BY 2.0"
     },
     {
-      "key": "dummy/6/13.jpg",
+      "key": "dummy/menu/croissant/53.jpg",
       "category_id": 6,
       "title": "File:500px photo (188685535).jpeg",
       "page_url": "https://commons.wikimedia.org/wiki/File:500px_photo_(188685535).jpeg",
@@ -1020,7 +1019,7 @@
       "license": "CC BY 3.0"
     },
     {
-      "key": "dummy/6/14.jpg",
+      "key": "dummy/menu/cafe/55.jpg",
       "category_id": 6,
       "title": "File:\"Rosegons\", pasta dulce seca muy antigua y tradicional (Castellón).jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:%22Rosegons%22,_pasta_dulce_seca_muy_antigua_y_tradicional_(Castell%C3%B3n).jpg",
@@ -1029,7 +1028,7 @@
       "license": "CC BY-SA 4.0"
     },
     {
-      "key": "dummy/6/15.jpg",
+      "key": "dummy/menu/scone/54.jpg",
       "category_id": 6,
       "title": "File:Almond Maple Scones.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:Almond_Maple_Scones.jpg",
@@ -1038,7 +1037,7 @@
       "license": "CC BY 2.0"
     },
     {
-      "key": "dummy/6/16.jpg",
+      "key": "dummy/menu/coffee/54.jpg",
       "category_id": 6,
       "title": "File:A Cappuccino at Amante.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:A_Cappuccino_at_Amante.jpg",
@@ -1047,7 +1046,7 @@
       "license": "CC BY-SA 4.0"
     },
     {
-      "key": "dummy/6/17.jpg",
+      "key": "dummy/menu/croissant/54.jpg",
       "category_id": 6,
       "title": "File:500px photo (188685551).jpeg",
       "page_url": "https://commons.wikimedia.org/wiki/File:500px_photo_(188685551).jpeg",
@@ -1056,7 +1055,7 @@
       "license": "CC BY 3.0"
     },
     {
-      "key": "dummy/6/18.jpg",
+      "key": "dummy/menu/cafe/56.jpg",
       "category_id": 6,
       "title": "File:\"Rosegons\", repostería tradicional de panadería, municipio Vilafranca, comarca Els Ports.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:%22Rosegons%22,_reposter%C3%ADa_tradicional_de_panader%C3%ADa,_municipio_Vilafranca,_comarca_Els_Ports.jpg",
@@ -1065,7 +1064,7 @@
       "license": "CC BY 4.0"
     },
     {
-      "key": "dummy/6/19.jpg",
+      "key": "dummy/menu/scone/55.jpg",
       "category_id": 6,
       "title": "File:Apple-Oatmeal-Scones (5315346736).jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:Apple-Oatmeal-Scones_(5315346736).jpg",
@@ -1074,7 +1073,7 @@
       "license": "CC BY-SA 2.0"
     },
     {
-      "key": "dummy/6/20.jpg",
+      "key": "dummy/menu/coffee/55.jpg",
       "category_id": 6,
       "title": "File:A Ice Cappuccino.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:A_Ice_Cappuccino.jpg",
@@ -1083,7 +1082,7 @@
       "license": "CC BY-SA 4.0"
     },
     {
-      "key": "dummy/7/01.jpg",
+      "key": "dummy/menu/burger/51.jpg",
       "category_id": 7,
       "title": "File:\"The Patriot\" hamburger @ The Roster @ Annecy (35945069886).jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:%22The_Patriot%22_hamburger_@_The_Roster_@_Annecy_(35945069886).jpg",
@@ -1092,7 +1091,7 @@
       "license": "CC BY 2.0"
     },
     {
-      "key": "dummy/7/02.jpg",
+      "key": "dummy/menu/chickenburger/51.jpg",
       "category_id": 7,
       "title": "File:\" 15 - ITALY - fried chicken Burger crispy in Via Carlo Farini (Milan) front view .jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:%22_15_-_ITALY_-_fried_chicken_Burger_crispy_in_Via_Carlo_Farini_(Milan)_front_view_.jpg",
@@ -1101,7 +1100,7 @@
       "license": "CC BY-SA 3.0 it"
     },
     {
-      "key": "dummy/7/03.jpg",
+      "key": "dummy/menu/burger/52.jpg",
       "category_id": 7,
       "title": "File:'Wicked Deadly Cheeseburger' at Romer's (10090097444).jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:%27Wicked_Deadly_Cheeseburger%27_at_Romer%27s_(10090097444).jpg",
@@ -1110,7 +1109,7 @@
       "license": "CC BY 2.0"
     },
     {
-      "key": "dummy/7/04.jpg",
+      "key": "dummy/menu/fastfood/51.jpg",
       "category_id": 7,
       "title": "File:2008 06 29 - 031 - Roxborough - Chubby's Cheesesteak.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:2008_06_29_-_031_-_Roxborough_-_Chubby%27s_Cheesesteak.jpg",
@@ -1119,7 +1118,7 @@
       "license": "CC BY-SA 2.0"
     },
     {
-      "key": "dummy/7/05.jpg",
+      "key": "dummy/menu/nugget/51.jpg",
       "category_id": 7,
       "title": "File:2020-06-13 19 53 02 Chick-fil-A Nuggets in the Franklin Farm section of Oak Hill, Fairfax County, Virginia.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:2020-06-13_19_53_02_Chick-fil-A_Nuggets_in_the_Franklin_Farm_section_of_Oak_Hill,_Fairfax_County,_Virginia.jpg",
@@ -1128,7 +1127,7 @@
       "license": "CC BY-SA 4.0"
     },
     {
-      "key": "dummy/7/06.jpg",
+      "key": "dummy/menu/fastfood/52.jpg",
       "category_id": 7,
       "title": "File:2015 0929 Chinny's broodje kerrie kip.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:2015_0929_Chinny%27s_broodje_kerrie_kip.jpg",
@@ -1137,7 +1136,7 @@
       "license": "CC BY-SA 4.0"
     },
     {
-      "key": "dummy/7/07.jpg",
+      "key": "dummy/menu/burger/53.jpg",
       "category_id": 7,
       "title": "File:20260916 Minsk Vasilki Burger (22407).jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:20260916_Minsk_Vasilki_Burger_(22407).jpg",
@@ -1146,7 +1145,7 @@
       "license": "CC BY 4.0"
     },
     {
-      "key": "dummy/7/08.jpg",
+      "key": "dummy/menu/burger/54.jpg",
       "category_id": 7,
       "title": "File:190524-classic-american-cheeseburger-ew-207p.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:190524-classic-american-cheeseburger-ew-207p.jpg",
@@ -1155,7 +1154,7 @@
       "license": "CC BY-SA 4.0"
     },
     {
-      "key": "dummy/7/09.jpg",
+      "key": "dummy/menu/fries/51.jpg",
       "category_id": 7,
       "title": "File:2022-05-30 20 29 47 Freshly-prepared home-made french fries in the Mountainview section of Ewing Township, Mercer County, New Jersey.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:2022-05-30_20_29_47_Freshly-prepared_home-made_french_fries_in_the_Mountainview_section_of_Ewing_Township,_Mercer_County,_New_Jersey.jpg",
@@ -1164,7 +1163,7 @@
       "license": "CC BY-SA 4.0"
     },
     {
-      "key": "dummy/7/10.jpg",
+      "key": "dummy/menu/chicken/51.jpg",
       "category_id": 7,
       "title": "File:2022-04-13 19 17 09 Chicken nuggets from Chick-fil-A at the Wingate by Wyndham hotel in Chantilly, Fairfax County, Virginia.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:2022-04-13_19_17_09_Chicken_nuggets_from_Chick-fil-A_at_the_Wingate_by_Wyndham_hotel_in_Chantilly,_Fairfax_County,_Virginia.jpg",
@@ -1173,7 +1172,7 @@
       "license": "CC BY-SA 4.0"
     },
     {
-      "key": "dummy/7/11.jpg",
+      "key": "dummy/menu/fastfood/53.jpg",
       "category_id": 7,
       "title": "File:9055Foods of Bulacan 05.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:9055Foods_of_Bulacan_05.jpg",
@@ -1182,7 +1181,7 @@
       "license": "CC0"
     },
     {
-      "key": "dummy/7/12.jpg",
+      "key": "dummy/menu/burger/55.jpg",
       "category_id": 7,
       "title": "File:20260916 Minsk Vasilki Burger.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:20260916_Minsk_Vasilki_Burger.jpg",
@@ -1191,7 +1190,7 @@
       "license": "CC BY 4.0"
     },
     {
-      "key": "dummy/7/13.jpg",
+      "key": "dummy/menu/nugget/52.jpg",
       "category_id": 7,
       "title": "File:3062Baliuag Bulacan Landmarks during the 2020 coronavirus pandemic 20.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:3062Baliuag_Bulacan_Landmarks_during_the_2020_coronavirus_pandemic_20.jpg",
@@ -1200,7 +1199,7 @@
       "license": "CC0"
     },
     {
-      "key": "dummy/7/14.jpg",
+      "key": "dummy/menu/fastfood/54.jpg",
       "category_id": 7,
       "title": "File:Burger on plate.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:Burger_on_plate.jpg",
@@ -1209,7 +1208,7 @@
       "license": "CC BY-SA 4.0"
     },
     {
-      "key": "dummy/7/15.jpg",
+      "key": "dummy/menu/burger/56.jpg",
       "category_id": 7,
       "title": "File:2021-02-14 12-18-47 ILCE-7C DSC02857 DxO (51013280346).jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:2021-02-14_12-18-47_ILCE-7C_DSC02857_DxO_(51013280346).jpg",
@@ -1218,7 +1217,7 @@
       "license": "CC BY-SA 2.0"
     },
     {
-      "key": "dummy/7/16.jpg",
+      "key": "dummy/menu/fastfood/55.jpg",
       "category_id": 7,
       "title": "File:2023-04-16 Ćevapčići.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:2023-04-16_%C4%86evap%C4%8Di%C4%87i.jpg",
@@ -1227,7 +1226,7 @@
       "license": "CC BY-SA 4.0"
     },
     {
-      "key": "dummy/7/17.jpg",
+      "key": "dummy/menu/chicken/52.jpg",
       "category_id": 7,
       "title": "File:Addendum Fried Chicken (5975971946).jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:Addendum_Fried_Chicken_(5975971946).jpg",
@@ -1236,7 +1235,7 @@
       "license": "CC BY 2.0"
     },
     {
-      "key": "dummy/7/18.jpg",
+      "key": "dummy/menu/nugget/53.jpg",
       "category_id": 7,
       "title": "File:8 16 ~ the end of my vegetarianism (3129106386).jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:8_16_~_the_end_of_my_vegetarianism_(3129106386).jpg",
@@ -1245,7 +1244,7 @@
       "license": "CC BY-SA 2.0"
     },
     {
-      "key": "dummy/7/19.jpg",
+      "key": "dummy/menu/fastfood/56.jpg",
       "category_id": 7,
       "title": "File:2016 366 7 Hungry? (24161573481).jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:2016_366_7_Hungry%3F_(24161573481).jpg",
@@ -1254,7 +1253,7 @@
       "license": "CC BY 2.0"
     },
     {
-      "key": "dummy/7/20.jpg",
+      "key": "dummy/menu/fastfood/57.jpg",
       "category_id": 7,
       "title": "File:9055Foods of Bulacan 07.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:9055Foods_of_Bulacan_07.jpg",
@@ -1263,7 +1262,7 @@
       "license": "CC0"
     },
     {
-      "key": "dummy/8/01.jpg",
+      "key": "dummy/menu/highball/51.jpg",
       "category_id": 8,
       "title": "File:A drink for relaxation......11.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:A_drink_for_relaxation......11.jpg",
@@ -1272,7 +1271,7 @@
       "license": "CC BY-SA 4.0"
     },
     {
-      "key": "dummy/8/02.jpg",
+      "key": "dummy/menu/soju/51.jpg",
       "category_id": 8,
       "title": "File:Bottle soju.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:Bottle_soju.jpg",
@@ -1281,7 +1280,7 @@
       "license": "CC0"
     },
     {
-      "key": "dummy/8/03.jpg",
+      "key": "dummy/menu/pub/51.jpg",
       "category_id": 8,
       "title": "File:20230909 Fish and Chips Ashkelon anagoria.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:20230909_Fish_and_Chips_Ashkelon_anagoria.jpg",
@@ -1290,7 +1289,7 @@
       "license": "CC BY-SA 4.0"
     },
     {
-      "key": "dummy/8/04.jpg",
+      "key": "dummy/menu/beer/51.jpg",
       "category_id": 8,
       "title": "File:A pint of 'Dog's Nose'.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:A_pint_of_%27Dog%27s_Nose%27.jpg",
@@ -1299,7 +1298,7 @@
       "license": "CC BY-SA 4.0"
     },
     {
-      "key": "dummy/8/05.jpg",
+      "key": "dummy/menu/soju/52.jpg",
       "category_id": 8,
       "title": "File:Cheers! (5618584428).jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:Cheers!_(5618584428).jpg",
@@ -1308,7 +1307,7 @@
       "license": "CC BY-SA 2.0"
     },
     {
-      "key": "dummy/8/06.jpg",
+      "key": "dummy/menu/pub/52.jpg",
       "category_id": 8,
       "title": "File:- Tango Manhattan.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:-_Tango_Manhattan.jpg",
@@ -1317,7 +1316,7 @@
       "license": "CC BY-SA 2.0"
     },
     {
-      "key": "dummy/8/07.jpg",
+      "key": "dummy/menu/beer/52.jpg",
       "category_id": 8,
       "title": "File:Beer in Cluj Napoca (2).jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:Beer_in_Cluj_Napoca_(2).jpg",
@@ -1326,7 +1325,7 @@
       "license": "CC BY-SA 4.0"
     },
     {
-      "key": "dummy/8/08.jpg",
+      "key": "dummy/menu/pub/53.jpg",
       "category_id": 8,
       "title": "File:Bacon bloody mary-Kaitlin Lunny.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:Bacon_bloody_mary-Kaitlin_Lunny.jpg",
@@ -1335,7 +1334,7 @@
       "license": "CC0"
     },
     {
-      "key": "dummy/8/09.jpg",
+      "key": "dummy/menu/pub/54.jpg",
       "category_id": 8,
       "title": "File:Longdrink (LRM 20230916 202246).jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:Longdrink_(LRM_20230916_202246).jpg",
@@ -1344,7 +1343,7 @@
       "license": "CC BY-SA 4.0"
     },
     {
-      "key": "dummy/8/10.jpg",
+      "key": "dummy/menu/beer/53.jpg",
       "category_id": 8,
       "title": "File:2023 Home 3 - Flickr - anoldent.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:2023_Home_3_-_Flickr_-_anoldent.jpg",
@@ -1353,7 +1352,7 @@
       "license": "CC BY-SA 2.0"
     },
     {
-      "key": "dummy/8/11.jpg",
+      "key": "dummy/menu/pub/55.jpg",
       "category_id": 8,
       "title": "File:Another one from L.Kivu.JPG",
       "page_url": "https://commons.wikimedia.org/wiki/File:Another_one_from_L.Kivu.JPG",
@@ -1362,7 +1361,7 @@
       "license": "CC BY-SA 4.0"
     },
     {
-      "key": "dummy/8/12.jpg",
+      "key": "dummy/menu/nachos/51.jpg",
       "category_id": 8,
       "title": "File:BowlOfNachos.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:BowlOfNachos.jpg",
@@ -1371,7 +1370,7 @@
       "license": "CC BY 2.5"
     },
     {
-      "key": "dummy/8/13.jpg",
+      "key": "dummy/menu/highball/52.jpg",
       "category_id": 8,
       "title": "File:NGO Nakamura c20251221 1844.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:NGO_Nakamura_c20251221_1844.jpg",
@@ -1380,7 +1379,7 @@
       "license": "CC BY-SA 4.0"
     },
     {
-      "key": "dummy/8/14.jpg",
+      "key": "dummy/menu/soju/53.jpg",
       "category_id": 8,
       "title": "File:Jinro 진로 (5534727126).jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:Jinro_%EC%A7%84%EB%A1%9C_(5534727126).jpg",
@@ -1389,7 +1388,7 @@
       "license": "CC BY-SA 2.0"
     },
     {
-      "key": "dummy/8/15.jpg",
+      "key": "dummy/menu/pub/56.jpg",
       "category_id": 8,
       "title": "File:1 Cocktail Bonne mine.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:1_Cocktail_Bonne_mine.jpg",
@@ -1398,7 +1397,7 @@
       "license": "CC BY-SA 4.0"
     },
     {
-      "key": "dummy/8/16.jpg",
+      "key": "dummy/menu/nachos/52.jpg",
       "category_id": 8,
       "title": "File:Broiled nachos.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:Broiled_nachos.jpg",
@@ -1407,7 +1406,7 @@
       "license": "Public domain"
     },
     {
-      "key": "dummy/8/17.jpg",
+      "key": "dummy/menu/pub/57.jpg",
       "category_id": 8,
       "title": "File:14-04-20 Cocktails 02.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:14-04-20_Cocktails_02.jpg",
@@ -1416,7 +1415,7 @@
       "license": "CC BY-SA 4.0"
     },
     {
-      "key": "dummy/8/18.jpg",
+      "key": "dummy/menu/pub/58.jpg",
       "category_id": 8,
       "title": "File:Alice Town Bimini Bahamas 03.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:Alice_Town_Bimini_Bahamas_03.jpg",
@@ -1425,7 +1424,7 @@
       "license": "CC BY-SA 4.0"
     },
     {
-      "key": "dummy/8/19.jpg",
+      "key": "dummy/menu/pub/59.jpg",
       "category_id": 8,
       "title": "File:Fish 8.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:Fish_8.jpg",
@@ -1434,7 +1433,7 @@
       "license": "CC BY-SA 4.0"
     },
     {
-      "key": "dummy/8/20.jpg",
+      "key": "dummy/menu/nachos/53.jpg",
       "category_id": 8,
       "title": "File:Classic Nachos - Hard Rock Cafe Stockholm (2010-06-30 11.42.26 by Ari Helminen).jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:Classic_Nachos_-_Hard_Rock_Cafe_Stockholm_(2010-06-30_11.42.26_by_Ari_Helminen).jpg",
@@ -1443,7 +1442,7 @@
       "license": "CC BY 2.0"
     },
     {
-      "key": "dummy/9/01.jpg",
+      "key": "dummy/menu/etc/51.jpg",
       "category_id": 9,
       "title": "File:\"All You Can Eat\" Sandwich with Edible Wrap (Bock Bistro) (41496864434).jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:%22All_You_Can_Eat%22_Sandwich_with_Edible_Wrap_(Bock_Bistro)_(41496864434).jpg",
@@ -1452,7 +1451,7 @@
       "license": "CC BY-SA 2.0"
     },
     {
-      "key": "dummy/9/02.jpg",
+      "key": "dummy/menu/etc/52.jpg",
       "category_id": 9,
       "title": "File:$2 day potato omelette.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:$2_day_potato_omelette.jpg",
@@ -1461,7 +1460,7 @@
       "license": "CC BY 2.0"
     },
     {
-      "key": "dummy/9/03.jpg",
+      "key": "dummy/menu/dumpling/51.jpg",
       "category_id": 9,
       "title": "File:\"モモ\" at Indian restaurant in Tsukuba, a kind of dumpling containing spiced meat.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:%22%E3%83%A2%E3%83%A2%22_at_Indian_restaurant_in_Tsukuba,_a_kind_of_dumpling_containing_spiced_meat.jpg",
@@ -1470,7 +1469,7 @@
       "license": "CC0"
     },
     {
-      "key": "dummy/9/04.jpg",
+      "key": "dummy/menu/etc/53.jpg",
       "category_id": 9,
       "title": "File:- panoramio - jetsun (42).jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:-_panoramio_-_jetsun_(42).jpg",
@@ -1479,7 +1478,7 @@
       "license": "CC BY-SA 3.0"
     },
     {
-      "key": "dummy/9/05.jpg",
+      "key": "dummy/menu/etc/54.jpg",
       "category_id": 9,
       "title": "File:020260403 Zest for Rebellion.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:020260403_Zest_for_Rebellion.jpg",
@@ -1488,7 +1487,7 @@
       "license": "CC BY-SA 4.0"
     },
     {
-      "key": "dummy/9/06.jpg",
+      "key": "dummy/menu/sandwich/51.jpg",
       "category_id": 9,
       "title": "File:\"Lanchinho\" da madrugada (32538255323).jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:%22Lanchinho%22_da_madrugada_(32538255323).jpg",
@@ -1497,7 +1496,7 @@
       "license": "CC BY 2.0"
     },
     {
-      "key": "dummy/9/07.jpg",
+      "key": "dummy/menu/etc/55.jpg",
       "category_id": 9,
       "title": "File:02026 dumplings stuffed with sheep cheese and bacon, skyr.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:02026_dumplings_stuffed_with_sheep_cheese_and_bacon,_skyr.jpg",
@@ -1506,7 +1505,7 @@
       "license": "CC BY-SA 4.0"
     },
     {
-      "key": "dummy/9/08.jpg",
+      "key": "dummy/menu/etc/56.jpg",
       "category_id": 9,
       "title": "File:20260116 Soup with sausages in Moscow (92965).jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:20260116_Soup_with_sausages_in_Moscow_(92965).jpg",
@@ -1515,7 +1514,7 @@
       "license": "CC BY 4.0"
     },
     {
-      "key": "dummy/9/09.jpg",
+      "key": "dummy/menu/etc/57.jpg",
       "category_id": 9,
       "title": "File:-salat-mimoza-klas-mimoza-salat-klassicheskii-s-syrom 1500855758 1 max.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:-salat-mimoza-klas-mimoza-salat-klassicheskii-s-syrom_1500855758_1_max.jpg",
@@ -1524,7 +1523,7 @@
       "license": "CC BY-SA 4.0"
     },
     {
-      "key": "dummy/9/10.jpg",
+      "key": "dummy/menu/sandwich/52.jpg",
       "category_id": 9,
       "title": "File:2016 Bandauftritt(2).jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:2016_Bandauftritt(2).jpg",
@@ -1533,7 +1532,7 @@
       "license": "CC BY-SA 4.0"
     },
     {
-      "key": "dummy/9/11.jpg",
+      "key": "dummy/menu/etc/58.jpg",
       "category_id": 9,
       "title": "File:06211jfPulilan Calumpit Bulacan Roadfvf 01.JPG",
       "page_url": "https://commons.wikimedia.org/wiki/File:06211jfPulilan_Calumpit_Bulacan_Roadfvf_01.JPG",
@@ -1542,7 +1541,7 @@
       "license": "Public domain"
     },
     {
-      "key": "dummy/9/12.jpg",
+      "key": "dummy/menu/etc/59.jpg",
       "category_id": 9,
       "title": "File:20260623 Food near VDNKh 1.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:20260623_Food_near_VDNKh_1.jpg",
@@ -1551,7 +1550,7 @@
       "license": "CC BY 4.0"
     },
     {
-      "key": "dummy/9/13.jpg",
+      "key": "dummy/menu/sandwich/53.jpg",
       "category_id": 9,
       "title": "File:43-花蓮廟口紅茶 (29518962625).jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:43-%E8%8A%B1%E8%93%AE%E5%BB%9F%E5%8F%A3%E7%B4%85%E8%8C%B6_(29518962625).jpg",
@@ -1560,7 +1559,7 @@
       "license": "CC BY 2.0"
     },
     {
-      "key": "dummy/9/14.jpg",
+      "key": "dummy/menu/etc/60.jpg",
       "category_id": 9,
       "title": "File:0881jfCuisine of Bulacan foods fruitsfvf 10.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:0881jfCuisine_of_Bulacan_foods_fruitsfvf_10.jpg",
@@ -1569,7 +1568,7 @@
       "license": "CC0"
     },
     {
-      "key": "dummy/9/15.jpg",
+      "key": "dummy/menu/etc/61.jpg",
       "category_id": 9,
       "title": "File:20260915 Vasilki Minsk mushroom soup.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:20260915_Vasilki_Minsk_mushroom_soup.jpg",
@@ -1578,7 +1577,7 @@
       "license": "CC BY 4.0"
     },
     {
-      "key": "dummy/9/16.jpg",
+      "key": "dummy/menu/etc/62.jpg",
       "category_id": 9,
       "title": "File:20260623 Food near VDNKh 2.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:20260623_Food_near_VDNKh_2.jpg",
@@ -1587,7 +1586,7 @@
       "license": "CC BY 4.0"
     },
     {
-      "key": "dummy/9/17.jpg",
+      "key": "dummy/menu/etc/63.jpg",
       "category_id": 9,
       "title": "File:09-FEB-2024 - FI688 MCO-KEF (TF-ICR - B737 MAX 8) (03).jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:09-FEB-2024_-_FI688_MCO-KEF_(TF-ICR_-_B737_MAX_8)_(03).jpg",
@@ -1596,7 +1595,7 @@
       "license": "CC BY 4.0"
     },
     {
-      "key": "dummy/9/18.jpg",
+      "key": "dummy/menu/etc/64.jpg",
       "category_id": 9,
       "title": "File:A Breakfast at Chinese Congee and Noodle Fast Food Shop in Tseung Kwan O.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:A_Breakfast_at_Chinese_Congee_and_Noodle_Fast_Food_Shop_in_Tseung_Kwan_O.jpg",
@@ -1605,7 +1604,7 @@
       "license": "CC BY-SA 4.0"
     },
     {
-      "key": "dummy/9/19.jpg",
+      "key": "dummy/menu/etc/65.jpg",
       "category_id": 9,
       "title": "File:130922 Windsor Hotel Toya Resort & Spa Toyako Hokkaido Japan24s.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:130922_Windsor_Hotel_Toya_Resort_%26_Spa_Toyako_Hokkaido_Japan24s.jpg",
@@ -1614,7 +1613,7 @@
       "license": "CC BY 2.5"
     },
     {
-      "key": "dummy/9/20.jpg",
+      "key": "dummy/menu/etc/66.jpg",
       "category_id": 9,
       "title": "File:A meal by Erica Rethabiseng.jpg",
       "page_url": "https://commons.wikimedia.org/wiki/File:A_meal_by_Erica_Rethabiseng.jpg",

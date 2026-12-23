@@ -108,6 +108,8 @@ bite-backend:
       bucket: ${S3_BUCKET:}
       region: ${AWS_REGION:ap-northeast-2}
       public-base-url: ${S3_PUBLIC_BASE_URL:}
+      # 같은 버킷을 쓰는 환경을 구분하는 키 접두사. 로컬은 local/, 배포는 비워 둔다
+      key-prefix: ${S3_KEY_PREFIX:}
 
 # 리뷰(FUNC-REVIEW-002): 사진 EXIF 촬영 위치가 가게 반경 안인지 판정하는 기준 거리
   review:

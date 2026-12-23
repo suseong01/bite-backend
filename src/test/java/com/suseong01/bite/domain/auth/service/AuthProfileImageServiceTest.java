@@ -42,6 +42,7 @@ class AuthProfileImageServiceTest {
 	@BeforeEach
 	void setUp() {
 		me = mapper.put(new FakeMember(ID, "bite@example.com", "라멘러버", null));
+		when(storageFacade.buildKey(anyString())).thenAnswer(invocation -> invocation.getArgument(0));
 		when(storageFacade.toUrl(anyString()))
 			.thenAnswer(invocation -> "https://cdn.bite.example/" + invocation.getArgument(0));
 	}
@@ -66,6 +67,17 @@ class AuthProfileImageServiceTest {
 		assertThat(url).isEqualTo("https://cdn.bite.example/" + me.profileImageKey);
 		verify(storageFacade).upload(eq(me.profileImageKey), any(), eq("image/jpeg"));
 		verify(storageFacade).deleteQuietly(List.of(OLD_KEY));
+	}
+
+	@Test
+	@DisplayName("FUNC-AUTH-013: 환경 접두사가 붙은 키로 올리고 DB 에도 같은 키를 저장한다")
+	void changeUsesKeyPrefix() {
+		when(storageFacade.buildKey(anyString())).thenAnswer(invocation -> "local/" + invocation.getArgument(0));
+
+		service.change(ID, List.of(file("me.jpg", jpegNoExif())));
+
+		assertThat(me.profileImageKey).matches("local/profiles/7/[0-9a-f]{32}\\.jpg");
+		verify(storageFacade).upload(eq(me.profileImageKey), any(), eq("image/jpeg"));
 	}
 
 	@Test

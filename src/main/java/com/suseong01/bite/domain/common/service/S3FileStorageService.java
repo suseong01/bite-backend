@@ -24,8 +24,18 @@ import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 @RequiredArgsConstructor
 public class S3FileStorageService {
 
+	/** 여러 리뷰가 같이 쓰는 더미 사진 경로. 어느 환경에서도 지우지 않는다 */
+	private static final String SHARED_DUMMY_PREFIX = "dummy/";
+
 	private final S3Client s3Client;
 	private final StorageProperties storageProperties;
+
+	/**
+	 * 환경 접두사를 붙여 저장 키를 만든다. DB 에도 이 키를 그대로 저장한다. FUNC-AUTH-013, FUNC-REVIEW-002
+	 */
+	public String buildKey(String path) {
+		return storageProperties.keyPrefix() + path;
+	}
 
 	/**
 	 * 바이트를 주어진 키로 업로드한다.
@@ -50,6 +60,9 @@ public class S3FileStorageService {
 	 */
 	public void deleteQuietly(Collection<String> keys) {
 		for (String key : keys) {
+			if (!isDeletable(key)) {
+				continue;
+			}
 			try {
 				s3Client.deleteObject(b -> b.bucket(storageProperties.bucket()).key(key));
 			} catch (SdkException e) {
@@ -60,14 +73,27 @@ public class S3FileStorageService {
 
 	/**
 	 * 객체 하나를 삭제한다. 없는 키는 S3 가 성공으로 처리한다. 실패를 알아야 하는 곳(미연결 사진 정리)에서 쓴다.
+	 * 지울 수 없는 키는 건너뛰고 성공으로 본다.
 	 */
 	public void delete(String key) {
+		if (!isDeletable(key)) {
+			return;
+		}
 		try {
 			s3Client.deleteObject(b -> b.bucket(storageProperties.bucket()).key(key));
 		} catch (SdkException e) {
 			log.error("[S3_DELETE_FAILED] key={}", key, e);
 			throw new BusinessException(GlobalErrorCode.SERVICE_UNAVAILABLE);
 		}
+	}
+
+	/** 공용 더미 사진과 다른 환경이 올린 객체는 지우지 않는다 */
+	private boolean isDeletable(String key) {
+		if (key.startsWith(SHARED_DUMMY_PREFIX) || !key.startsWith(storageProperties.keyPrefix())) {
+			log.info("[S3_DELETE_SKIPPED] key={}", key);
+			return false;
+		}
+		return true;
 	}
 
 	/**

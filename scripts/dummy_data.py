@@ -19,7 +19,7 @@
     python3 scripts/dummy_data.py reset                   # 시드 데이터만 삭제
 
 리뷰 사진(review_photo, 이슈 #101): 리뷰의 97% 에 1~7장을 붙인다. 이미지는 `scripts/fetch_dummy_images.py` 로 받아 S3 의
-`dummy/<분야 id>/<NN>.jpg` 에 올려 두며(리뷰들이 같은 key 를 공유), DB 에는 key 만 넣는다. 사진 생성은 별도 난수열이라
+`dummy/menu/<slug>/<NN>.jpg` 에 올려 두며(리뷰들이 같은 key 를 공유), DB 에는 key 만 넣는다. 사진 생성은 별도 난수열이라
 리뷰·점수 결과는 사진 유무와 상관없이 같다. 사진도 `seed`·`snapshot` 에 함께 들어간다.
 
 `snapshot` 은 시드 데이터 전체(member·review·review_menu·review_photo·member_follow, 점수 4개 테이블 reviewer_stat·reviewer_expertise·
@@ -155,8 +155,7 @@ POPULARITY_EXPONENT = 0.8
 SPECIALTY_POPULARITY_RANK = 0.2  # 특화 가게의 인기도 하한. 가게 수(hot_stores) 대비 이 비율 순위의 인기도(small 은 100위)
 AWARD_POPULARITY_RANK = 0.03  # 수상 가게의 인기도 하한(같은 방식). 리뷰가 수상 가게에 몰린다
 
-# 리뷰 사진(이슈 #101). key 규칙은 fetch_dummy_images.py 의 manifest 와 같다: dummy/<분야 id>/<NN>.jpg
-PHOTOS_PER_CATEGORY = 20  # fetch_dummy_images.py 의 PER_CATEGORY 와 같아야 한다
+# 리뷰 사진(이슈 #101). key 는 dummy_images_manifest.json 에 있는 것만 쓴다: dummy/menu/<slug>/<NN>.jpg
 PHOTO_REVIEW_RATE = 0.97  # 사진이 붙는 리뷰 비율(목표: 95% 이상)
 PHOTO_COUNT_WEIGHTS = [(1, 15), (2, 25), (3, 25), (4, 15), (5, 10), (6, 6), (7, 4)]  # (장수, 가중치) 1~7장
 PHOTO_SEED_SALT = 0x50484F54  # 사진용 난수열을 리뷰 생성 난수열과 분리하는 값
@@ -575,26 +574,21 @@ def build_dataset(scale: Scale, stores: Sequence[Store], seed: int, anchor: date
     return Dataset(members, reviews, follows)
 
 
-def photo_key(category_id: int, number: int) -> str:
-    """시드 사진의 S3 key. 분야에 사진이 없으면 기타(9) 사진을 쓴다."""
-    if category_id not in CATEGORY_MENUS:
-        category_id = PHOTO_FALLBACK_CATEGORY
-    return f"dummy/{category_id}/{number:02d}.jpg"
+def category_photo_keys(path: Path = PHOTO_MANIFEST_PATH) -> Dict[int, List[str]]:
+    """분야 id → 그 분야 사진의 key. 메뉴에 맞는 사진이 없을 때 쓴다. 메뉴용으로만 받은 사진(category_id 0)은 뺀다."""
+    result: Dict[int, List[str]] = {}
+    for item in json.loads(path.read_text(encoding="utf-8"))["images"]:
+        if item["category_id"]:
+            result.setdefault(item["category_id"], []).append(item["key"])
+    return result
 
 
 def menu_photo_keys(path: Path = PHOTO_MANIFEST_PATH) -> Dict[str, List[str]]:
-    """메뉴 → 그 음식 사진의 key. 분야 사진 중 고른 것(PHOTO_GROUPS)과 메뉴용으로 받은 것(dummy/menu/<slug>/)이다."""
-    downloaded: Dict[str, List[str]] = {}
+    """메뉴 → 그 음식 사진(dummy/menu/<slug>/)의 key."""
+    by_slug: Dict[str, List[str]] = {}
     for item in json.loads(path.read_text(encoding="utf-8"))["images"]:
-        parts = item["key"].split("/")
-        if parts[1] == "menu":
-            downloaded.setdefault(parts[2], []).append(item["key"])
-    result: Dict[str, List[str]] = {}
-    for slug, (menus, existing) in PHOTO_GROUPS.items():
-        keys = [photo_key(int(c), int(n)) for c, n in (e.split("/") for e in existing)] + downloaded.get(slug, [])
-        for menu in menus:
-            result[menu] = keys
-    return result
+        by_slug.setdefault(item["key"].split("/")[2], []).append(item["key"])
+    return {menu: by_slug.get(slug, []) for slug, menus in PHOTO_GROUPS.items() for menu in menus}
 
 
 def build_photos(data: Dataset, stores: Sequence[Store], seed: int) -> List[Photo]:
@@ -603,6 +597,7 @@ def build_photos(data: Dataset, stores: Sequence[Store], seed: int) -> List[Phot
     rng = random.Random(seed ^ PHOTO_SEED_SALT)
     store_of = {s.id: s for s in stores}
     by_menu = menu_photo_keys()
+    by_category = category_photo_keys()
 
     def pool_of(menus: Iterable[str]) -> List[str]:
         return list(dict.fromkeys(key for menu in menus for key in by_menu.get(menu, [])))
@@ -621,7 +616,7 @@ def build_photos(data: Dataset, stores: Sequence[Store], seed: int) -> List[Phot
         if not pool and store:
             pool = pool_of(menu_board(store.name, store.category_id, store.specialty_category_id, store.cuisine))
         if not pool:
-            pool = [photo_key(category_id, n) for n in range(1, PHOTOS_PER_CATEGORY + 1)]
+            pool = by_category.get(category_id, by_category[PHOTO_FALLBACK_CATEGORY])
         # 사진은 리뷰 직전에 찍어 올린다: 촬영 10~180분 전, 업로드는 리뷰 작성 몇 분 전
         taken_at = review.created_at - timedelta(minutes=rng.randint(10, 180))
         for order, key in enumerate(rng.sample(pool, min(n, len(pool))), start=1):
