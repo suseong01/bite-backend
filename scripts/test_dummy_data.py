@@ -54,6 +54,60 @@ class QuotaTest(unittest.TestCase):
         self.assertEqual(quotas[1], 3)
 
 
+class SpecialtyStoresTest(unittest.TestCase):
+    """특화 가게를 리뷰가 몰리는 가게에 넣는 규칙과 인기도 하한(이슈 #151)."""
+
+    SPECIALTIES = range(10, 17)
+
+    def candidates(self, per: int, first_id: int = 10001) -> list:
+        ids = iter(range(first_id, first_id + 7 * per))
+        return [sd.Store(next(ids), 10 + (i % 3), 1 + (i % 4), 1, sp) for sp in self.SPECIALTIES for i in range(per)]
+
+    def test_adds_only_the_missing_number_per_specialty_without_duplicates(self):
+        hot = [sd.Store(1, 10, 1, 1), sd.Store(2, 10, 1, 1, 10), sd.Store(3, 10, 1, 1, 10)]
+        candidates = [hot[1]] + [sd.Store(i, 10, 1, 1, 10) for i in (4, 5, 6)] + [sd.Store(7, 10, 1, 3, 12)]
+        result = sd.add_specialty_stores(hot, candidates, 3)
+        self.assertEqual([1, 2, 3, 4, 7], [s.id for s in result])  # 냉면은 1곳만 보충, 라멘은 후보가 1곳뿐이다
+        self.assertEqual(result, sd.add_specialty_stores(hot, candidates, 3))
+
+    def test_zero_or_already_enough_adds_nothing(self):
+        hot = [sd.Store(2, 10, 1, 1, 10)]
+        self.assertEqual(hot, sd.add_specialty_stores(hot, [sd.Store(4, 10, 1, 1, 10)], 1))
+        self.assertEqual(hot, sd.add_specialty_stores(hot, [sd.Store(4, 10, 1, 1, 10)], 0))
+
+    def test_every_scale_asks_for_specialty_stores(self):
+        self.assertTrue(all(s.specialty_stores >= 20 for s in sd.SCALES.values()))
+
+    def test_small_scale_gives_ten_national_candidates_per_specialty(self):
+        scale = sd.SCALES["small"]
+        stores = sd.add_specialty_stores(fake_stores(125), self.candidates(scale.specialty_stores),
+                                         scale.specialty_stores)
+        for seed in (1, 2, 3):
+            data = sd.build_dataset(scale, stores, seed, ANCHOR, ID_BASE)
+            self.assertEqual(data.reviews, sd.build_dataset(scale, stores, seed, ANCHOR, ID_BASE).reviews)
+            _, stats = sd.build_scores_with_stats(data, stores, ANCHOR)
+            counts = {sp: 0 for sp in self.SPECIALTIES}
+            for s in stores:
+                _, n, reviewers = stats.get(s.id, (0, 0, 0))
+                if s.specialty_category_id and n >= sd.MIN_REVIEW_COUNT and reviewers >= sd.MIN_REVIEWER_COUNT:
+                    counts[s.specialty_category_id] += 1
+            self.assertGreaterEqual(min(counts.values()), 10, (seed, counts))
+
+    def test_load_specialty_stores_limits_per_specialty_and_parses_rows(self):
+        class FakeDb:
+            sql = ""
+
+            def rows(self, sql):
+                self.sql = sql
+                return [["7", "15", "3", "2", "12"]]
+
+        db = FakeDb()
+        self.assertEqual([sd.Store(7, 15, 3, 2, 12)], sd.load_specialty_stores(db, 20, 5))
+        self.assertIn("PARTITION BY s.specialty_category_id", db.sql)
+        self.assertIn("rn <= 20", db.sql)
+        self.assertEqual([], sd.load_specialty_stores(None, 0, 5))
+
+
 class DatasetTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -449,10 +503,11 @@ class HotStoresTest(unittest.TestCase):
 
             def rows(self, sql):
                 self.sql = sql
-                return [["1070", "15", "3", "2"]]
+                return [["1070", "15", "3", "2", "NULL"], ["1071", "15", "3", "2", "14"]]
 
         db = FakeDb()
-        self.assertEqual([sd.Store(1070, 15, 3, 2)], sd.load_stores_by_ids(db, [1070, 9]))
+        self.assertEqual([sd.Store(1070, 15, 3, 2), sd.Store(1071, 15, 3, 2, 14)],
+                         sd.load_stores_by_ids(db, [1070, 9]))
         self.assertIn("s.id IN (1070, 9)", db.sql)
         self.assertEqual([], sd.load_stores_by_ids(db, []))
 
@@ -498,6 +553,16 @@ class RankingsTest(unittest.TestCase):
         today = self.rows_of(self.rank(sd.Dataset([], [], []), stores, self.stats([1])), "REALTIME", "2026-12-21")
         self.assertEqual({(1, 0), (1, 3), (2, 0), (2, 3), (20, 0), (20, 3)}, {(r[2], r[3]) for r in today})
         self.assertTrue(all(r[4] == 1 for r in today))
+
+    def test_specialty_store_is_also_ranked_in_its_specialty_on_both_days(self):
+        # 전날 후보에서 빠지지 않는 가게를 고른다(_previous_candidates 는 가게 id 로 정해진다)
+        sid = next(i for i in range(1, 50) if sd._previous_candidates({i: (4.0, 30)}))
+        out = self.rank(sd.Dataset([], [], []), [sd.Store(sid, 20, 2, 3, 12)], self.stats([sid], n=30, reviewers=30))
+        expected = {(region, category) for region in (1, 2, 20) for category in (0, 3, 12)}
+        for day in ("2026-12-20", "2026-12-21"):
+            rows = self.rows_of(out, "REALTIME", day)
+            self.assertEqual(expected, {(r[2], r[3]) for r in rows})
+            self.assertEqual(len(expected), len(rows))
 
     def test_keeps_only_top_100_per_combination(self):
         stores = [sd.Store(i, 20, 2, 3) for i in range(1, 151)]
