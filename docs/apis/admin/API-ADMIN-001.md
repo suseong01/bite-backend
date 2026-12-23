@@ -36,7 +36,7 @@
 | jobName | 실제로 실행되는 작업(순서대로) | 하는 일 |
 | --- | --- | --- |
 | `STORE_SYNC` | STORE_SYNC | 공공데이터 가게 동기화(배치 1단계) |
-| `REVIEWER_WEIGHT` | REVIEWER_WEIGHT → STORE_SCORE → RANKING | 리뷰어 가중치·MY 통계·리뷰 반영도부터 랭킹까지 다시 계산(2~5단계) |
+| `REVIEWER_WEIGHT` | REVIEWER_WEIGHT → STORE_SCORE → RANKING | 리뷰어 가중치·BITE 평균·리뷰 반영도부터 랭킹까지 다시 계산(2~5단계) |
 | `STORE_SCORE` | STORE_SCORE → RANKING | 가게 평점부터 랭킹까지(4~5단계) |
 | `RANKING` | RANKING | 실시간 랭킹·트렌드·트렌드 키워드(5단계) |
 | `BITE100` | BITE100 | BITE 100 선정(연 1회). 평소에는 매년 정해진 날 스케줄러가 자동 실행하며, 이 API는 자동 실행 실패 또는 선정일 전 선정에 쓴다 |
