@@ -114,6 +114,22 @@
         </foreach>
     </select>
 
+    <!-- FUNC-STORE-008: 리뷰 사진이 없는 가게의 대표사진 값 -->
+    <select id="findImageTargets" resultType="StoreImageTarget">
+        SELECT s.id AS store_id,
+               s.name,
+               s.status,
+               s.lat,
+               s.lng,
+               s.image_url,
+               s.image_checked_at
+        FROM store s
+        WHERE s.id IN
+        <foreach collection="storeIds" item="storeId" open="(" separator="," close=")">
+            #{storeId}
+        </foreach>
+    </select>
+
     <!-- FUNC-STORE-004: findPage 와 같은 조건. 이름 조인은 건수에 영향이 없어 뺀다 -->
     <select id="count" resultType="long">
         SELECT COUNT(*)

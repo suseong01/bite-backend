@@ -12,6 +12,7 @@ import com.suseong01.bite.domain.common.facade.CommonStorageFacade;
 import com.suseong01.bite.domain.store.dto.StoreBadgesResponse;
 import com.suseong01.bite.domain.store.dto.StoreCardResponse;
 import com.suseong01.bite.domain.store.dto.StoreCardRow;
+import com.suseong01.bite.domain.store.dto.StoreImageSource;
 import com.suseong01.bite.domain.store.dto.StoreThumbnailRow;
 import com.suseong01.bite.domain.store.mapper.StoreListMapper;
 
@@ -20,6 +21,7 @@ import lombok.RequiredArgsConstructor;
 /**
  * 가게 카드(storeCard) 조립. 가게 목록과 랭킹 등 storeCard 를 쓰는 곳이 같은 코드를 쓴다. FUNC-STORE-004, FUNC-RANKING-003
  * 카드 본문은 이미 읽은 행이나 가게 ID 목록으로 얻고, 썸네일·배지는 가게 ID 목록으로 쿼리 하나씩만 읽는다(N+1 방지).
+ * 리뷰 사진이 없는 가게는 TourAPI 대표사진을 쓴다(FUNC-STORE-008).
  */
 @Service
 @RequiredArgsConstructor
@@ -29,6 +31,7 @@ public class StoreCardService {
 	private final StoreBadgeService badgeService;
 	private final CommonStorageFacade storageFacade;
 	private final CommonFacade commonFacade;
+	private final StoreImageLoader imageLoader;
 
 	/** 읽어 둔 카드 행에 썸네일·배지를 붙인다. 입력 순서를 그대로 지킨다. 행이 없으면 쿼리 없이 빈 목록 */
 	public List<StoreCardResponse> toCards(List<StoreCardRow> rows) {
@@ -39,8 +42,11 @@ public class StoreCardService {
 		List<Long> storeIds = rows.stream().map(StoreCardRow::getStoreId).toList();
 		Map<Long, String> thumbnails = storeListMapper.findThumbnails(storeIds).stream()
 			.collect(Collectors.toMap(StoreThumbnailRow::getStoreId, StoreThumbnailRow::getImageKey, (a, b) -> a));
+		Map<Long, String> tourImages = findTourImages(storeIds, thumbnails);
 		Map<Long, StoreBadgesResponse> badges = badgeService.findBadges(storeIds);
-		return rows.stream().map(row -> toCard(row, thumbnails, badges.get(row.getStoreId()))).toList();
+		return rows.stream()
+			.map(row -> toCard(row, thumbnails, tourImages, badges.get(row.getStoreId())))
+			.toList();
 	}
 
 	/**
@@ -73,8 +79,20 @@ public class StoreCardService {
 				Collectors.mapping(row -> storageFacade.toUrl(row.getImageKey()), Collectors.toList())));
 	}
 
-	private StoreCardResponse toCard(StoreCardRow row, Map<Long, String> thumbnails, StoreBadgesResponse badges) {
+	/** 리뷰 사진이 없는 가게의 TourAPI 사진. 전부 리뷰 사진이 있으면 쿼리하지 않는다 */
+	private Map<Long, String> findTourImages(List<Long> storeIds, Map<Long, String> thumbnails) {
+		List<Long> withoutPhoto = storeIds.stream().filter(id -> !thumbnails.containsKey(id)).toList();
+		return withoutPhoto.isEmpty() ? Map.of()
+			: imageLoader.load(storeListMapper.findImageTargets(withoutPhoto));
+	}
+
+	private StoreCardResponse toCard(StoreCardRow row, Map<Long, String> thumbnails, Map<Long, String> tourImages,
+		StoreBadgesResponse badges) {
 		String thumbnailKey = thumbnails.get(row.getStoreId());
+		String thumbnailUrl = thumbnailKey == null ? tourImages.get(row.getStoreId())
+			: storageFacade.toUrl(thumbnailKey);
+		StoreImageSource thumbnailSource = thumbnailUrl == null ? null
+			: thumbnailKey == null ? StoreImageSource.TOUR_API : StoreImageSource.REVIEW;
 		return new StoreCardResponse(
 			row.getStoreId(),
 			row.getName(),
@@ -83,7 +101,8 @@ public class StoreCardService {
 			row.getRegionName(),
 			commonFacade.findAreaName(row.getJibunAddress(), row.getRoadAddress()),
 			row.getRoadAddress(),
-			thumbnailKey == null ? null : storageFacade.toUrl(thumbnailKey),
+			thumbnailUrl,
+			thumbnailSource,
 			row.getWeightedScore(),
 			row.getReviewCount(),
 			row.getStatus(),

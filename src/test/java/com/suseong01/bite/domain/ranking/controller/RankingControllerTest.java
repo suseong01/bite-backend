@@ -53,7 +53,7 @@ class RankingControllerTest {
 	}
 
 	private RankingListResponse response() {
-		StoreCardResponse card = new StoreCardResponse(2210L, "스시하루", "일식", "스시", "마포구", "합정", null, null,
+		StoreCardResponse card = new StoreCardResponse(2210L, "스시하루", "일식", "스시", "마포구", "합정", null, null, null,
 			new BigDecimal("4.402"), 88, StoreStatus.OPEN,
 			new StoreBadgesResponse(new StoreBadgesResponse.Ranking("마포구", "일식", 1), List.of(), List.of()));
 		return new RankingListResponse(LocalDate.of(2026, 12, 10), OffsetDateTime.parse("2026-12-10T04:31:12+09:00"),

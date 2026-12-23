@@ -55,7 +55,8 @@ class StoreListServiceTest {
 		CommonFacade commonFacade = mock(CommonFacade.class);
 		when(commonFacade.existsRegion(1)).thenReturn(true);
 		service = new StoreListService(new StoreListValidator(commonFacade), mapper, historyWriter,
-			new StoreCardService(mapper, new StoreBadgeService(mapper), storageFacade, commonFacade));
+			new StoreCardService(mapper, new StoreBadgeService(mapper), storageFacade, commonFacade,
+				mock(StoreImageLoader.class)));
 	}
 
 	private PageResponse<StoreCardResponse> list(Long memberId, String keyword, Integer page) {

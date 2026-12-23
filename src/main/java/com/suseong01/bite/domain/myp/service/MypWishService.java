@@ -78,7 +78,7 @@ public class MypWishService {
 		StoreCardResponse card = item.card();
 		return new MypWishItemResponse(card.storeId(), card.name(), card.categoryName(), card.specialtyName(),
 			card.regionName(), card.areaName(), card.roadAddress(), item.lat(), item.lng(), card.thumbnailUrl(),
-			card.weightedScore(), card.reviewCount(), card.status(), card.badges(), item.wishId(), item.reason(),
+			card.thumbnailSource(), card.weightedScore(), card.reviewCount(), card.status(), card.badges(), item.wishId(), item.reason(),
 			toOffset(item.createdAt()));
 	}
 

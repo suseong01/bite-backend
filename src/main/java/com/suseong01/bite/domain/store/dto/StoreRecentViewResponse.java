@@ -18,6 +18,7 @@ public record StoreRecentViewResponse(
 	String areaName,
 	String roadAddress,
 	String thumbnailUrl,
+	StoreImageSource thumbnailSource,
 	BigDecimal weightedScore,
 	int reviewCount,
 	StoreStatus status,
@@ -26,7 +27,8 @@ public record StoreRecentViewResponse(
 
 	public static StoreRecentViewResponse of(StoreCardResponse card, OffsetDateTime viewedAt) {
 		return new StoreRecentViewResponse(card.storeId(), card.name(), card.categoryName(), card.specialtyName(),
-			card.regionName(), card.areaName(), card.roadAddress(), card.thumbnailUrl(), card.weightedScore(),
+			card.regionName(), card.areaName(), card.roadAddress(), card.thumbnailUrl(),
+			card.thumbnailSource(), card.weightedScore(),
 			card.reviewCount(), card.status(), card.badges(), viewedAt);
 	}
 }

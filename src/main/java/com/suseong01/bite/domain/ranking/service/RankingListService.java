@@ -114,7 +114,9 @@ public class RankingListService {
 	}
 
 	private RankingStoreResponse toStore(StoreCardResponse card, Map<Long, List<String>> photos) {
-		return new RankingStoreResponse(card, photos.getOrDefault(card.storeId(), List.of()));
+		// 리뷰 사진이 없으면 카드의 대표사진(TourAPI) 한 장을 쓴다
+		List<String> fallback = card.thumbnailUrl() == null ? List.of() : List.of(card.thumbnailUrl());
+		return new RankingStoreResponse(card, photos.getOrDefault(card.storeId(), fallback));
 	}
 
 	/** 직전 기준일의 가게별 순위. 직전 기준일 자체가 없으면 null(모두 변동 없음으로 표시) */

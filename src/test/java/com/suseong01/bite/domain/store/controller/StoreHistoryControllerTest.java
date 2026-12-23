@@ -120,7 +120,7 @@ class StoreHistoryControllerTest {
 	@DisplayName("최근 본 가게: 가게 카드 필드를 펼쳐 viewedAt 과 함께 보낸다")
 	void recentViews() throws Exception {
 		when(recentViewService.findRecent(MEMBER_ID)).thenReturn(new StoreRecentViewListResponse(List.of(
-			new StoreRecentViewResponse(3001L, "옛날분식", "분식", null, "종로구", null, "서울 종로구 종로 00", null,
+			new StoreRecentViewResponse(3001L, "옛날분식", "분식", null, "종로구", null, "서울 종로구 종로 00", null, null,
 				null, 0, StoreStatus.CLOSED, new StoreBadgesResponse(null, List.of(), List.of()),
 				OffsetDateTime.parse("2026-12-08T09:15:00+09:00")))));
 

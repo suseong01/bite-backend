@@ -39,7 +39,7 @@ class StoreNearbyServiceTest {
 	}
 
 	private StoreCardResponse card(long storeId) {
-		return new StoreCardResponse(storeId, "가게" + storeId, "일식", null, "마포구", "홍대", "서울 마포구", null,
+		return new StoreCardResponse(storeId, "가게" + storeId, "일식", null, "마포구", "홍대", "서울 마포구", null, null,
 			null, 0, StoreStatus.OPEN, new StoreBadgesResponse(null, List.of(), List.of()));
 	}
 

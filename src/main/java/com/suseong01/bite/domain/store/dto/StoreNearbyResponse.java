@@ -16,6 +16,7 @@ public record StoreNearbyResponse(
 	String areaName,
 	String roadAddress,
 	String thumbnailUrl,
+	StoreImageSource thumbnailSource,
 	BigDecimal weightedScore,
 	int reviewCount,
 	StoreStatus status,
@@ -24,7 +25,8 @@ public record StoreNearbyResponse(
 
 	public static StoreNearbyResponse of(StoreCardResponse card, int distanceM) {
 		return new StoreNearbyResponse(card.storeId(), card.name(), card.categoryName(), card.specialtyName(),
-			card.regionName(), card.areaName(), card.roadAddress(), card.thumbnailUrl(), card.weightedScore(),
+			card.regionName(), card.areaName(), card.roadAddress(), card.thumbnailUrl(),
+			card.thumbnailSource(), card.weightedScore(),
 			card.reviewCount(), card.status(), card.badges(), distanceM);
 	}
 }
