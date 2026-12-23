@@ -12,8 +12,8 @@
 ## 기능
 | 항목 | 내용 |
 | --- | --- |
-| 기능 | 내가 저장한 가고 싶은 곳을 기본 카테고리로 거르고 저장일 또는 평점순으로 페이지 단위로 돌려준다. 폐업 가게도 기록으로 남겨 보여 준다 |
-| 쓰는 곳 | MY(S09) "가고 싶은 곳" 탭 |
+| 기능 | 내가 저장한 가고 싶은 곳을 기본 카테고리로 거르고 가게 이름으로 검색해 저장일 또는 평점순으로 페이지 단위로 돌려준다. 지도 핀을 찍을 좌표를 함께 준다. 폐업 가게도 기록으로 남겨 보여 준다 |
+| 쓰는 곳 | MY(S09) "가고 싶은 곳" 탭, 저장 화면의 "전체 저장"(지도 + 목록) |
 
 ## Headers
 | 이름 | 값 | 필수 | 설명 |
@@ -25,6 +25,7 @@
 | 이름 | 위치 | 타입 | 필수 | 제약 | 설명 |
 | --- | --- | --- | --- | --- | --- |
 | `categoryId` | Query | Number | X | `type=BASE`인 카테고리 ID | 기본 카테고리 필터 |
+| `keyword` | Query | String | X | 앞뒤 공백 제거 후 최대 50자. 빈 문자열이면 검색 안 함 | 가게 이름에 포함된 글자(부분 일치) |
 | `sort` | Query | String | X | `createdAt`, `weightedScore`  • `,asc`/`,desc`. 기본 `createdAt,desc` | 정렬. 같으면 `wishId` 내림차순 |
 | `page` | Query | Number | X | 0 이상, 기본 0 | 페이지 번호 |
 | `size` | Query | Number | X | 1~50, 기본 20 | 페이지 크기 |
@@ -40,6 +41,8 @@
 
 | 필드 | 타입 | 필수 | 설명 | ERD |
 | --- | --- | --- | --- | --- |
+| `lat` | Number | X | 위도(WGS84, 소수 7자리). 좌표가 없는 가게는 `null`(지도 핀 제외) | `store.lat` |
+| `lng` | Number | X | 경도. 좌표가 없는 가게는 `null` | `store.lng` |
 | `wishId` | Number | O | 저장 ID | `wish.id` |
 | `reason` | String | X | 메모. 없으면 `null` | `wish.reason` |
 | `wishedAt` | String (DateTime) | O | 저장 시각(+09:00) | `wish.created_at` |
@@ -67,6 +70,8 @@
         "reviewCount": 57,
         "status": "OPEN",
         "badges": { "ranking": null, "bite100": [], "awards": [] },
+        "lat": 37.5563000,
+        "lng": 126.9236000,
         "wishId": 55,
         "reason": "친구가 추천한 라멘집",
         "wishedAt": "2026-12-10T14:10:00+09:00"
@@ -98,10 +103,12 @@
 ```
 
 ## 에러 응답
-- `INVALID_INPUT`: 형식·범위 오류, 없는 `categoryId`
+- `INVALID_INPUT`: 형식·범위 오류, 없는 `categoryId`, `keyword`가 50자 초과
 - `INVALID_SORT`: 허용하지 않는 정렬
 
 ## 비고
 - 본인 저장 목록만 돌려준다. 다른 회원의 저장 목록 조회 API는 없다.
 - 폐업 가게는 `status=CLOSED`로 함께 나온다.
+- `keyword`는 `LOCATE(#{keyword}, store.name) > 0`으로 부분 일치를 찾는다(`%`, `_`도 글자 그대로 찾는다). `categoryId`와 함께 쓰면 둘 다 만족하는 가게만 나오고, `totalCount`는 검색 결과 개수다.
+- `lat`·`lng`는 [API-MYP-015](API-MYP-015.md)와 같은 형식이다. `storeCard`에는 없는 필드라 이 API에서만 덧붙인다.
 - 평점 정렬에서 `null`(리뷰 없음)은 맨 뒤에 둔다.
