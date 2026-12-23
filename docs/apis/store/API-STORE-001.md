@@ -70,7 +70,7 @@ GET /api/stores?regionId=10&categoryId=3&specialtyId=21&ratingMin=4.0&sort=weigh
 | `roadAddress` | String | X | 도로명 주소 | `store.road_address` |
 | `thumbnailUrl` | String | X | 대표 사진(가장 최근 공개 리뷰의 첫 사진). 없으면 `null` | `review_photo.image_key` |
 | `weightedScore` | Number | X | 가중 평점, 소수 셋째 자리. 반영 리뷰 5건 미만이면 가중하지 않은 별점 평균 값. 리뷰가 없으면 `null` | `store_score.weighted_score` |
-| `reviewCount` | Number | O | 배치 기준 리뷰 수 | `store_score.review_count` |
+| `reviewCount` | Number | O | 평점에 반영된 리뷰 수 | `store_score.review_count` |
 | `status` | String (Enum) | O | `OPEN`, `SUSPENDED`, `CLOSED`. 이 API는 `OPEN` 또는 `SUSPENDED`(휴업, 화면은 "휴업 중" 표시) | `store.status` |
 | `badges` | Object | O | 배지 묶음. 아래 표 | - |
 
@@ -142,7 +142,7 @@ GET /api/stores?regionId=10&categoryId=3&specialtyId=21&ratingMin=4.0&sort=weigh
 
 ## 비고
 - 폐업(`CLOSED`) 가게는 항상 뺀다. 휴업(`SUSPENDED`) 가게는 포함한다.
-- 평점·리뷰 수는 일일 배치 결과(`store_score`)다. 오늘 쓴 리뷰는 다음 배치 후 반영된다.
+- 평점·리뷰 수는 `store_score` 값이다. 반영 리뷰 5건 미만 가게는 리뷰를 쓰면 바로, 5건 이상 가게는 다음 새벽 배치에서 반영된다.
 - 평점 정렬에서 `null`(리뷰 없음)은 방향과 상관없이 맨 뒤에 둔다. 평점 필터를 주면 `null` 가게는 빠진다.
 - 최근 검색어 저장 조건: 로그인 상태, `keyword` 있음, `page=0`. 같은 검색어가 있으면 시각만 갱신하고, 회원별 최신 10개만 남긴다(`search_history`).
 - `sort` 값은 허용 목록으로 SQL 컬럼에 매핑한다. MyBatis `${}`에 입력값을 그대로 넣지 않는다.

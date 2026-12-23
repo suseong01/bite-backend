@@ -37,7 +37,7 @@
 ## 데이터 및 상태 처리
 - 조회: wish, store, category(BASE·SPECIALTY 이름), region, store_score, ranking·bite100_award·store_award(badges), review_photo(thumbnailUrl)
 - 상태 변경 없음.
-- 점수는 배치가 갱신한 store_score 값을 그대로 쓰므로 실시간 리뷰가 바로 반영되지 않을 수 있다.
+- 점수는 store_score 값을 그대로 쓴다. 반영 리뷰 5건 미만 가게는 리뷰를 쓰면 바로, 5건 이상 가게는 다음 새벽 배치에서 반영된다.
 
 ## 권한 및 UI 처리
 - 본인만 조회한다. 타인의 저장 목록 조회 API는 없다.

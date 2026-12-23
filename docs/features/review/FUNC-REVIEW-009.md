@@ -33,7 +33,7 @@
 ## 데이터 및 상태 처리
 - 조회: review, review_menu, review_photo, store, category, region, member, reviewer_expertise
 - 상태 변경 없음. 인덱스 idx_review_member_time.
-- 목록은 실시간이라 배치 기반 MY 통계(reviewer_stat)와 숫자가 잠시 다를 수 있다.
+- 목록에는 숨김 리뷰가 들어가고 MY 통계에서는 빠지므로 두 리뷰 수가 다를 수 있다.
 
 ## 권한 및 UI 처리
 - 본인만 조회한다. 다른 회원 리뷰 모아 보기는 FOLLOW 도메인(타인 프로필)이 맡는다.

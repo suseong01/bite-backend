@@ -5,10 +5,10 @@
 | 도메인 | RANKING |
 | 기능 유형 | 배치·예약 처리 |
 | 실행 주체 | System |
-| 기능 목적 | 하루 한 번 리뷰어마다 별점 성향(후하게·짜게 주는 정도), 별점 변별력, 다른 사람과의 합의 일치도, 팔로워 보정, 분야(기본 카테고리)별 전문도를 계산하고, 같은 가게에 단기간 몰린 고득점 신규 리뷰는 감쇠해서 저장한다. 이를 리뷰 한 건 한 건의 보정 별점과 반영 가중치(`review_weight`)로 바꾼다. 비정상적으로 높은 별점만 주는 계정과 리뷰 이벤트의 영향을 줄이는 것이 목적이다. 같은 단계에서 MY 화면 통계(내 평균·별점 분포)도 함께 계산한다. 결과는 가게 가중 평점([FUNC-RANKING-007](FUNC-RANKING-007.md))의 입력이다. |
+| 기능 목적 | 하루 한 번 리뷰어마다 별점 성향(후하게·짜게 주는 정도), 별점 변별력, 다른 사람과의 합의 일치도, 팔로워 보정, 분야(기본 카테고리)별 전문도를 계산하고, 같은 가게에 단기간 몰린 고득점 신규 리뷰는 감쇠해서 저장한다. 이를 리뷰 한 건 한 건의 보정 별점과 반영 가중치(`review_weight`)로 바꾼다. 비정상적으로 높은 별점만 주는 계정과 리뷰 이벤트의 영향을 줄이는 것이 목적이다. 같은 단계에서 리뷰어의 평균·별점 분포와 MY 화면의 BITE 평균도 함께 계산한다. 결과는 가게 가중 평점([FUNC-RANKING-007](FUNC-RANKING-007.md))의 입력이다. |
 
 ## 실행 조건
-- 시작 조건: 일일 배치 2단계(리뷰어 가중치·MY 통계)와 3단계(리뷰 반영도). 가게 동기화(1단계) 뒤에 실행한다. 관리자 수동 실행([FUNC-ADMIN-004](../admin/FUNC-ADMIN-004.md), job_name=REVIEWER_WEIGHT)도 같다.
+- 시작 조건: 일일 배치 2단계(리뷰어 가중치·통계)와 3단계(리뷰 반영도). 가게 동기화(1단계) 뒤에 실행한다. 관리자 수동 실행([FUNC-ADMIN-004](../admin/FUNC-ADMIN-004.md), job_name=REVIEWER_WEIGHT)도 같다.
 - 업무 입력: 반영 리뷰(`review.status=VISIBLE`, 작성자 `member.status=ACTIVE`), `store.category_id`, `member_follow`, 리뷰 작성 시각(`review.created_at`), 설정 계수(아래 "설정 키" 절의 `bite-backend.score.*`: `k`(리뷰 수 보정 강도), 변별력·합의 일치·팔로워 보정·몰림 감쇠 계수, 경험(전문도) 곡선 계수, 가게 임시 평균의 사전 가중치 `C`(FUNC-RANKING-007과 같은 설정), 가중치 상한 4.0)
 - 선행 조건: 같은 작업이 RUNNING이 아니다.
 - 종료 조건: `reviewer_stat`, `reviewer_expertise`, `review_weight`가 오늘 `calculated_at`으로 갱신되고 오래된 행이 정리된다.
@@ -23,7 +23,7 @@
 3. 전역 성향 `b_global = shrunk_avg − μg` (후하면 +, 짜면 −). 최종 성향 `b_u`는 3-4에서 같은 가게 다른 사람 평균과 비교해 구하고 `bias_offset`에 저장한다.
 4. 팔로워 수 `f` = `member_follow`에서 `following_id`가 이 회원이고 팔로워가 ACTIVE이고 반영 리뷰를 1건 이상 쓴 행 수. 리뷰가 없는 계정의 팔로우는 세지 않는다. `follower_factor = 1 + 0.2 × S_f × S_n`, `S_f = min(1, log10(1+f)/2)`, `S_n = n/(n+8)`이다. 리뷰가 적으면 팔로워가 많아도 1.0에 가깝고 리뷰와 팔로워가 모두 많을 때 최대 1.2에 가까워진다.
 5. 변별력 `D`: 리뷰어 별점의 표본분산 `var`로 `s² = ((n−1) × var + 2 × σg²) / (n+1)`, `D = clamp(s / σg, 0.2, 1.0)`. `n=1`이거나 `σg=0`(전체 별점이 모두 같음)이면 `D=1.0`이다. 늘 같은 점수만 주는 계정일수록 `D`가 낮다.
-6. MY 통계: 별점 분포 `rating_dist`(0.5점 단위 8구간 `1.0-1.4`~`4.5-5.0`, 5.0은 마지막 구간), 평균 `avg_rating`, `review_count`.
+6. 별점 통계: 별점 분포 `rating_dist`(0.5점 단위 8구간 `1.0-1.4`~`4.5-5.0`, 5.0은 마지막 구간), 평균 `avg_rating`, `review_count`.
 7. `reviewer_stat`에 UPSERT한다(`calculated_at` = 이번 실행 시각).
 
 **3-3. 분야 전문도(reviewer_expertise)**
@@ -64,7 +64,7 @@
 
 ## 권한 및 UI 처리
 - 사용자 화면 없음.
-- 결과 노출: 리뷰 목록의 `weight`(반영도), reviewCard `reviewer.expertCategories`(전문도 높은 분야), MY 통계([FUNC-MYP-011](../myp/FUNC-MYP-011.md)).
+- 결과 노출: 리뷰 목록의 `weight`(반영도), reviewCard `reviewer.expertCategories`(전문도 높은 분야), MY 화면의 BITE 평균([FUNC-MYP-011](../myp/FUNC-MYP-011.md)).
 
 ## 연관 기능
 - 후행: [FUNC-RANKING-007](FUNC-RANKING-007.md) 가게 가중 평점 계산, [FUNC-MYP-011](../myp/FUNC-MYP-011.md)
@@ -72,7 +72,7 @@
 - 수동 실행: [FUNC-ADMIN-004](../admin/FUNC-ADMIN-004.md)
 - 결합 계약:
   - 가게 평점 계산은 `review_weight.adjusted_rating`과 `weight`, 그리고 이번 실행의 `μg`를 쓴다.
-  - MY 통계 API는 `reviewer_stat.avg_rating`(소수 둘째 자리로 응답), `rating_dist`, `calculated_at`을 쓴다.
+  - MY 통계 API는 이 배치가 캐시에 둔 BITE 평균(소수 둘째 자리로 응답)만 쓴다. `reviewer_stat`은 읽지 않는다.
 - 다른 기능의 책임:
   - 팔로우 관계 생성·삭제는 FOLLOW 도메인의 책임이다.
   - 리뷰 숨김 처리는 ADMIN 도메인(확장)의 책임이다.
@@ -139,6 +139,6 @@
 - 몰림 감쇠가 걸린 리뷰(`B < 1.0`)는 성향(`b_resid`, `m_u`)과 합의 일치(`A`) 계산에서 모두 제외한다. 몰린 리뷰끼리 서로 비교되어 성향이 0으로 희석되고 합의가 높게 나오는 것을 막기 위해서다.
 - 팔로워 보정은 작성 리뷰가 1건 이상인 팔로워만 세고, 리뷰 수가 적으면 거의 반영하지 않는다(1.0~1.2).
 - 합의 일치도 A는 0.8~1.1로 약하게 쓴다.
-- MY 통계를 같은 단계에서 계산해 하루 한 번 갱신한다(방금 쓴 리뷰는 다음 배치 후 반영).
+- MY 화면의 BITE 평균은 이 배치에서 하루 한 번 갱신한다. 내 평균·별점 분포는 배치 값을 쓰지 않고 조회할 때 `review`에서 계산한다([FUNC-MYP-011](../myp/FUNC-MYP-011.md)).
 - 설정 키의 기본값은 시작값이다. 실제 값은 시드 데이터로 분포를 보고 조정하며, 코드가 아니라 `application.yml`에서 바꾼다.
 - 합의 일치도 A의 효과는 가상 데이터 시뮬레이션에서 작았다. 시드 데이터로 다시 확인하고 효과가 작으면 범위를 줄이거나 뺀다.
