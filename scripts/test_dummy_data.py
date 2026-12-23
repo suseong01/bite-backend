@@ -384,12 +384,24 @@ class PhotoTest(unittest.TestCase):
 
     def test_manifest_has_every_key_the_seed_can_use(self):
         used = {k for keys in sd.menu_photo_keys().values() for k in keys}
-        used |= {sd.photo_key(c, n) for c in sd.CATEGORY_MENUS for n in range(1, sd.PHOTOS_PER_CATEGORY + 1)}
+        used |= {k for keys in sd.category_photo_keys().values() for k in keys}
         self.assertTrue(used <= self.manifest_keys())
 
-    def test_unknown_category_falls_back_to_etc_photos(self):
-        self.assertEqual("dummy/9/03.jpg", sd.photo_key(99, 3))
-        self.assertEqual("dummy/2/12.jpg", sd.photo_key(2, 12))
+    def test_every_photo_is_under_the_shared_menu_folder(self):
+        for key in self.manifest_keys():
+            self.assertRegex(key, r"^dummy/menu/[a-z]+/\d{2}\.jpg$")
+
+    def test_every_category_has_fallback_photos(self):
+        by_category = sd.category_photo_keys()
+        self.assertEqual(set(sd.CATEGORY_MENUS), set(by_category))
+        self.assertIn(sd.PHOTO_FALLBACK_CATEGORY, by_category)
+
+    def test_small_snapshot_uses_only_manifest_keys(self):
+        import re
+        sql = sd.snapshot_path("small", sd.DEFAULT_SEED).read_text(encoding="utf-8")
+        used = set(re.findall(r"'(dummy/[^']+)'", sql))
+        self.assertTrue(used)
+        self.assertEqual(set(), used - self.manifest_keys())
 
     def test_to_sql_inserts_photos_after_reviews_with_geo_verified(self):
         self.data.photos = self.photos
