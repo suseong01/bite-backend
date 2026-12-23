@@ -17,6 +17,11 @@ public class CommonStorageFacade {
 
 	private final S3FileStorageService s3FileStorageService;
 
+	/** 환경 접두사를 붙여 저장 키를 만든다. 새 객체의 키는 항상 이 메서드로 만든다 */
+	public String buildKey(String path) {
+		return s3FileStorageService.buildKey(path);
+	}
+
 	/** 바이트를 주어진 키로 업로드한다. S3 장애는 {@code SERVICE_UNAVAILABLE} */
 	public void upload(String key, byte[] content, String contentType) {
 		s3FileStorageService.upload(key, content, contentType);

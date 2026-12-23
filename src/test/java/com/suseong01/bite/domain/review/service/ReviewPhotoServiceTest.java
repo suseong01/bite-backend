@@ -52,6 +52,7 @@ class ReviewPhotoServiceTest {
 		storeFacade = mock(StoreFacade.class);
 		storageFacade = mock(CommonStorageFacade.class);
 		mapper = new FakeReviewPhotoMapper();
+		when(storageFacade.buildKey(anyString())).thenAnswer(inv -> inv.getArgument(0));
 		when(storageFacade.toUrl(anyString())).thenAnswer(inv -> "https://cdn.bite.example/" + inv.getArgument(0));
 		openStoreAt(37.0, 127.0);
 		service = new ReviewPhotoService(sanctionChecker, storeFacade, storageFacade,
@@ -143,6 +144,20 @@ class ReviewPhotoServiceTest {
 		assertThat(mapper.inserted.get(0).isGeoVerified()).isTrue();
 		assertThat(mapper.inserted.get(0).getStoreId()).isEqualTo(STORE_ID);
 		verify(storageFacade).upload(anyString(), any(), anyString());
+	}
+
+	@Test
+	@DisplayName("환경 접두사가 붙은 키로 올리고 DB 에도 같은 키를 저장한다")
+	void usesKeyPrefix() {
+		when(storageFacade.buildKey(anyString())).thenAnswer(inv -> "local/" + inv.getArgument(0));
+
+		upload(List.of(file(jpegNoExif())));
+
+		String key = mapper.inserted.get(0).getImageKey();
+		assertThat(key).matches("local/reviews/\\d{4}/\\d{2}/[0-9a-f]{32}\\.jpg");
+		ArgumentCaptor<String> uploaded = ArgumentCaptor.forClass(String.class);
+		verify(storageFacade).upload(uploaded.capture(), any(), anyString());
+		assertThat(uploaded.getValue()).isEqualTo(key);
 	}
 
 	@Test

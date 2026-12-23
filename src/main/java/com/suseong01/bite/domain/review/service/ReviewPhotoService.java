@@ -152,7 +152,8 @@ public class ReviewPhotoService {
 	private String buildKey(ImageType type) {
 		LocalDate today = LocalDate.now(KST);
 		String uuid = UUID.randomUUID().toString().replace("-", "");
-		return "reviews/%04d/%02d/%s.%s".formatted(today.getYear(), today.getMonthValue(), uuid, type.extension());
+		return storageFacade.buildKey("reviews/%04d/%02d/%s.%s".formatted(today.getYear(), today.getMonthValue(), uuid,
+			type.extension()));
 	}
 
 	private ReviewPhotoUploadResponse toResponse(List<ReviewPhotoInsertRow> rows) {

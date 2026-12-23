@@ -45,8 +45,8 @@ public class AuthProfileImageService {
 		ImageType type = detectType(file.getOriginalFilename(), bytes);
 		byte[] stripped = stripExif(bytes);
 
-		String key = "profiles/%d/%s.%s".formatted(memberId, UUID.randomUUID().toString().replace("-", ""),
-			type.extension());
+		String key = storageFacade.buildKey("profiles/%d/%s.%s".formatted(memberId,
+			UUID.randomUUID().toString().replace("-", ""), type.extension()));
 		upload(key, stripped, type);
 
 		String oldKey;

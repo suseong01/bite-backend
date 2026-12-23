@@ -41,6 +41,7 @@ class AuthProfileImageControllerTest {
 		FakeAuthMyMapper mapper = new FakeAuthMyMapper();
 		mapper.put(new FakeMember(7L, "bite@example.com", "라멘러버", null));
 		CommonStorageFacade storageFacade = mock(CommonStorageFacade.class);
+		when(storageFacade.buildKey(anyString())).thenAnswer(invocation -> invocation.getArgument(0));
 		when(storageFacade.toUrl(anyString())).thenReturn("https://cdn.bite.example/profiles/7/a.jpg");
 		AuthProfileImageService service = new AuthProfileImageService(storageFacade,
 			new AuthProfileImageWriter(mapper));

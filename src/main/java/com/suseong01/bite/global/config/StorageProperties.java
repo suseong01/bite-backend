@@ -9,8 +9,15 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @param bucket        업로드 버킷 이름
  * @param region        버킷 리전(예: ap-northeast-2)
  * @param publicBaseUrl 저장한 키를 전체 URL 로 만들 때 앞에 붙이는 도메인(CDN 등). 끝 슬래시는 없어도 된다
+ * @param keyPrefix     같은 버킷을 쓰는 환경을 구분하는 키 접두사(예: local/). 비어 있으면 붙이지 않는다. 끝 슬래시는 없어도 된다
  */
 @ConfigurationProperties(prefix = "bite-backend.storage.s3")
-public record StorageProperties(String bucket, String region, String publicBaseUrl) {
+public record StorageProperties(String bucket, String region, String publicBaseUrl, String keyPrefix) {
 
+	public StorageProperties {
+		keyPrefix = keyPrefix == null ? "" : keyPrefix.strip();
+		if (!keyPrefix.isEmpty() && !keyPrefix.endsWith("/")) {
+			keyPrefix += "/";
+		}
+	}
 }
