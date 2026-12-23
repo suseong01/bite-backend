@@ -45,7 +45,7 @@ class RankingTrendServiceTest {
 	}
 
 	private static StoreCardResponse card(long id) {
-		return new StoreCardResponse(id, "가게" + id, "일식", null, "마포구", null, null, null, new BigDecimal("4.300"), 20,
+		return new StoreCardResponse(id, "가게" + id, "일식", null, "마포구", null, null, null, null, new BigDecimal("4.300"), 20,
 			StoreStatus.OPEN, new StoreBadgesResponse(null, List.of(), List.of()));
 	}
 

@@ -49,7 +49,7 @@ class AwardQueryServiceTest {
 		row.setStoreId(10L);
 		row.setConsecutiveYears(2);
 		row.setSelectedAt(LocalDateTime.of(2027, 1, 2, 4, 0, 0));
-		StoreCardResponse card = new StoreCardResponse(10L, "가게", "일식", null, "마포구", null, null, null, null, 0,
+		StoreCardResponse card = new StoreCardResponse(10L, "가게", "일식", null, "마포구", null, null, null, null, null, 0,
 			StoreStatus.CLOSED, new StoreBadgesResponse(null, List.of(), List.of()));
 		when(mapper.findSelections(2026, 1, 0, 20, 0L)).thenReturn(List.of(row));
 		when(mapper.countSelections(2026, 1, 0)).thenReturn(21L);

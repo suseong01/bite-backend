@@ -20,7 +20,7 @@
 3. 지역이 시도면 그 아래 시군구를 모두 포함해 거른다.
 4. 평점·리뷰 수 필터는 `store_score` 값으로 거른다.
 5. 정렬한다. 기본 `weightedScore,desc`, 평점 `null`은 맨 뒤, 같으면 `storeId` 내림차순.
-6. 페이지를 잘라 storeCard로 만든다(배지: 최신 `REALTIME` 랭킹, BITE 100, 외부 수상).
+6. 페이지를 잘라 storeCard로 만든다(배지: 최신 `REALTIME` 랭킹, BITE 100, 외부 수상). 리뷰 사진이 없는 가게의 대표 사진은 [FUNC-STORE-008](FUNC-STORE-008.md)의 "가게 카드의 대표사진"을 따른다.
 7. 로그인 회원이 `keyword`로 첫 페이지를 조회하면 최근 검색어를 저장한다.
 
 ## 대체 및 예외 흐름
@@ -30,7 +30,7 @@
 - 리뷰가 없는 가게: 평점 `null`, 리뷰 0으로 노출되며 평점 필터를 주면 빠진다.
 
 ## 데이터 및 상태 처리
-- 조회: `store`, `category`, `region`, `store_score`, `review_photo`(대표 사진), `ranking`, `bite100_award`, `store_award`
+- 조회: `store`, `category`, `region`, `store_score`, `review_photo`(대표 사진), `store.image_url`(리뷰 사진이 없는 가게), `ranking`, `bite100_award`, `store_award`
 - 저장: 조건부 `search_history`
 - 정렬 값은 허용 목록으로만 SQL 컬럼에 매핑한다.
 

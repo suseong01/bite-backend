@@ -63,6 +63,7 @@
         "areaName": "홍대",
         "roadAddress": "서울 마포구 와우산로 00",
         "thumbnailUrl": null,
+        "thumbnailSource": null,
         "weightedScore": 4.312,
         "reviewCount": 57,
         "status": "OPEN",

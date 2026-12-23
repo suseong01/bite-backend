@@ -23,6 +23,8 @@ import java.util.List;
  * @param lat           위도 소수 7자리. 좌표가 없으면 null
  * @param lng           경도 소수 7자리. 좌표가 없으면 null
  * @param photos        대표 리뷰 사진 최대 10장, 최신 리뷰순. 없으면 []
+ * @param imageUrl      가게 대표사진. 리뷰 사진 첫 장, 없으면 TourAPI 사진, 둘 다 없으면 null
+ * @param imageSource   imageUrl 의 출처. imageUrl 이 null 이면 null
  * @param score         평점 요약
  * @param badges        가게 카드의 badges 와 같은 구조
  * @param my            로그인 회원의 찜·리뷰 상태. 비회원이면 null
@@ -43,6 +45,8 @@ public record StoreDetailResponse(
 	BigDecimal lat,
 	BigDecimal lng,
 	List<Photo> photos,
+	String imageUrl,
+	StoreImageSource imageSource,
 	Score score,
 	StoreBadgesResponse badges,
 	My my) {

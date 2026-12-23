@@ -58,7 +58,8 @@
 | `lat` | Number | X | 위도(WGS84, 소수 7자리). 좌표가 없는 가게는 `null`(지도 핀 제외) | `store.lat` |
 | `lng` | Number | X | 경도. 좌표가 없는 가게는 `null` | `store.lng` |
 | `weightedScore` | Number | X | 가중 평점. 리뷰가 없으면 `null` | `store_score.weighted_score` |
-| `thumbnailUrl` | String | X | 대표 사진. 가게의 공개(VISIBLE) 리뷰 사진 중 가장 최근 것, 없으면 `null` | `review_photo.image_key` |
+| `thumbnailUrl` | String | X | 대표 사진. 가게의 공개(VISIBLE) 리뷰 사진 중 가장 최근 것, 없으면 저장된 TourAPI 대표사진, 둘 다 없으면 `null`. 이 API는 TourAPI를 새로 부르지 않는다 | `review_photo.image_key`, `store.image_url` |
+| `thumbnailSource` | String (Enum) | X | `thumbnailUrl`의 출처. `REVIEW`, `TOUR_API`. `thumbnailUrl`이 `null`이면 `null`. | - |
 | `status` | String (Enum) | O | `OPEN`, `SUSPENDED`, `CLOSED` | `store.status` |
 | `wishId` | Number | O | 저장 ID | `wish.id` |
 | `reason` | String | X | 저장 메모. 없으면 `null` | `wish.reason` |
@@ -90,6 +91,7 @@
           "lng": 126.9236000,
           "weightedScore": 4.312,
           "thumbnailUrl": "https://cdn.bite.example/reviews/880/1.webp",
+          "thumbnailSource": "REVIEW",
           "status": "OPEN",
           "wishId": 55,
           "reason": "친구가 추천한 라멘집",

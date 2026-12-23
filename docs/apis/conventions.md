@@ -68,7 +68,8 @@
 | `regionName` | String | O | 지역 이름. 서울은 가게가 속한 구, 그 외는 가게가 속한 시군구의 상위 시도(예: 해운대구 → 부산광역시, 수원시 → 경기도) | `region.name` (서울은 `store.region_id`의 행, 그 외는 그 행의 `parent_id`가 가리키는 시도 행) |
 | `areaName` | String | X | 동네 이름([FUNC-COMMON-004](../features/common/FUNC-COMMON-004.md)). 뽑지 못하면 `null`이고 화면은 `regionName`을 보여 준다 | `store.jibun_address`, `store.road_address` |
 | `roadAddress` | String | X | 도로명 주소 | `store.road_address` |
-| `thumbnailUrl` | String | X | 대표 사진. 가게의 공개(VISIBLE) 리뷰에 붙은 사진 중 가장 최근 것, 없으면 `null`. DB의 키에 도메인을 붙여 전체 URL로 준다 | `review_photo.image_key` |
+| `thumbnailUrl` | String | X | 대표 사진 전체 URL. 가게의 공개(VISIBLE) 리뷰에 붙은 사진 중 가장 최근 것(DB의 키에 도메인을 붙인다), 없으면 TourAPI 대표사진([FUNC-STORE-008](../features/store/FUNC-STORE-008.md)), 둘 다 없으면 `null` | `review_photo.image_key`, `store.image_url` |
+| `thumbnailSource` | String (Enum) | X | `thumbnailUrl`의 출처. `REVIEW`, `TOUR_API`. `thumbnailUrl`이 `null`이면 `null`. `TOUR_API`면 화면에 "사진 출처: 한국관광공사"를 표기한다 | - |
 | `weightedScore` | Number | X | 가중 평점. 반영 리뷰 5건 미만이면 가중하지 않은 별점 평균 값(리뷰를 쓰면 바로 반영). 리뷰가 없으면 `null` | `store_score.weighted_score` |
 | `reviewCount` | Number | O | 리뷰 수 | `store_score.review_count` |
 | `status` | String (Enum) | O | `OPEN`, `SUSPENDED`(휴업), `CLOSED` | `store.status` |

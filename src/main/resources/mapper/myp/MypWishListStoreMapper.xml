@@ -34,6 +34,7 @@
                s.lng,
                sc.weighted_score,
                p.image_key AS thumbnail_key,
+               s.image_url AS tour_image_url,
                s.status,
                w.id AS wish_id,
                w.reason,

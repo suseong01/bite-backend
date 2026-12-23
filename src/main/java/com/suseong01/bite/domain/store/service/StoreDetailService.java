@@ -10,6 +10,7 @@ import com.suseong01.bite.domain.common.facade.CommonStorageFacade;
 import com.suseong01.bite.domain.store.dto.StoreBadgesResponse;
 import com.suseong01.bite.domain.store.dto.StoreDetailResponse;
 import com.suseong01.bite.domain.store.dto.StoreDetailRow;
+import com.suseong01.bite.domain.store.dto.StoreImageSource;
 import com.suseong01.bite.domain.store.dto.StoreKakaoMatchStatus;
 import com.suseong01.bite.domain.store.dto.StoreMyRow;
 import com.suseong01.bite.domain.store.dto.StorePhotoCondition;
@@ -24,10 +25,11 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 /**
- * 가게 상세. 기본 정보·평점 요약 → 대표 사진 10장 → 배지 → 로그인 회원의 my → 최근 본 가게 기록. FUNC-STORE-008
+ * 가게 상세. 기본 정보·평점 요약 → 리뷰 사진 10장 → 배지 → 로그인 회원의 my → 최근 본 가게 기록. FUNC-STORE-008
  * 쿼리 수가 고정이다(사진·배지·my 각각 한 번씩). 비회원도 쓰며, 로그인했을 때만 my 를 채우고 최근 본 가게에 기록한다.
  * 폐업 가게도 정상 응답이다.
- * 외부 API 는 카카오 매칭이 PENDING 인 가게를 처음 볼 때만 부른다(FUNC-STORE-012). 트랜잭션 밖에서 부른다.
+ * 외부 API 는 처음 볼 때만 부른다. 카카오 매칭이 PENDING 인 가게(FUNC-STORE-012)와, 리뷰 사진이 없고 대표사진을
+ * 아직 조회하지 않은 가게(TourAPI)다. 트랜잭션 밖에서 부른다.
  */
 @Slf4j
 @Service
@@ -47,6 +49,7 @@ public class StoreDetailService {
 	private final CommonStorageFacade storageFacade;
 	private final CommonFacade commonFacade;
 	private final StoreKakaoMatchService kakaoMatchService;
+	private final StoreImageService imageService;
 
 	/**
 	 * @param memberId 로그인 회원 ID. 비회원이면 null
@@ -72,6 +75,9 @@ public class StoreDetailService {
 		String kakaoPlaceUrl = row.getKakaoMatchStatus() == StoreKakaoMatchStatus.PENDING
 			? kakaoMatchService.match(row)
 			: row.getKakaoPlaceUrl();
+		String imageUrl = photos.isEmpty() ? imageService.find(row) : photos.getFirst().url();
+		StoreImageSource imageSource = imageUrl == null ? null
+			: photos.isEmpty() ? StoreImageSource.TOUR_API : StoreImageSource.REVIEW;
 
 		return new StoreDetailResponse(
 			row.getStoreId(),
@@ -89,6 +95,8 @@ public class StoreDetailService {
 			row.getLat(),
 			row.getLng(),
 			photos,
+			imageUrl,
+			imageSource,
 			new StoreDetailResponse.Score(
 				row.getWeightedScore(),
 				row.getReviewCount(),

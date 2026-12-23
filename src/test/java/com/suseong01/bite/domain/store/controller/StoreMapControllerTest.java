@@ -73,7 +73,7 @@ class StoreMapControllerTest {
 	@DisplayName("내 주변: 가게 카드 필드를 펼쳐 distanceM 과 함께 보낸다")
 	void nearby() throws Exception {
 		StoreNearbyResponse item = new StoreNearbyResponse(1024L, "멘야하나비 홍대점", "일식", "라멘", "마포구",
-			"홍대", "서울 마포구 와우산로 00", null, new BigDecimal("4.312"), 57, StoreStatus.OPEN,
+			"홍대", "서울 마포구 와우산로 00", null, null, new BigDecimal("4.312"), 57, StoreStatus.OPEN,
 			new StoreBadgesResponse(null, List.of(), List.of()), 180);
 		when(nearbyService.findNearby(any(), any(), any(), any(), any(), any()))
 			.thenReturn(PageResponse.of(List.of(item), 0, 20, 31));

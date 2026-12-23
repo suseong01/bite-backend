@@ -22,6 +22,8 @@
                s.phone,
                CASE WHEN s.kakao_match_status = 'MATCHED' THEN s.kakao_place_url END AS kakao_place_url,
                s.kakao_match_status,
+               s.image_url,
+               s.image_checked_at,
                s.status,
                CASE WHEN s.status = 'CLOSED' THEN s.closed_at END AS closed_at,
                s.lat,
@@ -57,6 +59,15 @@
             kakao_place_url = #{placeUrl, jdbcType=VARCHAR}
         WHERE id = #{storeId}
           AND kakao_match_status = 'PENDING'
+    </update>
+
+    <!-- FUNC-STORE-008: 대표사진 조회 결과 저장. 사진이 없어도 조회 시각을 남겨 다시 부르지 않는다 -->
+    <update id="updateImage">
+        UPDATE store
+        SET image_url = #{imageUrl, jdbcType=VARCHAR},
+            image_checked_at = NOW()
+        WHERE id = #{storeId}
+          AND image_checked_at IS NULL
     </update>
 
 </mapper>

@@ -22,6 +22,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.suseong01.bite.domain.common.facade.CommonFacade;
+import com.suseong01.bite.domain.store.dto.StoreImageSource;
 import com.suseong01.bite.domain.common.facade.CommonStorageFacade;
 import com.suseong01.bite.domain.myp.dto.MypStoreStatus;
 import com.suseong01.bite.domain.myp.dto.MypWishListDetailResponse;
@@ -143,9 +144,9 @@ class MypWishListStoreServiceTest {
 		ownList();
 		MypWishListStoreRow store = new MypWishListStoreRow(STORE_ID, "멘야하나비", "일식", "마포구", "서울 마포구", "서울 마포구 서교동 1",
 			new BigDecimal("37.5563000"), new BigDecimal("126.9236000"), new BigDecimal("4.312"), "reviews/1.webp",
-			MypStoreStatus.OPEN, WISH_ID, "친구 추천", ADDED);
+			"https://img.test/unused.jpg", MypStoreStatus.OPEN, WISH_ID, "친구 추천", ADDED);
 		MypWishListStoreRow noExtras = new MypWishListStoreRow(2L, "폐업집", "한식", "종로구", null, null, null, null, null,
-			null, MypStoreStatus.CLOSED, 56L, null, ADDED);
+			null, "https://img.test/tour.jpg", MypStoreStatus.CLOSED, 56L, null, ADDED);
 		when(storeMapper.findPage(LIST_ID, null, null, 0L, 20)).thenReturn(List.of(store, noExtras));
 		when(storeMapper.countFiltered(LIST_ID, null, null)).thenReturn(2L);
 
@@ -162,7 +163,10 @@ class MypWishListStoreServiceTest {
 		assertThat(response.stores().items().get(0).areaName()).isEqualTo("홍대");
 		assertThat(response.stores().items().get(1).areaName()).isNull();
 		assertThat(response.stores().items().get(1).lat()).isNull();
-		assertThat(response.stores().items().get(1).thumbnailUrl()).isNull();
+		assertThat(response.stores().items().get(0).thumbnailSource()).isEqualTo(StoreImageSource.REVIEW);
+		// 리뷰 사진이 없으면 저장된 TourAPI 사진을 쓴다
+		assertThat(response.stores().items().get(1).thumbnailUrl()).isEqualTo("https://img.test/tour.jpg");
+		assertThat(response.stores().items().get(1).thumbnailSource()).isEqualTo(StoreImageSource.TOUR_API);
 		assertThat(response.stores().items().get(1).status()).isEqualTo(MypStoreStatus.CLOSED);
 	}
 

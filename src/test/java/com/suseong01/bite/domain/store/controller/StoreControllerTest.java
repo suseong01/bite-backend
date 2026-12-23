@@ -23,6 +23,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import com.suseong01.bite.domain.store.dto.StoreBadgesResponse;
+import com.suseong01.bite.domain.store.dto.StoreImageSource;
 import com.suseong01.bite.domain.store.dto.StoreCardResponse;
 import com.suseong01.bite.domain.store.dto.StoreStatus;
 import com.suseong01.bite.domain.store.dto.StoreSuggestionResponse;
@@ -65,7 +66,8 @@ class StoreControllerTest {
 
 	private PageResponse<StoreCardResponse> onePage() {
 		StoreCardResponse card = new StoreCardResponse(1024L, "멘야하나비 홍대점", "일식", "라멘", "마포구", "홍대",
-			"서울 마포구 와우산로 00", "https://cdn.bite.example/reviews/88/1.webp", new BigDecimal("4.312"),
+			"서울 마포구 와우산로 00", "https://cdn.bite.example/reviews/88/1.webp", StoreImageSource.REVIEW,
+			new BigDecimal("4.312"),
 			57, StoreStatus.OPEN,
 			new StoreBadgesResponse(new StoreBadgesResponse.Ranking("마포구", "일식", 2),
 				List.of(new StoreBadgesResponse.Bite100(2026, "서울", "일식", 2)), List.of()));

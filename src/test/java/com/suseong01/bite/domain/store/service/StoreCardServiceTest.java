@@ -20,6 +20,8 @@ import com.suseong01.bite.domain.common.facade.CommonFacade;
 import com.suseong01.bite.domain.common.facade.CommonStorageFacade;
 import com.suseong01.bite.domain.store.dto.StoreCardResponse;
 import com.suseong01.bite.domain.store.dto.StoreCardRow;
+import com.suseong01.bite.domain.store.dto.StoreImageSource;
+import com.suseong01.bite.domain.store.dto.StoreImageTarget;
 import com.suseong01.bite.domain.store.dto.StoreStatus;
 import com.suseong01.bite.domain.store.dto.StoreThumbnailRow;
 import com.suseong01.bite.domain.store.mapper.StoreListMapper;
@@ -31,6 +33,7 @@ class StoreCardServiceTest {
 
 	private StoreListMapper mapper;
 	private CommonStorageFacade storageFacade;
+	private StoreImageLoader imageLoader;
 	private StoreCardService service;
 
 	@BeforeEach
@@ -40,7 +43,9 @@ class StoreCardServiceTest {
 		when(storageFacade.toUrl("reviews/a.webp")).thenReturn("https://cdn.test/reviews/a.webp");
 		CommonFacade commonFacade = mock(CommonFacade.class);
 		when(commonFacade.findAreaName("서울 마포구 합정동 1", "서울 마포구 양화로 1")).thenReturn("합정");
-		service = new StoreCardService(mapper, new StoreBadgeService(mapper), storageFacade, commonFacade);
+		imageLoader = mock(StoreImageLoader.class);
+		service = new StoreCardService(mapper, new StoreBadgeService(mapper), storageFacade, commonFacade,
+			imageLoader);
 	}
 
 	private static StoreCardRow row(long id, StoreStatus status) {
@@ -68,6 +73,27 @@ class StoreCardServiceTest {
 	}
 
 	@Test
+	@DisplayName("리뷰 사진이 우선이고, 없는 가게만 TourAPI 사진을 찾아 출처를 표시한다")
+	void tourImageWhenNoReviewPhoto() {
+		List<StoreImageTarget> targets = List.of(StoreImageTarget.builder().storeId(2L).build(),
+			StoreImageTarget.builder().storeId(3L).build());
+		when(mapper.findCardsByIds(List.of(1L, 2L, 3L))).thenReturn(List.of(row(1, StoreStatus.OPEN),
+			row(2, StoreStatus.OPEN), row(3, StoreStatus.OPEN)));
+		when(mapper.findThumbnails(List.of(1L, 2L, 3L)))
+			.thenReturn(List.of(new StoreThumbnailRow(1L, "reviews/a.webp")));
+		when(mapper.findImageTargets(List.of(2L, 3L))).thenReturn(targets);
+		when(imageLoader.load(targets)).thenReturn(Map.of(2L, "https://img.test/2.jpg"));
+
+		Map<Long, StoreCardResponse> cards = service.findCards(List.of(1L, 2L, 3L));
+
+		assertThat(cards.get(1L).thumbnailSource()).isEqualTo(StoreImageSource.REVIEW);
+		assertThat(cards.get(2L).thumbnailUrl()).isEqualTo("https://img.test/2.jpg");
+		assertThat(cards.get(2L).thumbnailSource()).isEqualTo(StoreImageSource.TOUR_API);
+		assertThat(cards.get(3L).thumbnailUrl()).isNull();
+		assertThat(cards.get(3L).thumbnailSource()).isNull();
+	}
+
+	@Test
 	@DisplayName("가게가 몇 곳이든 본문·썸네일·배지 쿼리는 한 번씩만 부른다")
 	void queryCountIsFixed() {
 		when(mapper.findCardsByIds(anyList())).thenReturn(List.of(row(1, StoreStatus.OPEN), row(2, StoreStatus.OPEN),
@@ -77,6 +103,7 @@ class StoreCardServiceTest {
 
 		verify(mapper, times(1)).findCardsByIds(anyList());
 		verify(mapper, times(1)).findThumbnails(anyList());
+		verify(mapper, times(1)).findImageTargets(anyList());
 		verify(mapper, times(1)).findRankingBadges(anyList());
 		verify(mapper, times(1)).findBite100Badges(anyList());
 		verify(mapper, times(1)).findAwards(anyList());

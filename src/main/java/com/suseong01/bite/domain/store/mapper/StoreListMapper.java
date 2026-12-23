@@ -8,6 +8,7 @@ import org.apache.ibatis.annotations.Param;
 import com.suseong01.bite.domain.store.dto.StoreAwardBadgeRow;
 import com.suseong01.bite.domain.store.dto.StoreBite100BadgeRow;
 import com.suseong01.bite.domain.store.dto.StoreCardRow;
+import com.suseong01.bite.domain.store.dto.StoreImageTarget;
 import com.suseong01.bite.domain.store.dto.StoreListCondition;
 import com.suseong01.bite.domain.store.dto.StoreRankingBadgeRow;
 import com.suseong01.bite.domain.store.dto.StoreSuggestionRow;
@@ -39,6 +40,9 @@ public interface StoreListMapper {
 
 	/** 가게별 최신 공개 사진 키 최대 limit 장. 대표 사진과 같은 조건·정렬이라 첫 행이 대표 사진이다. 가게 ID·순서 순 */
 	List<StoreThumbnailRow> findPhotoKeys(@Param("storeIds") List<Long> storeIds, @Param("limit") int limit);
+
+	/** 가게들의 대표사진 값(저장된 TourAPI 사진과 조회 기록). FUNC-STORE-008 */
+	List<StoreImageTarget> findImageTargets(@Param("storeIds") List<Long> storeIds);
 
 	/** 가게들의 랭킹 배지. 최신 REALTIME 랭킹 Top100 에 든 가게만 가게당 한 행(가장 좋은 순위) */
 	List<StoreRankingBadgeRow> findRankingBadges(@Param("storeIds") List<Long> storeIds);

@@ -12,7 +12,7 @@
 ## 기능
 | 항목 | 내용 |
 | --- | --- |
-| 기능 | 가게 하나의 기본 정보(공공데이터 동기화 값), 평점 요약, 대표 리뷰 사진, 배지, 로그인 회원의 찜·리뷰 상태를 돌려준다. 로그인 회원이 조회하면 최근 본 가게에 기록한다 |
+| 기능 | 가게 하나의 기본 정보(공공데이터 동기화 값), 평점 요약, 대표 리뷰 사진, 가게 대표사진, 배지, 로그인 회원의 찜·리뷰 상태를 돌려준다. 로그인 회원이 조회하면 최근 본 가게에 기록한다 |
 | 쓰는 곳 | 가게 상세 화면(S04). 리뷰 목록은 REVIEW 도메인의 가게 리뷰 목록 API로 따로 불러온다 |
 
 ## Headers
@@ -50,6 +50,8 @@
 | `lat` | Number | X | 위도 소수 7자리. 좌표 없으면 `null` | `store.lat` |
 | `lng` | Number | X | 경도 소수 7자리. 좌표 없으면 `null` | `store.lng` |
 | `photos` | Array | O | 대표 리뷰 사진 최대 10장, 최신 리뷰순. 없으면 `[]` | `review_photo` |
+| `imageUrl` | String | X | 가게 대표사진. 리뷰 사진 첫 장, 없으면 TourAPI 사진, 둘 다 없으면 `null` | `review_photo.image_key`, `store.image_url` |
+| `imageSource` | String (Enum) | X | `imageUrl`의 출처. `REVIEW`, `TOUR_API`. `imageUrl`이 `null`이면 `null` | - |
 | `score` | Object | O | 평점 요약. 아래 표 | `store_score` |
 | `badges` | Object | O | storeCard의 `badges`와 같은 구조 | `ranking`, `bite100_award`, `store_award` |
 | `my` | Object \| null | O | 비로그인이면 `null`. 아래 표 | `wish`, `review` |
@@ -104,6 +106,8 @@
     "lat": 37.5563120,
     "lng": 126.9236410,
     "photos": [ { "photoId": 301, "url": "https://cdn.bite.example/reviews/880/1.webp", "reviewId": 880 } ],
+    "imageUrl": "https://cdn.bite.example/reviews/880/1.webp",
+    "imageSource": "REVIEW",
     "score": {
       "weightedScore": 4.312,
       "reviewCount": 57,
@@ -139,6 +143,8 @@
     "lat": null,
     "lng": null,
     "photos": [],
+    "imageUrl": null,
+    "imageSource": null,
     "score": {
       "weightedScore": null,
       "reviewCount": 0,
@@ -157,7 +163,8 @@
 
 ## 비고
 - 폐업 가게도 조회된다. 기존 리뷰는 그대로 보이고, 화면은 리뷰 작성·찜 버튼을 숨긴다.
+- `imageSource=TOUR_API`이면 화면에 "사진 출처: 한국관광공사"를 표기한다. `imageUrl=null`이면 기본 이미지를 보여 준다.
 - 사진은 `VISIBLE` 리뷰이면서 작성자가 `ACTIVE`인 리뷰의 사진만 쓴다.
 - 최근 본 가게 기록: 로그인 상태면 `recent_view`에 (회원, 가게)를 넣거나 시각을 갱신하고 회원별 최신 20개만 남긴다. 기록 실패는 상세 응답을 막지 않는다.
-- 주소·전화·카테고리는 일일 동기화 배치로 저장한 값이다. 요청마다 외부 API를 부르지 않는다. 예외: 카카오 매칭이 `PENDING`인 가게는 조회 중에 카카오 키워드 검색을 불러 `kakaoPlaceUrl`을 채운다. 실패하면 `null`로 응답한다([FUNC-STORE-012](../../features/store/FUNC-STORE-012.md)).
+- 주소·전화·카테고리는 일일 동기화 배치로 저장한 값이다. 요청마다 외부 API를 부르지 않는다. 예외: 카카오 매칭이 `PENDING`인 가게는 조회 중에 카카오 키워드 검색을 불러 `kakaoPlaceUrl`을 채운다. 실패하면 `null`로 응답한다([FUNC-STORE-012](../../features/store/FUNC-STORE-012.md)). 리뷰 사진이 없고 대표사진을 아직 조회하지 않은 가게는 TourAPI를 부른다([FUNC-STORE-008](../../features/store/FUNC-STORE-008.md)).
 - 가게 메뉴(`store_menu`)는 확장 기능이라 응답에 넣지 않는다.

@@ -19,6 +19,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.suseong01.bite.domain.ranking.dto.RankingListResponse;
+import com.suseong01.bite.domain.store.dto.StoreImageSource;
 import com.suseong01.bite.domain.ranking.dto.RankingRankRow;
 import com.suseong01.bite.domain.ranking.dto.RankingRegionRow;
 import com.suseong01.bite.domain.ranking.mapper.RankingMapper;
@@ -57,7 +58,7 @@ class RankingListServiceTest {
 	}
 
 	private static StoreCardResponse card(long id, StoreStatus status) {
-		return new StoreCardResponse(id, "가게" + id, "일식", null, "마포구", null, null, null, new BigDecimal("4.300"), 20,
+		return new StoreCardResponse(id, "가게" + id, "일식", null, "마포구", null, null, null, null, new BigDecimal("4.300"), 20,
 			status, new StoreBadgesResponse(null, List.of(), List.of()));
 	}
 
@@ -249,6 +250,19 @@ class RankingListServiceTest {
 
 		assertThat(items.get(0).store().thumbnailUrls()).containsExactly("a", "b");
 		assertThat(items.get(1).store().thumbnailUrls()).isEmpty();
+	}
+
+	@Test
+	@DisplayName("리뷰 사진이 없고 카드에 TourAPI 사진이 있으면 사진 목록에 그 한 장을 담는다")
+	void tourImageInPhotoList() {
+		stub(TODAY, null, List.of(rank(1, 10)), List.of(), 10);
+		when(storeFacade.findCards(anyList())).thenReturn(Map.of(10L, new StoreCardResponse(10L, "가게", "일식", null,
+			"마포구", null, null, "https://img.test/1.jpg", StoreImageSource.TOUR_API, null, 0, StoreStatus.OPEN,
+			new StoreBadgesResponse(null, List.of(), List.of()))));
+
+		List<RankingListResponse.Item> items = service.list(null, null, null).items();
+
+		assertThat(items.get(0).store().thumbnailUrls()).containsExactly("https://img.test/1.jpg");
 	}
 
 	@Test

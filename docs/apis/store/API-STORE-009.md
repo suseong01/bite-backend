@@ -72,6 +72,7 @@
         "areaName": "충무로",
         "roadAddress": "서울 중구 충무로 00",
         "thumbnailUrl": "https://cdn.bite.example/reviews/120/1.webp",
+        "thumbnailSource": "REVIEW",
         "weightedScore": 4.402,
         "reviewCount": 88,
         "status": "OPEN",

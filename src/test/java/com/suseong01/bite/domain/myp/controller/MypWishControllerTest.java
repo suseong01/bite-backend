@@ -138,7 +138,7 @@ class MypWishControllerTest {
 	@Test
 	@DisplayName("저장 목록은 storeCard 필드에 lat·lng·wishId·reason·wishedAt 을 붙인다")
 	void list() throws Exception {
-		StoreCardResponse card = new StoreCardResponse(1024L, "가게", "일식", null, "마포구", "홍대", null, null, null, 0,
+		StoreCardResponse card = new StoreCardResponse(1024L, "가게", "일식", null, "마포구", "홍대", null, null, null, null, 0,
 			StoreStatus.CLOSED, null);
 		LocalDateTime wishedAt = LocalDateTime.of(2026, 12, 10, 14, 10, 1);
 		when(storeFacade.findWishPage(ME, null, null, null, null, null)).thenReturn(PageResponse.of(List.of(

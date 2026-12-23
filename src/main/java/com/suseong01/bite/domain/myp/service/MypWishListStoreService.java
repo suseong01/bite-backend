@@ -15,6 +15,7 @@ import com.suseong01.bite.domain.myp.dto.MypWishListStoreRow;
 import com.suseong01.bite.domain.myp.exception.MypErrorCode;
 import com.suseong01.bite.domain.myp.mapper.MypWishListMapper;
 import com.suseong01.bite.domain.myp.mapper.MypWishListStoreMapper;
+import com.suseong01.bite.domain.store.dto.StoreImageSource;
 import com.suseong01.bite.global.exception.BusinessException;
 import com.suseong01.bite.global.exception.GlobalErrorCode;
 import com.suseong01.bite.global.response.PageResponse;
@@ -123,10 +124,15 @@ public class MypWishListStoreService {
 	}
 
 	private MypWishListStoreResponse toResponse(MypWishListStoreRow row) {
-		String thumbnailUrl = row.getThumbnailKey() == null ? null : storageFacade.toUrl(row.getThumbnailKey());
+		// 리뷰 사진이 없으면 저장된 TourAPI 사진을 쓴다(여기서는 새로 조회하지 않는다)
+		String thumbnailUrl = row.getThumbnailKey() == null ? row.getTourImageUrl()
+			: storageFacade.toUrl(row.getThumbnailKey());
+		StoreImageSource thumbnailSource = thumbnailUrl == null ? null
+			: row.getThumbnailKey() == null ? StoreImageSource.TOUR_API : StoreImageSource.REVIEW;
 		return new MypWishListStoreResponse(row.getStoreId(), row.getName(), row.getCategoryName(),
 			row.getRegionName(), commonFacade.findAreaName(row.getJibunAddress(), row.getRoadAddress()),
 			row.getRoadAddress(), row.getLat(), row.getLng(), row.getWeightedScore(), thumbnailUrl,
+			thumbnailSource,
 			row.getStatus(), row.getWishId(), row.getReason(),
 			row.getAddedAt().atZone(KST).toOffsetDateTime());
 	}

@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 
 import com.suseong01.bite.domain.store.dto.StoreBadgesResponse;
+import com.suseong01.bite.domain.store.dto.StoreImageSource;
 import com.suseong01.bite.domain.store.dto.StoreStatus;
 
 /**
@@ -23,6 +24,7 @@ public record MypWishItemResponse(
 	BigDecimal lat,
 	BigDecimal lng,
 	String thumbnailUrl,
+	StoreImageSource thumbnailSource,
 	BigDecimal weightedScore,
 	int reviewCount,
 	StoreStatus status,

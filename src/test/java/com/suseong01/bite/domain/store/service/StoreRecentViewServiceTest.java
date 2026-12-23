@@ -37,7 +37,7 @@ class StoreRecentViewServiceTest {
 	}
 
 	private StoreCardResponse card(long storeId, StoreStatus status) {
-		return new StoreCardResponse(storeId, "가게" + storeId, "분식", null, "종로구", null, "서울 종로구", null, null,
+		return new StoreCardResponse(storeId, "가게" + storeId, "분식", null, "종로구", null, "서울 종로구", null, null, null,
 			0, status, new StoreBadgesResponse(null, List.of(), List.of()));
 	}
 

@@ -27,6 +27,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import com.suseong01.bite.domain.store.dto.StoreBadgesResponse;
 import com.suseong01.bite.domain.store.dto.StoreDetailResponse;
+import com.suseong01.bite.domain.store.dto.StoreImageSource;
 import com.suseong01.bite.domain.store.dto.StoreStatus;
 import com.suseong01.bite.domain.store.exception.StoreErrorCode;
 import com.suseong01.bite.domain.store.service.StoreDetailService;
@@ -67,6 +68,7 @@ class StoreDetailControllerTest {
 			"서울 마포구 서교동 000", "02-000-0000", "https://place.map.kakao.com/00000000", StoreStatus.OPEN, null,
 			new BigDecimal("37.5563120"), new BigDecimal("126.9236410"),
 			List.of(new StoreDetailResponse.Photo(301L, "https://cdn.bite.example/reviews/880/1.webp", 880L)),
+			"https://cdn.bite.example/reviews/880/1.webp", StoreImageSource.REVIEW,
 			new StoreDetailResponse.Score(new BigDecimal("4.312"), 57, 55,
 				OffsetDateTime.parse("2026-12-10T04:12:00+09:00")),
 			new StoreBadgesResponse(new StoreBadgesResponse.Ranking("마포구", "일식", 2), List.of(), List.of()), my);
@@ -97,6 +99,8 @@ class StoreDetailControllerTest {
 			.andExpect(jsonPath("$.data.photos[0].photoId").value(301))
 			.andExpect(jsonPath("$.data.photos[0].url").value("https://cdn.bite.example/reviews/880/1.webp"))
 			.andExpect(jsonPath("$.data.photos[0].reviewId").value(880))
+			.andExpect(jsonPath("$.data.imageUrl").value("https://cdn.bite.example/reviews/880/1.webp"))
+			.andExpect(jsonPath("$.data.imageSource").value("REVIEW"))
 			.andExpect(jsonPath("$.data.score.weightedScore").value(4.312))
 			.andExpect(jsonPath("$.data.score.reviewCount").value(57))
 			.andExpect(jsonPath("$.data.score.reviewerCount").value(55))
@@ -129,7 +133,7 @@ class StoreDetailControllerTest {
 	void closedStore() throws Exception {
 		StoreDetailResponse closed = new StoreDetailResponse(3001L, "옛날분식", "분식", null, "종로구", null,
 			"서울 종로구 종로 00", null, null, null, StoreStatus.CLOSED, LocalDate.of(2026, 11, 30), null, null,
-			List.of(), new StoreDetailResponse.Score(null, 0, 0, null),
+			List.of(), null, null, new StoreDetailResponse.Score(null, 0, 0, null),
 			new StoreBadgesResponse(null, List.of(), List.of()), null);
 		when(detailService.get(any(), eq(3001L))).thenReturn(closed);
 

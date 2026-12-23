@@ -6,6 +6,8 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -20,6 +22,7 @@ import com.suseong01.bite.domain.store.dto.StoreAwardBadgeRow;
 import com.suseong01.bite.domain.store.dto.StoreAwardType;
 import com.suseong01.bite.domain.store.dto.StoreBite100BadgeRow;
 import com.suseong01.bite.domain.store.dto.StoreCardRow;
+import com.suseong01.bite.domain.store.dto.StoreImageTarget;
 import com.suseong01.bite.domain.store.dto.StoreListCondition;
 import com.suseong01.bite.domain.store.dto.StoreListSortDirection;
 import com.suseong01.bite.domain.store.dto.StoreListSortField;
@@ -412,6 +415,26 @@ class StoreListMapperTest {
 		assertThat(rows).extracting(StoreThumbnailRow::getImageKey)
 			.containsExactly("reviews/latest-1.webp", "reviews/latest-2.webp", "reviews/old-1.webp");
 		assertThat(rows).extracting(StoreThumbnailRow::getStoreId).containsOnly(storeId);
+	}
+
+	@Test
+	@DisplayName("대표사진 값은 저장된 URL·조회 시각·좌표를 가게마다 읽는다")
+	void findImageTargets() {
+		long unchecked = store("조회전");
+		long checked = store("조회됨");
+		jdbc.update("UPDATE store SET lat = 37.5, lng = 126.9, image_url = 'https://img.test/1.jpg', "
+			+ "image_checked_at = NOW() WHERE id = ?", checked);
+
+		Map<Long, StoreImageTarget> targets = mapper.findImageTargets(List.of(unchecked, checked)).stream()
+			.collect(Collectors.toMap(StoreImageTarget::getStoreId, target -> target));
+
+		assertThat(targets.get(unchecked).getName()).isEqualTo("조회전");
+		assertThat(targets.get(unchecked).getStatus()).isEqualTo(StoreStatus.OPEN);
+		assertThat(targets.get(unchecked).getImageUrl()).isNull();
+		assertThat(targets.get(unchecked).getImageCheckedAt()).isNull();
+		assertThat(targets.get(checked).getImageUrl()).isEqualTo("https://img.test/1.jpg");
+		assertThat(targets.get(checked).getImageCheckedAt()).isNotNull();
+		assertThat(targets.get(checked).getLat()).isEqualByComparingTo("37.5");
 	}
 
 	@Test

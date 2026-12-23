@@ -31,6 +31,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import com.suseong01.bite.domain.myp.dto.MypStoreStatus;
+import com.suseong01.bite.domain.store.dto.StoreImageSource;
 import com.suseong01.bite.domain.myp.dto.MypWishListCreateRequest;
 import com.suseong01.bite.domain.myp.dto.MypWishListDetailResponse;
 import com.suseong01.bite.domain.myp.dto.MypWishListResponse;
@@ -178,7 +179,8 @@ class MypWishListControllerTest {
 	void detail() throws Exception {
 		MypWishListStoreResponse store = new MypWishListStoreResponse(1024L, "멘야하나비", "일식", "마포구", "홍대", "서울 마포구",
 			new BigDecimal("37.5563000"), new BigDecimal("126.9236000"), new BigDecimal("4.312"),
-			"https://cdn.test/1.webp", MypStoreStatus.OPEN, 55L, null, TIME);
+			"https://cdn.test/1.webp", StoreImageSource.REVIEW,
+			MypStoreStatus.OPEN, 55L, null, TIME);
 		when(storeService.detail(ME, 7L, 3, "라멘", 1, 10)).thenReturn(new MypWishListDetailResponse(7L, "주말 브런치",
 			null, 5, PageResponse.of(List.of(store), 1, 10, 11)));
 

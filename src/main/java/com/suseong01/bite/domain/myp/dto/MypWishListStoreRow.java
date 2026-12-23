@@ -32,6 +32,8 @@ public class MypWishListStoreRow {
 	private BigDecimal weightedScore;
 	/** 가장 최근 공개 리뷰 사진의 S3 키. 없으면 null */
 	private String thumbnailKey;
+	/** 저장된 TourAPI 대표사진. 없으면 null */
+	private String tourImageUrl;
 	private MypStoreStatus status;
 	private Long wishId;
 	private String reason;
