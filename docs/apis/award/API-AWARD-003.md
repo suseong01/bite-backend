@@ -79,6 +79,7 @@ GET /api/bite100/selections?year=2026&regionId=2&categoryId=3&page=0&size=20
           "areaName": "홍대",
           "roadAddress": "서울 마포구 와우산로 00",
           "thumbnailUrl": null,
+          "thumbnailSource": null,
           "weightedScore": 4.312,
           "reviewCount": 57,
           "status": "OPEN",

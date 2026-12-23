@@ -68,7 +68,8 @@ GET /api/stores?regionId=10&categoryId=3&specialtyId=21&ratingMin=4.0&sort=weigh
 | `regionName` | String | O | 구 이름 | `region.name` |
 | `areaName` | String | X | 동네 이름([FUNC-COMMON-004](../../features/common/FUNC-COMMON-004.md)). 뽑지 못하면 `null` | `store.jibun_address`, `store.road_address` |
 | `roadAddress` | String | X | 도로명 주소 | `store.road_address` |
-| `thumbnailUrl` | String | X | 대표 사진(가장 최근 공개 리뷰의 첫 사진). 없으면 `null` | `review_photo.image_key` |
+| `thumbnailUrl` | String | X | 대표 사진(가장 최근 공개 리뷰의 첫 사진). 없으면 TourAPI 대표사진, 둘 다 없으면 `null` | `review_photo.image_key`, `store.image_url` |
+| `thumbnailSource` | String (Enum) | X | `thumbnailUrl`의 출처. `REVIEW`, `TOUR_API`. `thumbnailUrl`이 `null`이면 `null`. | - |
 | `weightedScore` | Number | X | 가중 평점, 소수 셋째 자리. 반영 리뷰 5건 미만이면 가중하지 않은 별점 평균 값. 리뷰가 없으면 `null` | `store_score.weighted_score` |
 | `reviewCount` | Number | O | 평점에 반영된 리뷰 수 | `store_score.review_count` |
 | `status` | String (Enum) | O | `OPEN`, `SUSPENDED`, `CLOSED`. 이 API는 `OPEN` 또는 `SUSPENDED`(휴업, 화면은 "휴업 중" 표시) | `store.status` |
@@ -101,6 +102,7 @@ GET /api/stores?regionId=10&categoryId=3&specialtyId=21&ratingMin=4.0&sort=weigh
         "areaName": "홍대",
         "roadAddress": "서울 마포구 와우산로 00",
         "thumbnailUrl": "https://cdn.bite.example/reviews/88/1.webp",
+        "thumbnailSource": "REVIEW",
         "weightedScore": 4.312,
         "reviewCount": 57,
         "status": "OPEN",
