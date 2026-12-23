@@ -32,6 +32,8 @@ review_weight·store_score, 랭킹 2개 테이블 ranking·trend_keyword)를 `db
 랭킹도 마찬가지로 `seed` 가 배치 규칙(후보 리뷰 10건·리뷰어 8명 이상, 지역 × 카테고리 Top100, 트렌드 Top10, 키워드)을
 흉내 내 직접 채운다(build_rankings). 기준일은 오늘(기준 시각의 날짜)과 전날 두 날이며, 전날은 순위 변동(▲·NEW)을
 화면에서 볼 수 있게 오늘 값을 결정적으로 흔들어 만든다.
+카테고리는 전체(0)·기본·특화 세 가지다. 특화 랭킹과 BITE 100 특화 선정이 비지 않도록, 리뷰가 몰리는 가게에 특화마다
+`Scale.specialty_stores` 곳 이상을 넣고 인기도에 하한을 둔다(이슈 #151). 가게의 특화 분류(#102)가 끝난 DB 가 필요하다.
 스냅샷 만드는 법(한 명이 한 번): `seed` → `snapshot`. 실제 점수 배치는 운영 로직이라 건드리지 않는다.
 
 같은 `--seed` 와 같은 `--anchor-date` 면 같은 데이터가 나온다(기본 anchor 는 오늘이라 날짜는 매일 달라진다).
@@ -98,12 +100,13 @@ class Scale:
     members: int  # 일반 회원 수(이벤트 몰림 계정은 별도)
     hot_stores: int  # 리뷰가 몰리는 가게 수
     event_stores: int  # 이벤트성 몰림이 일어나는 가게 수
+    specialty_stores: int = 0  # 리뷰가 몰리는 가게에 특화 카테고리마다 최소 몇 곳을 넣을지(모자라면 있는 만큼)
 
 
 SCALES: Dict[str, Scale] = {
-    "small": Scale(members=300, hot_stores=500, event_stores=5),
-    "medium": Scale(members=2000, hot_stores=4000, event_stores=30),
-    "large": Scale(members=20000, hot_stores=40000, event_stores=300),
+    "small": Scale(members=300, hot_stores=500, event_stores=5, specialty_stores=20),
+    "medium": Scale(members=2000, hot_stores=4000, event_stores=30, specialty_stores=60),
+    "large": Scale(members=20000, hot_stores=40000, event_stores=300, specialty_stores=200),
 }
 EVENT_ACCOUNTS_PER_STORE = 25
 
@@ -135,6 +138,7 @@ HIDDEN_REVIEW_RATE = 0.01
 MENU_RATE = 0.6
 LOCAL_SHARE = 0.85  # 리뷰 중 자기 지역(시도) 가게에 쓰는 비율
 POPULARITY_EXPONENT = 0.8
+SPECIALTY_POPULARITY_RANK = 0.2  # 특화 가게의 인기도 하한. 가게 수(hot_stores) 대비 이 비율 순위의 인기도(small 은 100위)
 
 # 리뷰 사진(이슈 #101). key 규칙은 fetch_dummy_images.py 의 manifest 와 같다: dummy/<분야 id>/<NN>.jpg
 PHOTOS_PER_CATEGORY = 20  # fetch_dummy_images.py 의 PER_CATEGORY 와 같아야 한다
@@ -199,6 +203,7 @@ class Store:
     region_id: int
     sido_id: int
     category_id: int
+    specialty_category_id: Optional[int] = None  # 특화 카테고리. 없으면 None
 
 
 @dataclass
@@ -296,6 +301,25 @@ def compute_quotas(regions: Sequence[RegionStat], hot_total: int) -> Dict[int, i
     return quotas
 
 
+def add_specialty_stores(hot: Sequence[Store], candidates: Sequence[Store], per_specialty: int) -> List[Store]:
+    """리뷰가 몰리는 가게에 특화 카테고리마다 최소 `per_specialty` 곳이 들어가도록 후보를 앞에서부터 더한다.
+    이미 뽑힌 특화 가게도 센다. 후보가 모자라면 있는 만큼만 더한다."""
+    result = list(hot)
+    picked = {s.id for s in hot}
+    counts: Dict[int, int] = {}
+    for s in hot:
+        if s.specialty_category_id is not None:
+            counts[s.specialty_category_id] = counts.get(s.specialty_category_id, 0) + 1
+    for s in candidates:
+        specialty = s.specialty_category_id
+        if specialty is None or s.id in picked or counts.get(specialty, 0) >= per_specialty:
+            continue
+        result.append(s)
+        picked.add(s.id)
+        counts[specialty] = counts.get(specialty, 0) + 1
+    return result
+
+
 # ---------------------------------------------------------------------------
 # 데이터 생성 (순수 함수: DB 를 쓰지 않는다)
 # ---------------------------------------------------------------------------
@@ -369,6 +393,11 @@ def build_dataset(scale: Scale, stores: Sequence[Store], seed: int, anchor: date
     order = list(stores)
     rng.shuffle(order)
     popularity = {s.id: (rank + 1) ** -POPULARITY_EXPONENT for rank, s in enumerate(order)}
+    # 특화 가게는 수가 적어 운에 맡기면 랭킹 후보(리뷰 10건)가 모자란다. 인기도에 하한을 둔다(난수는 더 쓰지 않는다)
+    specialty_floor = max(1.0, scale.hot_stores * SPECIALTY_POPULARITY_RANK) ** -POPULARITY_EXPONENT
+    for s in stores:
+        if s.specialty_category_id is not None:
+            popularity[s.id] = max(popularity[s.id], specialty_floor)
 
     by_sido: Dict[int, List[Store]] = {}
     for s in stores:
@@ -658,13 +687,21 @@ def _scopes(store: Store) -> List[int]:
     return list(dict.fromkeys([NATIONAL_REGION_ID, store.sido_id, store.region_id]))
 
 
+def _ranking_categories(store: Store) -> List[int]:
+    """가게가 속한 랭킹 카테고리: 전체, 기본, 특화(있으면)."""
+    categories = [ALL_CATEGORY_ID, store.category_id]
+    if store.specialty_category_id is not None:
+        categories.append(store.specialty_category_id)
+    return categories
+
+
 def _realtime_rows(day: date, candidates: Dict[int, Tuple[float, int]], store_by_id: Dict[int, Store]) -> List[str]:
     """후보(가게 → (가중 평점, 리뷰 수))로 지역 × 카테고리 조합마다 Top100 행을 만든다."""
     groups: Dict[Tuple[int, int], List[Tuple[float, int, int]]] = {}
     for sid, (score, n) in candidates.items():
         store = store_by_id[sid]
         for region in _scopes(store):
-            for category in (ALL_CATEGORY_ID, store.category_id):
+            for category in _ranking_categories(store):
                 groups.setdefault((region, category), []).append((score, n, sid))
     rows: List[str] = []
     for (region, category) in sorted(groups):
@@ -698,7 +735,7 @@ def _normalize_menu(name: str) -> str:
 def build_rankings(data: Dataset, stores: Sequence[Store], store_stats: Dict[int, Tuple[float, int, int]],
                    anchor: datetime) -> Dict[str, List[str]]:
     """랭킹 행(SQL VALUES 문자열)을 만든다.
-    - ranking REALTIME: 오늘과 전날(전날은 오늘 값을 흔든 것). 후보는 리뷰 10건·리뷰어 8명 이상.
+    - ranking REALTIME: 오늘과 전날(전날은 오늘 값을 흔든 것). 후보는 리뷰 10건·리뷰어 8명 이상, 카테고리는 전체·기본·특화.
     - ranking TREND: 오늘 기준 최근 7일(기준일 0시 전까지) 새 리뷰 수 Top10, 지역 범위만(카테고리 0).
     - trend_keyword: 같은 기간 메뉴 키워드(리뷰 3건 이상) 지역별 상위 10개. 테마는 만들지 않는다."""
     yesterday, today = ranking_dates(anchor)
@@ -925,28 +962,50 @@ def load_regions(db: Db) -> List[RegionStat]:
     return [RegionStat(int(r[0]), int(r[1]), r[2], int(r[3])) for r in rows]
 
 
+def _to_store(row: Sequence[str]) -> Store:
+    """(id, region_id, sido_id, category_id, specialty_category_id) 행을 가게로 바꾼다. mysql 은 NULL 을 글자로 출력한다."""
+    return Store(int(row[0]), int(row[1]), int(row[2]), int(row[3]), None if row[4] == "NULL" else int(row[4]))
+
+
 def load_hot_stores(db: Db, quotas: Dict[int, int], seed: int) -> List[Store]:
     case = " ".join(f"WHEN {rid} THEN {q}" for rid, q in sorted(quotas.items()))
     rows = db.rows(
-        "SELECT id, region_id, sido_id, category_id FROM ("
-        "SELECT s.id, s.region_id, r.parent_id AS sido_id, s.category_id, "
+        "SELECT id, region_id, sido_id, category_id, specialty_category_id FROM ("
+        "SELECT s.id, s.region_id, r.parent_id AS sido_id, s.category_id, s.specialty_category_id, "
         f"ROW_NUMBER() OVER (PARTITION BY s.region_id ORDER BY CRC32(CONCAT(s.id, '-', {int(seed)}))) AS rn "
         "FROM store s JOIN region r ON r.id = s.region_id "
         "WHERE s.status = 'OPEN' AND s.geocode_status = 'OK' AND r.level = 'SIGUNGU') t "
         f"WHERE rn <= CASE region_id {case} ELSE 0 END"
     )
-    return [Store(int(r[0]), int(r[1]), int(r[2]), int(r[3])) for r in rows]
+    return [_to_store(r) for r in rows]
+
+
+def load_specialty_stores(db: Db, per_specialty: int, seed: int) -> List[Store]:
+    """특화 카테고리마다 가게를 최대 `per_specialty` 곳 읽는다. 조건과 뽑는 순서는 `load_hot_stores` 와 같다."""
+    if per_specialty <= 0:
+        return []
+    rows = db.rows(
+        "SELECT id, region_id, sido_id, category_id, specialty_category_id FROM ("
+        "SELECT s.id, s.region_id, r.parent_id AS sido_id, s.category_id, s.specialty_category_id, "
+        "ROW_NUMBER() OVER (PARTITION BY s.specialty_category_id "
+        f"ORDER BY CRC32(CONCAT(s.id, '-', {int(seed)})), s.id) AS rn "
+        "FROM store s JOIN region r ON r.id = s.region_id "
+        "WHERE s.specialty_category_id IS NOT NULL AND s.status = 'OPEN' AND s.geocode_status = 'OK' "
+        f"AND r.level = 'SIGUNGU') t WHERE rn <= {int(per_specialty)} ORDER BY specialty_category_id, rn"
+    )
+    return [_to_store(r) for r in rows]
 
 
 def load_stores_by_ids(db: Db, ids: Sequence[int]) -> List[Store]:
-    """주어진 id 의 가게를 (시도, 카테고리 포함) 읽는다. DB 에 없는 id 는 결과에서 빠진다."""
+    """주어진 id 의 가게를 (시도, 기본·특화 카테고리 포함) 읽는다. DB 에 없는 id 는 결과에서 빠진다."""
     if not ids:
         return []
     rows = db.rows(
-        "SELECT s.id, s.region_id, r.parent_id, s.category_id FROM store s JOIN region r ON r.id = s.region_id "
+        "SELECT s.id, s.region_id, r.parent_id, s.category_id, s.specialty_category_id "
+        "FROM store s JOIN region r ON r.id = s.region_id "
         f"WHERE s.id IN ({', '.join(str(int(i)) for i in ids)})"
     )
-    return [Store(int(r[0]), int(r[1]), int(r[2]), int(r[3])) for r in rows]
+    return [_to_store(r) for r in rows]
 
 
 def format_hot_stores_line(ids: Iterable[int]) -> str:
@@ -1167,7 +1226,13 @@ def cmd_seed(args: argparse.Namespace) -> None:
     regions = load_regions(db)
     quotas = compute_quotas(regions, scale.hot_stores)
     stores = load_hot_stores(db, quotas, args.seed)
-    print(f"리뷰가 몰릴 가게 {len(stores)}곳 선정 (목표 {scale.hot_stores}, 지역 {len(quotas)}곳)")
+    regional = len(stores)
+    stores = add_specialty_stores(stores, load_specialty_stores(db, scale.specialty_stores, args.seed),
+                                  scale.specialty_stores)
+    print(f"리뷰가 몰릴 가게 {len(stores)}곳 선정 (목표 {scale.hot_stores}, 지역 {len(quotas)}곳, "
+          f"특화 보충 {len(stores) - regional}곳)")
+    if not any(s.specialty_category_id for s in stores):
+        print("[경고] 특화 카테고리가 분류된 가게가 없어 특화 랭킹이 비게 됩니다. 가게 특화 분류(#102)를 먼저 적용하세요.")
 
     id_base = {
         "member": int(db.scalar("SELECT COALESCE(MAX(id), 0) + 1 FROM member")),
@@ -1246,6 +1311,14 @@ def cmd_verify(args: argparse.Namespace) -> None:
         "JOIN member m ON m.id = r.member_id WHERE r.status = 'VISIBLE' AND m.status = 'ACTIVE' GROUP BY r.store_id "
         "HAVING n >= 10) c JOIN store s ON s.id = c.store_id JOIN region g ON g.id = s.region_id "
         "JOIN region p ON p.id = g.parent_id GROUP BY p.name ORDER BY candidates DESC"))
+    print(f"== 특화 카테고리별 가게 수와 전국 랭킹 후보 수(반영 리뷰 {MIN_REVIEW_COUNT}건 이상, "
+          f"리뷰어 {MIN_REVIEWER_COUNT}명 이상)")
+    print(db.table(
+        "SELECT c.id, c.name, COUNT(s.id) AS reviewed_stores, "
+        f"COALESCE(SUM(ss.review_count >= {MIN_REVIEW_COUNT} AND ss.reviewer_count >= {MIN_REVIEWER_COUNT}), 0) "
+        "AS candidates FROM category c LEFT JOIN (store s JOIN store_score ss ON ss.store_id = s.id) "
+        "ON s.specialty_category_id = c.id AND s.status IN ('OPEN', 'SUSPENDED') "
+        "WHERE c.kind = 'SPECIALTY' GROUP BY c.id, c.name, c.sort_order ORDER BY c.sort_order"))
     print("== 랭킹 적재 현황 (시드 가게, 종류·기준일별 행 수)")
     print(db.table(
         "SELECT ranking_type, ranking_date, COUNT(*) AS n FROM ranking WHERE store_id IN (SELECT DISTINCT r.store_id "
