@@ -69,7 +69,7 @@
 | `areaName` | String | X | 동네 이름([FUNC-COMMON-004](../features/common/FUNC-COMMON-004.md)). 뽑지 못하면 `null`이고 화면은 `regionName`을 보여 준다 | `store.jibun_address`, `store.road_address` |
 | `roadAddress` | String | X | 도로명 주소 | `store.road_address` |
 | `thumbnailUrl` | String | X | 대표 사진. 가게의 공개(VISIBLE) 리뷰에 붙은 사진 중 가장 최근 것, 없으면 `null`. DB의 키에 도메인을 붙여 전체 URL로 준다 | `review_photo.image_key` |
-| `weightedScore` | Number | X | 가중 평점. 반영 리뷰 5건 미만이면 가중하지 않은 별점 평균 값. 리뷰가 없거나 배치 전이면 `null` | `store_score.weighted_score` |
+| `weightedScore` | Number | X | 가중 평점. 반영 리뷰 5건 미만이면 가중하지 않은 별점 평균 값(리뷰를 쓰면 바로 반영). 리뷰가 없으면 `null` | `store_score.weighted_score` |
 | `reviewCount` | Number | O | 리뷰 수 | `store_score.review_count` |
 | `status` | String (Enum) | O | `OPEN`, `SUSPENDED`(휴업), `CLOSED` | `store.status` |
 | `badges` | Object | O | 랭킹·BITE 100·수상 뱃지. 아래 표 | `ranking`, `bite100_award`, `store_award` |

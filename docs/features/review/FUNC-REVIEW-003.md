@@ -43,7 +43,7 @@
 - 교체: review_menu(삭제 후 INSERT)
 - 갱신·삭제: review_photo(review_id, sort_order), 빠진 사진 행 삭제 + S3 객체 삭제
 - 변경 없음: location_verified_by, created_at, status
-- 가게 평점·반영도는 다음 배치에서 반영된다.
+- 반영 리뷰 5건 미만 가게의 평점은 바로, 5건 이상 가게의 평점과 랭킹은 다음 새벽 배치에서 반영된다. 반영도는 다음 배치다.
 
 ## 권한 및 UI 처리
 - 수정은 본인만. 상세 조회는 비회원도 가능.

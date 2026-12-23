@@ -12,7 +12,7 @@
 ## 기능
 | 항목 | 내용 |
 | --- | --- |
-| 기능 | 매일 새벽 배치가 계산한 내 평균 평점·별점 분포(reviewer_stat)와 BITE 평균(전체 공개 리뷰 단순 평균), 그 차이를 내려준다 |
+| 기능 | 조회 시점에 계산한 내 평균 평점·별점 분포와 매일 새벽 배치가 계산한 BITE 평균(전체 공개 리뷰 단순 평균), 그 차이를 내려준다 |
 | 쓰는 곳 | S09 MY > 평균 평점 카드 |
 
 ## Headers
@@ -33,17 +33,17 @@ GET /api/me/rating-stats
 
 | 필드 | 타입 | 설명 | ERD |
 | --- | --- | --- | --- |
-| myAvg | Number \| null | 내 평균 평점(소수 2자리 반올림). 집계된 리뷰가 없거나 아직 배치 전이면 null | reviewer_stat.avg_rating |
-| biteAvg | Number \| null | 전체 VISIBLE 리뷰(작성자 ACTIVE) 단순 평균(소수 2자리). 같은 배치 기준으로 계산. 리뷰가 하나도 없으면 null | review.rating 집계 |
+| myAvg | Number \| null | 내 평균 평점(소수 2자리 반올림). 공개된 내 리뷰가 없으면 null | review.rating 집계 |
+| biteAvg | Number \| null | 전체 VISIBLE 리뷰(작성자 ACTIVE) 단순 평균(소수 2자리). 매일 새벽 배치 기준. 리뷰가 하나도 없으면 null | review.rating 집계 |
 | diff | Number \| null | myAvg − biteAvg(소수 2자리). 둘 중 하나가 null이면 null. 안내 문장은 프론트가 만든다 | - |
-| reviewCount | Integer | 집계에 쓰인 내 리뷰 수. 배치 전이면 0 | reviewer_stat.review_count |
-| distribution | Array | 항상 8개 구간, from 오름차순 | reviewer_stat.rating_dist |
+| reviewCount | Integer | 집계에 쓰인 내 리뷰 수. 없으면 0 | review 집계 |
+| distribution | Array | 항상 8개 구간, from 오름차순 | review.rating 집계 |
 | distribution[].from | Number | 구간 시작(포함) | - |
 | distribution[].to | Number | 구간 끝(포함). 표시용 값 | - |
-| distribution[].count | Integer | 구간에 속한 내 리뷰 수 | rating_dist 값 |
-| calculatedAt | String \| null | 내 통계를 계산한 배치 시각 ISO-8601 +09:00. 배치 전이면 null | reviewer_stat.calculated_at |
+| distribution[].count | Integer | 구간에 속한 내 리뷰 수 | - |
+| calculatedAt | String \| null | 내 통계를 계산한 시각(조회 시각) ISO-8601 +09:00. 리뷰가 없으면 null | - |
 
-구간: 1.0–1.4, 1.5–1.9, 2.0–2.4, 2.5–2.9, 3.0–3.4, 3.5–3.9, 4.0–4.4, 4.5–5.0. 별점은 0.1 단위이며 5.0은 마지막 구간에 들어간다(rating_dist 키 "1.0-1.4" … "4.5-5.0"과 같은 규칙).
+구간: 1.0–1.4, 1.5–1.9, 2.0–2.4, 2.5–2.9, 3.0–3.4, 3.5–3.9, 4.0–4.4, 4.5–5.0. 별점은 0.1 단위이며 5.0은 마지막 구간에 들어간다.
 
 ### 예시
 통계가 있을 때
@@ -73,7 +73,7 @@ GET /api/me/rating-stats
 }
 ```
 
-리뷰가 없거나 첫 배치 전일 때
+리뷰가 없을 때
 
 ```json
 {
@@ -104,7 +104,6 @@ GET /api/me/rating-stats
 이 API만의 에러 코드는 없음 (공통 제외 코드만 발생)
 
 ## 비고
-- 내 통계는 ERD 9항(MY 화면 데이터 매핑)대로 reviewer_stat에서 읽는다. 배치가 하루 1회 갱신하므로 방금 쓴 리뷰는 다음 배치 후 반영된다. 화면은 calculatedAt으로 갱신 시각을 보여 준다.
-- reviewer_stat은 숨김 리뷰와 탈퇴 회원을 빼고 계산한다(배치 2단계).
-- biteAvg는 리뷰어 가중치 배치가 끝날 때 함께 계산해 서버 캐시에 두고 다음 배치까지 쓴다. 내 통계와 같은 날 기준이 된다. 가중치를 적용하지 않은 단순 평균이다.
-- 막대를 누르면 REVIEW 도메인의 내 리뷰 목록 [API-REVIEW-009](../review/API-REVIEW-009.md)에 `ratingMin`·`ratingMax`(예: 3.5·3.9)를 넘겨 그 구간의 내 리뷰를 조회한다. 목록은 실시간이라 배치 전 리뷰 수와 다를 수 있다.
+- 내 통계는 조회할 때 review에서 바로 계산하므로 방금 쓴 리뷰도 반영된다. 숨김 리뷰는 뺀다. 화면은 calculatedAt으로 기준 시각을 보여 준다.
+- biteAvg는 리뷰어 가중치 배치가 끝날 때 함께 계산해 서버 캐시에 두고 다음 배치까지 쓴다. 가중치를 적용하지 않은 단순 평균이다.
+- 막대를 누르면 REVIEW 도메인의 내 리뷰 목록 [API-REVIEW-009](../review/API-REVIEW-009.md)에 `ratingMin`·`ratingMax`(예: 3.5·3.9)를 넘겨 그 구간의 내 리뷰를 조회한다.
