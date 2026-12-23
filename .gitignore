@@ -50,3 +50,6 @@ build/
 /data/dummy/
 /data/dummy_images/
 __pycache__/
+
+# scripts/setup_local_db.sh 가 pyproj 를 설치하는 가상환경
+/.venv/
