@@ -255,9 +255,11 @@
     <!--
       FUNC-STORE-005: 검색어 미리보기. 이름에 검색어가 들어간 영업 중(휴업 포함) 가게.
       이름이 검색어로 시작하면 먼저, 그다음 리뷰 수 내림차순, s.id 내림차순.
+      JOIN_ORDER 힌트를 쓰는 이유는 findPage 와 같다.
     -->
     <select id="suggest" resultType="StoreSuggestionRow">
-        SELECT s.id AS store_id,
+        SELECT /*+ JOIN_ORDER(s, c, r) */
+               s.id AS store_id,
                s.name,
                c.name AS category_name,
                <include refid="regionNameColumn"/> AS region_name,
