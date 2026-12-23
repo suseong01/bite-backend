@@ -62,6 +62,16 @@ bite-backend:
     read-timeout: 2s
     radius-meters: 200
 
+# 가게 대표사진(FUNC-STORE-008, 한국관광공사 TourAPI). 키가 없으면 조회하지 않는다
+  tour-api:
+    service-key: ${TOUR_API_SERVICE_KEY:}
+    location-url: https://apis.data.go.kr/B551011/KorService2/locationBasedList2
+    connect-timeout: 1s
+    read-timeout: 2s
+    radius-meters: 50
+    card-wait-timeout: 2s
+    card-daily-limit: 700
+
 # 배치(FUNC-STORE-001, FUNC-ADMIN-005)
   batch:
     stale-running-timeout: 3h
