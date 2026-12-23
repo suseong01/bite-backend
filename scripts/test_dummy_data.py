@@ -151,6 +151,10 @@ class MenuTest(unittest.TestCase):
         self.assertIn("물냉면", dummy_menus.menu_board("가나옥", 1, 10))
         self.assertEqual(dummy_menus.menu_board("가나", 99), dummy_menus.CATEGORY_MENUS[9])
 
+    def test_award_cuisine_comes_first(self):
+        self.assertIn("우동", dummy_menus.menu_board("교다이야", 1, cuisine="우동"))
+        self.assertIn("김치찌개", dummy_menus.menu_board("가나", 1, cuisine="한식"))
+
     def test_reviews_only_use_menus_of_the_store(self):
         stores = [sd.Store(i, 10, 1, 1, name="가나횟집") for i in range(1, 40)]
         data = sd.build_dataset(sd.Scale(100, len(stores), 0), stores, 5, ANCHOR, ID_BASE)

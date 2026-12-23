@@ -89,9 +89,32 @@ NAME_MENUS: Sequence[Tuple[Tuple[str, ...], List[str]]] = (
 
 FALLBACK_CATEGORY = 9
 
+_NOODLES = ["칼국수", "잔치국수", "비빔국수", "만두"]
+_SUSHI = ["런치 오마카세", "디너 오마카세", "초밥"]
+_FINE = ["런치 코스", "디너 코스"]
 
-def menu_board(name: str, category_id: int, specialty_category_id: Optional[int] = None) -> List[str]:
+# 수상 가게의 요리 종류(award_stores.csv 의 cuisine 열) → 메뉴판. 여기 없는 값(한식 등)은 이름·분야 규칙을 따른다.
+CUISINE_MENUS: Dict[str, List[str]] = {
+    "삼계탕": ["삼계탕", "닭죽"], "비건": ["비건 코스", "채소 플레이트", "비건 파스타"], "소바": ["자루소바", "온소바"],
+    "만두": ["찐만두", "군만두", "만둣국"], "게장": ["간장게장", "양념게장", "게장정식"], "곰탕": ["곰탕", "수육"],
+    "우동": ["우동", "자루우동", "튀김"], "바비큐": ["삼겹살", "목살", "김치찌개"], "라멘": ["돈코츠라멘", "쇼유라멘", "차슈덮밥"],
+    "도가니탕": ["도가니탕", "수육"], "설렁탕": ["설렁탕", "수육"], "멕시칸": ["타코", "부리또", "나초"],
+    "국수": _NOODLES, "메밀국수": ["물막국수", "비빔막국수", "메밀전", "수육"], "수제비": ["수제비", "감자전"],
+    "돼지국밥": ["돼지국밥", "순대국밥", "수육"], "불고기": ["불고기", "육회"], "냉면": SPECIALTY_MENUS[10],
+    "추어탕": ["추어탕", "추어튀김"], "타이": ["팟타이", "똠얌꿍", "쌀국수"], "칼국수": ["칼국수", "만두", "수육"],
+    "중식": CATEGORY_MENUS[2], "두부": ["순두부찌개", "두부전골", "모두부"], "대만": ["우육면", "바오번", "루러우판"],
+    "장어": ["장어덮밥", "장어구이"], "비빔밥": ["비빔밥", "육회비빔밥"], "야키토리": ["야키토리", "하이볼", "생맥주"],
+    "이탈리안": ["토마토파스타", "크림파스타", "리조또"], "일식": ["사시미", "초밥", "우동"], "스시": _SUSHI,
+    "프렌치": _FINE, "컨템퍼러리": _FINE, "코리안 컨템퍼러리": _FINE, "이노베이티브": _FINE, "지중해식": _FINE,
+    "구이": ["한우 등심", "소갈비", "육회", "된장찌개"],
+}
+
+
+def menu_board(name: str, category_id: int, specialty_category_id: Optional[int] = None,
+               cuisine: str = "") -> List[str]:
     """가게 한 곳의 메뉴판. 같은 가게는 항상 같은 메뉴판을 쓴다."""
+    if cuisine in CUISINE_MENUS:
+        return CUISINE_MENUS[cuisine]
     for words, menus in NAME_MENUS:
         if any(word in name for word in words):
             return menus

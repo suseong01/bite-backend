@@ -205,6 +205,7 @@ class Store:
     specialty_category_id: Optional[int] = None  # 특화 카테고리. 없으면 None
     name: str = ""  # 메뉴판을 정하는 가게 이름
     awarded: bool = False  # 미쉐린·블루리본 수상 가게
+    cuisine: str = ""  # 수상 가게의 요리 종류. 메뉴판을 정할 때 이름보다 먼저 본다
 
 
 @dataclass
@@ -453,7 +454,7 @@ def build_dataset(scale: Scale, stores: Sequence[Store], seed: int, anchor: date
 
     def add_review(member: Member, store: Store, rating: float, at: datetime, status: str = "VISIBLE") -> None:
         nonlocal next_review
-        board = menu_board(store.name, store.category_id, store.specialty_category_id)
+        board = menu_board(store.name, store.category_id, store.specialty_category_id, store.cuisine)
         menus: List[str] = []
         if rng.random() < MENU_RATE:
             menus = rng.sample(board, rng.randint(1, min(2, len(board))))
@@ -1299,9 +1300,9 @@ def cmd_seed(args: argparse.Namespace) -> None:
     stores = load_hot_stores(db, quotas, args.seed, sorted(award_ids | set(tourapi_ids)))
     picked = {s.id for s in stores}
     stores += load_stores_by_ids(db, sorted(award_ids - picked))
-    for s_index, store in enumerate(stores):
-        if store.id in award_ids:
-            stores[s_index] = replace(store, awarded=True)
+    cuisines = {award_stores[key]: row["cuisine"] for row in award_rows
+                if (key := (row["store_name"], row["address"])) in award_stores and row["cuisine"]}
+    stores = [replace(s, awarded=True, cuisine=cuisines.get(s.id, "")) if s.id in award_ids else s for s in stores]
     regional = len(stores)
     stores = add_specialty_stores(stores, load_specialty_stores(db, scale.specialty_stores, args.seed),
                                   scale.specialty_stores)

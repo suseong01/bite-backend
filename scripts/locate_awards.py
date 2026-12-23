@@ -32,7 +32,7 @@ import match_tourapi as mt
 API_URL = "https://dapi.kakao.com/v2/local/search/keyword.json"
 CSV_PATH = Path("scripts/award_stores.csv")
 UNMATCHED_PATH = sd.OUT_DIR / "award_unmatched.tsv"
-FIELDS = ["name", "sido", "address", "store_name", "award_type", "grade", "award_year", "source_url"]
+FIELDS = ["name", "sido", "address", "store_name", "cuisine", "award_type", "grade", "award_year", "source_url"]
 FOOD_GROUPS = {"FD6", "CE7", ""}  # 음식점, 카페, 분류 없음
 REQUEST_GAP_SECONDS = 0.1
 
