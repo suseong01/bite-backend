@@ -15,7 +15,7 @@ import com.suseong01.bite.global.exception.BusinessException;
 import lombok.RequiredArgsConstructor;
 
 /**
- * 리뷰 저장만 한 트랜잭션으로 묶는다: review → review_menu → review_photo 연결. FUNC-REVIEW-001
+ * 리뷰 저장만 한 트랜잭션으로 묶는다: review → review_menu → review_photo 연결 → 가게 평점 갱신. FUNC-REVIEW-001
  * 어느 단계든 예외가 나면 함께 롤백한다(AC-REVIEW-001-03, 04). 비즈니스 예외도 런타임 예외라 롤백된다.
  */
 @Component
@@ -24,6 +24,7 @@ public class ReviewCreateWriter {
 
 	private final ReviewMapper reviewMapper;
 	private final ReviewPhotoMapper reviewPhotoMapper;
+	private final StoreScoreRefresher storeScoreRefresher;
 
 	/**
 	 * 리뷰·메뉴를 넣고 사진을 {@code photoIds} 순서대로 연결한다.
@@ -34,6 +35,7 @@ public class ReviewCreateWriter {
 	 */
 	@Transactional
 	public Long write(ReviewInsertRow review, List<String> menus, List<Long> photoIds) {
+		storeScoreRefresher.lock(review.getStoreId());
 		try {
 			reviewMapper.insertReview(review);
 		} catch (DuplicateKeyException e) {
@@ -52,6 +54,7 @@ public class ReviewCreateWriter {
 				throw new BusinessException(ReviewErrorCode.PHOTO_NOT_FOUND);
 			}
 		}
+		storeScoreRefresher.refresh(review.getStoreId());
 		return reviewId;
 	}
 }

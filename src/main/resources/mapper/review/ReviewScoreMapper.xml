@@ -101,20 +101,39 @@
         WHERE r.status = 'VISIBLE'
     </select>
 
-    <!-- FUNC-RANKING-007: review_weight 가 없는 리뷰(배치 사이에 새로 쓴 리뷰)는 조인에서 빠진다 -->
-    <select id="findStoreScoreAggregates" resultType="ReviewStoreScoreAggregateRow">
+    <!-- FUNC-RANKING-007: review_weight 가 없는 리뷰(배치 사이에 새로 쓴 리뷰)는 건수·단순 평균에만 들어간다 -->
+    <sql id="storeScoreAggregate">
         SELECT r.store_id,
                COUNT(*) AS review_count,
                COUNT(DISTINCT r.member_id) AS reviewer_count,
-               SUM(w.weight) AS weight_sum,
-               SUM(w.weight * w.adjusted_rating) AS weighted_sum,
+               COALESCE(SUM(w.weight), 0) AS weight_sum,
+               COALESCE(SUM(w.weight * w.adjusted_rating), 0) AS weighted_sum,
                AVG(r.rating) AS raw_avg
         FROM review r
         JOIN member m ON m.id = r.member_id AND m.status = 'ACTIVE'
-        JOIN review_weight w ON w.review_id = r.id
+        LEFT JOIN review_weight w ON w.review_id = r.id
         WHERE r.status = 'VISIBLE'
+    </sql>
+
+    <select id="findStoreScoreAggregates" resultType="ReviewStoreScoreAggregateRow">
+        <include refid="storeScoreAggregate"/>
         GROUP BY r.store_id
     </select>
+
+    <!-- FUNC-RANKING-007 실시간 갱신 -->
+    <select id="lockStore" resultType="java.lang.Long">
+        SELECT id FROM store WHERE id = #{storeId} FOR UPDATE
+    </select>
+
+    <select id="findStoreScoreAggregate" resultType="ReviewStoreScoreAggregateRow">
+        <include refid="storeScoreAggregate"/>
+          AND r.store_id = #{storeId}
+        GROUP BY r.store_id
+    </select>
+
+    <delete id="deleteStoreScore">
+        DELETE FROM store_score WHERE store_id = #{storeId}
+    </delete>
 
     <!-- FUNC-RANKING-007 -->
     <insert id="upsertStoreScores">

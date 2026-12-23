@@ -47,12 +47,20 @@ public interface ReviewScoreMapper {
 	/** 반영 리뷰 전체의 별점 평균 μg. 반영 리뷰가 없으면 null */
 	Double findCountedReviewAverage();
 
-	/** review_weight 가 있는 반영 리뷰를 가게별로 집계 */
+	/** 반영 리뷰를 가게별로 집계. 건수·단순 평균은 전체, 가중치 합은 review_weight 가 있는 리뷰만 */
 	List<ReviewStoreScoreAggregateRow> findStoreScoreAggregates();
 
 	void upsertStoreScores(@Param("rows") List<ReviewStoreScoreUpsertRow> rows,
 		@Param("calculatedAt") LocalDateTime calculatedAt);
 
 	void deleteStaleStoreScores(@Param("runAt") LocalDateTime runAt);
+
+	/** 같은 가게의 리뷰 쓰기를 한 줄로 세운다. 트랜잭션에서 가장 먼저 불러야 뒤의 집계가 먼저 커밋된 리뷰를 본다 */
+	Long lockStore(@Param("storeId") Long storeId);
+
+	/** 한 가게의 반영 리뷰 집계. 반영 리뷰가 없으면 null */
+	ReviewStoreScoreAggregateRow findStoreScoreAggregate(@Param("storeId") Long storeId);
+
+	void deleteStoreScore(@Param("storeId") Long storeId);
 
 }

@@ -87,7 +87,7 @@ class ReviewCreateServiceTest {
 
 		service = new ReviewCreateService(sanctionChecker, new ReviewCreateValidator(), storeFacade, commonFacade,
 			storageFacade, new LocationVerificationService(new ReviewPhotoProperties(500)),
-			new ReviewCreateWriter(reviewMapper, photoMapper), reviewMapper, photoMapper);
+			new ReviewCreateWriter(reviewMapper, photoMapper, mock(StoreScoreRefresher.class)), reviewMapper, photoMapper);
 	}
 
 	private void storeIs(StoreStatus status, Double lat, Double lng) {

@@ -37,14 +37,16 @@ class ReviewUpdateWriterTest {
 
 	private ReviewMapper reviewMapper;
 	private ReviewPhotoMapper photoMapper;
+	private StoreScoreRefresher refresher;
 	private ReviewUpdateWriter writer;
 
 	@BeforeEach
 	void setUp() {
 		reviewMapper = mock(ReviewMapper.class);
 		photoMapper = mock(ReviewPhotoMapper.class);
+		refresher = mock(StoreScoreRefresher.class);
 		when(reviewMapper.updateReview(anyLong(), anyLong(), any(), any(), any())).thenReturn(1);
-		writer = new ReviewUpdateWriter(reviewMapper, photoMapper);
+		writer = new ReviewUpdateWriter(reviewMapper, photoMapper, refresher);
 	}
 
 	private ReviewUpdateInput input(List<String> menus, List<Long> photoIds) {
@@ -52,7 +54,7 @@ class ReviewUpdateWriterTest {
 	}
 
 	@Test
-	@DisplayName("review UPDATE → 메뉴 교체 → 빠진 사진 삭제 → 순서 비우기 → 다시 매기기 순서로 저장하고 빠진 사진 키를 돌려준다")
+	@DisplayName("review UPDATE → 메뉴 교체 → 빠진 사진 삭제 → 순서 비우기 → 다시 매기기 → 가게 평점 갱신 순서로 저장하고 빠진 사진 키를 돌려준다")
 	void writesInOrder() {
 		List<Long> photoIds = List.of(7002L, 7001L);
 		when(photoMapper.findImageKeysNotIn(REVIEW_ID, photoIds)).thenReturn(List.of("reviews/2026/12/gone.jpg"));
@@ -61,7 +63,8 @@ class ReviewUpdateWriterTest {
 		List<String> removed = writer.write(REVIEW_ID, ME, STORE_ID, input(List.of("시오라멘"), photoIds));
 
 		assertThat(removed).containsExactly("reviews/2026/12/gone.jpg");
-		InOrder order = inOrder(reviewMapper, photoMapper);
+		InOrder order = inOrder(reviewMapper, photoMapper, refresher);
+		order.verify(refresher).lock(STORE_ID);
 		order.verify(reviewMapper).updateReview(REVIEW_ID, ME, new BigDecimal("4.5"), "두 번째 방문도 만족", 21);
 		order.verify(reviewMapper).deleteMenus(REVIEW_ID);
 		order.verify(reviewMapper).insertMenus(REVIEW_ID, List.of("시오라멘"));
@@ -69,6 +72,7 @@ class ReviewUpdateWriterTest {
 		order.verify(photoMapper).deleteNotIn(REVIEW_ID, photoIds);
 		order.verify(photoMapper).clearSortOrder(REVIEW_ID);
 		order.verify(photoMapper).reassign(REVIEW_ID, ME, STORE_ID, photoIds);
+		order.verify(refresher).refresh(STORE_ID);
 	}
 
 	@Test
