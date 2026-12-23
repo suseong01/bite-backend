@@ -5,6 +5,7 @@ import java.util.List;
 import org.springframework.stereotype.Service;
 
 import com.suseong01.bite.domain.common.facade.CommonStorageFacade;
+import com.suseong01.bite.domain.review.dto.ReviewOwnerRow;
 import com.suseong01.bite.global.exception.BusinessException;
 
 import lombok.RequiredArgsConstructor;
@@ -26,8 +27,8 @@ public class ReviewDeleteService {
 	 * @throws BusinessException 없는 리뷰·남의 숨김 리뷰는 {@code REVIEW_NOT_FOUND}, 남의 공개 리뷰는 {@code FORBIDDEN}
 	 */
 	public void delete(Long memberId, Long reviewId) {
-		ownerGuard.requireOwned(memberId, reviewId);
-		List<String> imageKeys = writer.delete(reviewId, memberId);
+		ReviewOwnerRow review = ownerGuard.requireOwned(memberId, reviewId);
+		List<String> imageKeys = writer.delete(reviewId, memberId, review.getStoreId());
 		// writer 가 돌아온 시점에 DB 는 커밋됐다. S3 삭제는 실패해도 응답은 성공이고 고아 객체는 운영에서 정리한다
 		if (!imageKeys.isEmpty()) {
 			storageFacade.deleteQuietly(imageKeys);

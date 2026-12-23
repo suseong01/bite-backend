@@ -5,7 +5,7 @@
 | 도메인 | REVIEW |
 | 기능 유형 | 사용자 실행 |
 | 실행 주체 | 회원(본인) |
-| 기능 목적 | 본인이 쓴 리뷰를 실제로 삭제한다. 리뷰에 딸린 메뉴·사진·북마크·신고·반영도 행이 함께 지워지고 사진 S3 객체도 지운다. 가게 평점과 랭킹은 다음 새벽 배치에서 반영된다. 삭제 후 같은 가게에 다시 리뷰를 쓸 수 있다. |
+| 기능 목적 | 본인이 쓴 리뷰를 실제로 삭제한다. 리뷰에 딸린 메뉴·사진·북마크·신고·반영도 행이 함께 지워지고 사진 S3 객체도 지운다. 반영 리뷰 5건 미만 가게의 평점은 바로, 5건 이상 가게의 평점과 랭킹은 다음 새벽 배치에서 반영된다. 삭제 후 같은 가게에 다시 리뷰를 쓸 수 있다. |
 | 연결 API | [API-REVIEW-006](../../apis/review/API-REVIEW-006.md) |
 
 ## 실행 조건
@@ -34,7 +34,8 @@
 ## 데이터 및 상태 처리
 - 삭제: review(물리 삭제) → CASCADE: review_menu, review_photo, review_bookmark, review_report, review_weight
 - 삭제: 사진 S3 객체(커밋 후)
-- 다음 배치에서 다시 계산: reviewer_stat, reviewer_expertise, store_score, ranking
+- 바로 다시 계산: store_score(남은 반영 리뷰가 5건 미만일 때)
+- 다음 배치에서 다시 계산: reviewer_stat, reviewer_expertise, store_score(5건 이상), ranking
 - UNIQUE(member_id, store_id) 행이 사라지므로 같은 가게에 새 리뷰를 쓸 수 있다(위치 인증 다시 필요).
 
 ## 권한 및 UI 처리

@@ -5,10 +5,12 @@
 <mapper namespace="com.suseong01.bite.domain.review.mapper.ReviewRatingStatMapper">
 
     <!-- FUNC-MYP-011 -->
-    <select id="findMyStat" resultType="ReviewMyStatRow">
-        SELECT review_count, avg_rating, rating_dist, calculated_at
-        FROM reviewer_stat
+    <select id="findMyRatingCounts" resultType="ReviewRatingCountRow">
+        SELECT rating, COUNT(*) AS review_count
+        FROM review
         WHERE member_id = #{memberId}
+          AND status = 'VISIBLE'
+        GROUP BY rating
     </select>
 
     <!-- 캐시가 빈 경우의 BITE 평균. 대상은 배치(ReviewScoreMapper.findCountedReviews)와 같다 -->

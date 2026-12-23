@@ -69,7 +69,7 @@
 | `weightedScore` | Number | 가중 평점, 소수 셋째 자리. 반영 리뷰 5건 미만이면 가중하지 않은 별점 평균 값. 리뷰가 없으면 `null` | `store_score.weighted_score` |
 | `reviewCount` | Number | 리뷰 수 | `store_score.review_count` |
 | `reviewerCount` | Number | 리뷰어 수 | `store_score.reviewer_count` |
-| `calculatedAt` | String (DateTime) | 마지막 배치 계산 시각(+09:00). 배치 전이면 `null` | `store_score.calculated_at` |
+| `calculatedAt` | String (DateTime) | 평점을 마지막으로 계산한 시각(+09:00). 리뷰가 없으면 `null` | `store_score.calculated_at` |
 
 응답 `my`
 

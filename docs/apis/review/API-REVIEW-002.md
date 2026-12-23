@@ -119,4 +119,4 @@
 - 한 트랜잭션: `review` INSERT → `review_menu` INSERT → `review_photo.review_id`·`sort_order` UPDATE(`WHERE id IN (...) AND member_id = ? AND store_id = ? AND review_id IS NULL`, 바뀐 행 수가 `photoIds` 수와 다르면 `PHOTO_NOT_FOUND`로 롤백).
 - 중복은 `UNIQUE(member_id, store_id)` 위반을 잡아 `REVIEW_ALREADY_EXISTS`로 바꾼다.
 - 저장한 가게(`wish`)에 리뷰를 써도 `wish`는 그대로 둔다.
-- 가게 평점·랭킹·내 통계는 다음 새벽 배치에서 반영된다.
+- 내 평점과 반영 리뷰 5건 미만 가게의 평점은 바로, 5건 이상 가게의 평점과 랭킹은 다음 새벽 배치에서 반영된다.

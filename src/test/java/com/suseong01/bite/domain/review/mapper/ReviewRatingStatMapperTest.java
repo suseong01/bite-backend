@@ -27,17 +27,44 @@ class ReviewRatingStatMapperTest {
 		return jdbc.queryForObject("SELECT LAST_INSERT_ID()", Long.class);
 	}
 
+	private long insertStore(String key) {
+		jdbc.update("INSERT INTO category (name, kind) VALUES ('평균테스트분야', 'BASE')");
+		long category = jdbc.queryForObject("SELECT LAST_INSERT_ID()", Long.class);
+		jdbc.update("INSERT INTO region (name, level) VALUES ('평균테스트시도', 'SIDO')");
+		long region = jdbc.queryForObject("SELECT LAST_INSERT_ID()", Long.class);
+		return insertStore(key, category, region);
+	}
+
+	private long insertStore(String key, long category, long region) {
+		jdbc.update("INSERT INTO store (source_key, name, category_id, region_id, synced_at) "
+			+ "VALUES (?, '평균테스트가게', ?, ?, NOW())", key, category, region);
+		return jdbc.queryForObject("SELECT LAST_INSERT_ID()", Long.class);
+	}
+
+	private void insertReview(long member, long store, String rating, String status) {
+		jdbc.update("INSERT INTO review (member_id, store_id, rating, content, location_verified_by, status) "
+			+ "VALUES (?, ?, ?, '본문', 'GPS', ?)", member, store, rating, status);
+	}
+
 	@Test
-	@DisplayName("reviewer_stat 행이 있으면 읽고 없으면 null 이다")
-	void myStat() {
+	@DisplayName("배치 결과 없이 내 공개 리뷰만 별점별로 센다. 숨김·남의 리뷰는 빼고, 없으면 빈 목록이다")
+	void myRatingCounts() {
 		long me = member("stat-me@test.local", "통계회원");
 		long other = member("stat-other@test.local", "통계없는회원");
-		jdbc.update("INSERT INTO reviewer_stat (member_id, review_count, avg_rating, rating_dist, calculated_at) "
-			+ "VALUES (?, 1, 3.500, '{\"3.5-3.9\": 1}', '2026-12-10 04:00:00')", me);
+		long store1 = insertStore("STAT-1");
+		long category = jdbc.queryForObject("SELECT category_id FROM store WHERE id = ?", Long.class, store1);
+		long region = jdbc.queryForObject("SELECT region_id FROM store WHERE id = ?", Long.class, store1);
+		long store2 = insertStore("STAT-2", category, region);
+		long store3 = insertStore("STAT-3", category, region);
+		insertReview(me, store1, "4.5", "VISIBLE");
+		insertReview(me, store2, "4.5", "VISIBLE");
+		insertReview(me, store3, "1.0", "HIDDEN");
 
-		assertThat(statMapper.findMyStat(other)).isNull();
-		assertThat(statMapper.findMyStat(me).getAvgRating()).isEqualByComparingTo("3.5");
-		assertThat(statMapper.findMyStat(me).getRatingDist()).contains("3.5-3.9");
+		assertThat(statMapper.findMyRatingCounts(other)).isEmpty();
+		assertThat(statMapper.findMyRatingCounts(me)).singleElement().satisfies(row -> {
+			assertThat(row.getRating()).isEqualByComparingTo("4.5");
+			assertThat(row.getReviewCount()).isEqualTo(2);
+		});
 	}
 
 	@Test
@@ -46,17 +73,9 @@ class ReviewRatingStatMapperTest {
 		long author = member("avg-a@test.local", "평균회원");
 		long withdrawn = member("avg-b@test.local", "평균탈퇴회원");
 		jdbc.update("UPDATE member SET status = 'WITHDRAWN' WHERE id = ?", withdrawn);
-		jdbc.update("INSERT INTO category (name, kind) VALUES ('평균테스트분야', 'BASE')");
-		long category = jdbc.queryForObject("SELECT LAST_INSERT_ID()", Long.class);
-		jdbc.update("INSERT INTO region (name, level) VALUES ('평균테스트시도', 'SIDO')");
-		long region = jdbc.queryForObject("SELECT LAST_INSERT_ID()", Long.class);
-		jdbc.update("INSERT INTO store (source_key, name, category_id, region_id, synced_at) "
-			+ "VALUES ('AVG-1', '평균테스트가게', ?, ?, NOW())", category, region);
-		long store = jdbc.queryForObject("SELECT LAST_INSERT_ID()", Long.class);
-		String insert = "INSERT INTO review (member_id, store_id, rating, content, location_verified_by, status) "
-			+ "VALUES (?, ?, ?, '본문', 'GPS', ?)";
-		jdbc.update(insert, author, store, "5.0", "HIDDEN");
-		jdbc.update(insert, withdrawn, store, "1.0", "VISIBLE");
+		long store = insertStore("AVG-1");
+		insertReview(author, store, "5.0", "HIDDEN");
+		insertReview(withdrawn, store, "1.0", "VISIBLE");
 
 		java.math.BigDecimal expected = jdbc.queryForObject("SELECT AVG(r.rating) FROM review r "
 			+ "JOIN member m ON m.id = r.member_id WHERE r.status = 'VISIBLE' AND m.status = 'ACTIVE'",

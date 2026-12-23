@@ -57,7 +57,7 @@
 | `roadAddress` | String | X | 도로명 주소 | `store.road_address` |
 | `lat` | Number | X | 위도(WGS84, 소수 7자리). 좌표가 없는 가게는 `null`(지도 핀 제외) | `store.lat` |
 | `lng` | Number | X | 경도. 좌표가 없는 가게는 `null` | `store.lng` |
-| `weightedScore` | Number | X | 가중 평점. 리뷰가 없거나 배치 전이면 `null` | `store_score.weighted_score` |
+| `weightedScore` | Number | X | 가중 평점. 리뷰가 없으면 `null` | `store_score.weighted_score` |
 | `thumbnailUrl` | String | X | 대표 사진. 가게의 공개(VISIBLE) 리뷰 사진 중 가장 최근 것, 없으면 `null` | `review_photo.image_key` |
 | `status` | String (Enum) | O | `OPEN`, `SUSPENDED`, `CLOSED` | `store.status` |
 | `wishId` | Number | O | 저장 ID | `wish.id` |

@@ -14,7 +14,8 @@ import com.suseong01.bite.global.exception.BusinessException;
 import lombok.RequiredArgsConstructor;
 
 /**
- * 리뷰 수정만 한 트랜잭션으로 묶는다: review UPDATE → review_menu 전체 교체 → 빠진 사진 삭제 → 사진 순서 다시 매기기. FUNC-REVIEW-003
+ * 리뷰 수정만 한 트랜잭션으로 묶는다: review UPDATE → review_menu 전체 교체 → 빠진 사진 삭제 → 사진 순서 다시 매기기 → 가게 평점 갱신.
+ * FUNC-REVIEW-003
  * 어느 단계든 예외가 나면 함께 롤백한다. S3 객체 삭제는 여기서 하지 않고, 돌아온 뒤(커밋 후) 서비스가 한다.
  * location_verified_by·created_at·status 는 건드리지 않는다.
  */
@@ -24,6 +25,7 @@ public class ReviewUpdateWriter {
 
 	private final ReviewMapper reviewMapper;
 	private final ReviewPhotoMapper reviewPhotoMapper;
+	private final StoreScoreRefresher storeScoreRefresher;
 
 	/**
 	 * @return 빠져서 지워진 사진의 S3 키(커밋 후 객체를 지우는 데 쓴다)
@@ -32,6 +34,7 @@ public class ReviewUpdateWriter {
 	 */
 	@Transactional
 	public List<String> write(Long reviewId, Long memberId, Long storeId, ReviewUpdateInput input) {
+		storeScoreRefresher.lock(storeId);
 		int updated = reviewMapper.updateReview(reviewId, memberId, input.rating(), input.content(),
 			input.specialtyCategoryId());
 		if (updated == 0) {
@@ -55,6 +58,7 @@ public class ReviewUpdateWriter {
 				throw new BusinessException(ReviewErrorCode.PHOTO_NOT_FOUND);
 			}
 		}
+		storeScoreRefresher.refresh(storeId);
 		return removedKeys;
 	}
 }

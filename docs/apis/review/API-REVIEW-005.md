@@ -97,4 +97,4 @@
 - 한 트랜잭션: `review` UPDATE(`rating`, `content`, `specialty_category_id`) → `review_menu` 전체 삭제 후 다시 INSERT → `photoIds`에서 빠진 기존 사진 행 삭제 → 남은·새 사진의 `review_id`·`sort_order`를 1부터 다시 채움. `sort_order` UNIQUE 충돌을 피하려고 기존 사진의 `sort_order`를 먼저 NULL로 비운 뒤 채운다.
 - 빠진 사진의 S3 객체는 커밋 후 지운다. 실패하면 로그만 남기고 응답은 성공이다.
 - 숨김 리뷰도 작성자는 수정할 수 있지만 `status`는 `HIDDEN` 그대로다.
-- `location_verified_by`와 `created_at`은 바뀌지 않는다. 평점 반영은 다음 배치다.
+- `location_verified_by`와 `created_at`은 바뀌지 않는다. 반영 리뷰 5건 미만 가게의 평점은 바로, 5건 이상 가게의 평점과 랭킹은 다음 새벽 배치에서 반영된다.

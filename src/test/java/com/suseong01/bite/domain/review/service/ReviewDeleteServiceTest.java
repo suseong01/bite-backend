@@ -32,6 +32,7 @@ class ReviewDeleteServiceTest {
 
 	private static final long REVIEW_ID = 880L;
 	private static final long ME = 7L;
+	private static final long STORE_ID = 1024L;
 
 	private ReviewOwnerGuard guard;
 	private ReviewDeleteWriter writer;
@@ -44,26 +45,28 @@ class ReviewDeleteServiceTest {
 		writer = mock(ReviewDeleteWriter.class);
 		storageFacade = mock(CommonStorageFacade.class);
 		service = new ReviewDeleteService(guard, writer, storageFacade);
+		when(guard.requireOwned(ME, REVIEW_ID)).thenReturn(ReviewOwnerRow.builder()
+			.reviewId(REVIEW_ID).memberId(ME).storeId(STORE_ID).status(ReviewStatus.VISIBLE).build());
 	}
 
 	@Test
 	@DisplayName("본인 확인 → 삭제 → 삭제 후 사진 S3 객체 삭제 순서로 진행한다 (AC-REVIEW-004-03)")
 	void deletesInOrder() {
 		List<String> keys = List.of("reviews/2026/12/a.jpg", "reviews/2026/12/b.png");
-		when(writer.delete(REVIEW_ID, ME)).thenReturn(keys);
+		when(writer.delete(REVIEW_ID, ME, STORE_ID)).thenReturn(keys);
 
 		service.delete(ME, REVIEW_ID);
 
 		InOrder order = inOrder(guard, writer, storageFacade);
 		order.verify(guard).requireOwned(ME, REVIEW_ID);
-		order.verify(writer).delete(REVIEW_ID, ME);
+		order.verify(writer).delete(REVIEW_ID, ME, STORE_ID);
 		order.verify(storageFacade).deleteQuietly(keys);
 	}
 
 	@Test
 	@DisplayName("사진이 없으면 S3 삭제를 부르지 않는다")
 	void noPhotos() {
-		when(writer.delete(REVIEW_ID, ME)).thenReturn(List.of());
+		when(writer.delete(REVIEW_ID, ME, STORE_ID)).thenReturn(List.of());
 
 		service.delete(ME, REVIEW_ID);
 
@@ -77,14 +80,14 @@ class ReviewDeleteServiceTest {
 
 		assertThatThrownBy(() -> service.delete(ME, REVIEW_ID)).isInstanceOf(BusinessException.class);
 
-		verify(writer, never()).delete(any(), any());
+		verify(writer, never()).delete(any(), any(), any());
 		verifyNoInteractions(storageFacade);
 	}
 
 	@Test
 	@DisplayName("삭제가 실패(동시 삭제)하면 S3 객체를 지우지 않고 REVIEW_NOT_FOUND 가 그대로 나간다")
 	void writerFails() {
-		when(writer.delete(REVIEW_ID, ME)).thenThrow(new BusinessException(ReviewErrorCode.REVIEW_NOT_FOUND));
+		when(writer.delete(REVIEW_ID, ME, STORE_ID)).thenThrow(new BusinessException(ReviewErrorCode.REVIEW_NOT_FOUND));
 
 		assertThatThrownBy(() -> service.delete(ME, REVIEW_ID))
 			.isInstanceOf(BusinessException.class)
@@ -99,11 +102,11 @@ class ReviewDeleteServiceTest {
 	void hiddenOwnReviewCanBeDeleted() {
 		// 서비스는 MemberSanctionChecker 를 쓰지 않으므로 제재 중인 회원도 같은 경로로 지워진다
 		when(guard.requireOwned(ME, REVIEW_ID)).thenReturn(ReviewOwnerRow.builder()
-			.reviewId(REVIEW_ID).memberId(ME).status(ReviewStatus.HIDDEN).build());
-		when(writer.delete(REVIEW_ID, ME)).thenReturn(List.of());
+			.reviewId(REVIEW_ID).memberId(ME).storeId(STORE_ID).status(ReviewStatus.HIDDEN).build());
+		when(writer.delete(REVIEW_ID, ME, STORE_ID)).thenReturn(List.of());
 
 		service.delete(ME, REVIEW_ID);
 
-		verify(writer).delete(REVIEW_ID, ME);
+		verify(writer).delete(REVIEW_ID, ME, STORE_ID);
 	}
 }

@@ -185,7 +185,7 @@ class ReviewScoreMapperTest {
 	}
 
 	@Test
-	@DisplayName("AC-007-03: 가게 집계는 review_weight 가 있는 반영 리뷰만 센다(숨김·탈퇴 회원·가중치 없는 리뷰 제외)")
+	@DisplayName("AC-007-03: 가게 집계는 반영 리뷰만 센다(숨김·탈퇴 회원 제외). 가중치 없는 새 리뷰는 건수·단순 평균에만 들어간다")
 	void findStoreScoreAggregates() {
 		long r1 = review(author, store1, "4.0", "VISIBLE");
 		long r2 = review(activeFollower, store1, "5.0", "VISIBLE");
@@ -200,12 +200,28 @@ class ReviewScoreMapperTest {
 		ReviewStoreScoreAggregateRow agg = mapper.findStoreScoreAggregates().stream()
 			.filter(a -> a.getStoreId() == store1).findFirst().orElseThrow();
 
-		assertThat(agg.getReviewCount()).isEqualTo(2);
-		assertThat(agg.getReviewerCount()).isEqualTo(2);
+		assertThat(agg.getReviewCount()).isEqualTo(3);
+		assertThat(agg.getReviewerCount()).isEqualTo(3);
 		assertThat(agg.getWeightSum()).isEqualTo(3.0);
 		assertThat(agg.getWeightedSum()).isCloseTo(2.0 * 3.8 + 1.0 * 4.8, within(0.0001));
-		assertThat(agg.getRawAvg()).isEqualTo(4.5);
+		assertThat(agg.getRawAvg()).isCloseTo(11.0 / 3, within(0.0001));
 		assertThat(mapper.findCountedReviewAverage()).isNotNull();
+	}
+
+	@Test
+	@DisplayName("한 가게 집계: 가중치가 없어도 건수·평균이 나오고, 반영 리뷰가 없으면 null 이다")
+	void findStoreScoreAggregate() {
+		review(author, store1, "4.0", "VISIBLE");
+		review(activeFollower, store1, "5.0", "VISIBLE");
+		review(noReviewFollower, store2, "1.0", "HIDDEN");
+
+		ReviewStoreScoreAggregateRow agg = mapper.findStoreScoreAggregate(store1);
+
+		assertThat(mapper.lockStore(store1)).isEqualTo(store1);
+		assertThat(agg.getReviewCount()).isEqualTo(2);
+		assertThat(agg.getRawAvg()).isEqualTo(4.5);
+		assertThat(agg.getWeightSum()).isZero();
+		assertThat(mapper.findStoreScoreAggregate(store2)).isNull();
 	}
 
 	@Test
